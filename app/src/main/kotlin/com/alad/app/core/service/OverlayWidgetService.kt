@@ -15,7 +15,6 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -128,6 +127,9 @@ class OverlayWidgetService : LifecycleService() {
     }
 
     private fun isLandscapeOrientation(): Boolean {
+        val orientation = resources.configuration.orientation
+        if (orientation == Configuration.ORIENTATION_LANDSCAPE) return true
+        if (orientation == Configuration.ORIENTATION_PORTRAIT) return false
         val (sw, sh) = screenMetrics()
         return sw > sh
     }
@@ -205,7 +207,8 @@ class OverlayWidgetService : LifecycleService() {
         }
         if (isSubtitleViewAttached) {
             subtitleParams?.let { p ->
-                if (isLandscapeOrientation()) {
+                val isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
+                if (isLandscape) {
                     p.x = landscapeSubX
                     p.y = landscapeSubY
                 } else {
@@ -1060,7 +1063,6 @@ fun FloatingCinemaSubtitles(
                 .background(OverlayCinemaColors.SubtitleBgBase.copy(alpha = subtitleBgAlpha))
                 .then(borderMod)
                 .then(dragMod)
-                .animateContentSize(animationSpec = tween(140))
                 .padding(horizontal = 14.dp, vertical = 9.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1119,14 +1121,16 @@ fun FloatingCinemaSubtitles(
 
                 val sourceScroll = rememberScrollState()
                 val targetScroll = rememberScrollState()
-                LaunchedEffect(liveSourceSubtitleText) {
-                    if (sourceScroll.maxValue > 0) {
-                        sourceScroll.animateScrollTo(sourceScroll.maxValue, tween(140))
+                val showSourceTopFade by remember { derivedStateOf { sourceScroll.value > 0 } }
+                val showTargetTopFade by remember { derivedStateOf { targetScroll.value > 0 } }
+                LaunchedEffect(liveSourceSubtitleText, sourceScroll.maxValue) {
+                    if (sourceScroll.value != sourceScroll.maxValue) {
+                        sourceScroll.animateScrollTo(sourceScroll.maxValue, tween(100))
                     }
                 }
-                LaunchedEffect(liveSubtitleText) {
-                    if (targetScroll.maxValue > 0) {
-                        targetScroll.animateScrollTo(targetScroll.maxValue, tween(140))
+                LaunchedEffect(liveSubtitleText, targetScroll.maxValue) {
+                    if (targetScroll.value != targetScroll.maxValue) {
+                        targetScroll.animateScrollTo(targetScroll.maxValue, tween(100))
                     }
                 }
 
@@ -1151,7 +1155,7 @@ fun FloatingCinemaSubtitles(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(max = sourceMaxHeight)
-                                        .topFadeEdge(enabled = sourceScroll.value > 0, fadePx = topFadePx)
+                                        .topFadeEdge(enabled = showSourceTopFade, fadePx = topFadePx)
                                         .verticalScroll(sourceScroll)
                                 ) {
                                     CinemaSubtitleText(
@@ -1174,7 +1178,7 @@ fun FloatingCinemaSubtitles(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(max = targetMaxHeight)
-                                        .topFadeEdge(enabled = targetScroll.value > 0, fadePx = topFadePx)
+                                        .topFadeEdge(enabled = showTargetTopFade, fadePx = topFadePx)
                                         .verticalScroll(targetScroll)
                                 ) {
                                     CinemaSubtitleText(

@@ -1,6 +1,7 @@
 package com.alad.app
 
 import com.alad.app.data.repository.DubbingSessionRepository
+import com.alad.app.ui.theme.cinemaSourceFontSp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -100,5 +101,12 @@ class SubtitleMergeTest {
         assertTrue(DubbingSessionRepository.isAppInForeground.value)
         DubbingSessionRepository.setAppInForeground(false)
         assertFalse(DubbingSessionRepository.isAppInForeground.value)
+    }
+
+    @Test
+    fun subtitleDefaultsToClickThroughLockedAndSourceFontIsBounded() {
+        assertTrue(DubbingSessionRepository.isSubtitleLocked.value)
+        assertEquals(12.5f, cinemaSourceFontSp(15f), 0.01f)
+        assertEquals(10f, cinemaSourceFontSp(11f), 0.01f)
     }
 }

@@ -47,7 +47,7 @@ object DubbingSessionRepository {
     private val _isSubtitleOverlayVisible = MutableStateFlow(true)
     val isSubtitleOverlayVisible: StateFlow<Boolean> = _isSubtitleOverlayVisible.asStateFlow()
 
-    private val _isSubtitleLocked = MutableStateFlow(false)
+    private val _isSubtitleLocked = MutableStateFlow(true)
     val isSubtitleLocked: StateFlow<Boolean> = _isSubtitleLocked.asStateFlow()
 
     private val _dubbingMode = MutableStateFlow(UserPreferencesRepository.MODE_HYBRID)

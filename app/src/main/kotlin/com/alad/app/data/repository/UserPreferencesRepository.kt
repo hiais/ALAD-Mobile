@@ -38,10 +38,13 @@ class UserPreferencesRepository(private val context: Context) {
 
         // Overlay widget toggle, position & subtitle style persistence
         val OVERLAY_ENABLED = booleanPreferencesKey("overlay_enabled")
+        val SUBTITLE_LOCKED = booleanPreferencesKey("subtitle_locked")
         val OVERLAY_CTRL_X = intPreferencesKey("overlay_ctrl_x")
         val OVERLAY_CTRL_Y = intPreferencesKey("overlay_ctrl_y")
         val OVERLAY_SUB_X = intPreferencesKey("overlay_sub_x")
         val OVERLAY_SUB_Y = intPreferencesKey("overlay_sub_y")
+        val OVERLAY_SUB_LAND_X = intPreferencesKey("overlay_sub_land_x")
+        val OVERLAY_SUB_LAND_Y = intPreferencesKey("overlay_sub_land_y")
         val SUBTITLE_FONT_SIZE = floatPreferencesKey("subtitle_font_size")
         val SUBTITLE_BG_ALPHA = floatPreferencesKey("subtitle_bg_alpha")
         val SUBTITLE_WIDTH_DP = intPreferencesKey("subtitle_width_dp")
@@ -88,10 +91,13 @@ class UserPreferencesRepository(private val context: Context) {
     val dubbingModeFlow: Flow<String> = context.dataStore.data.map { it[DUBBING_MODE] ?: MODE_HYBRID }.distinctUntilChanged()
     val showDualSubtitlesFlow: Flow<Boolean> = context.dataStore.data.map { it[SHOW_DUAL_SUBTITLES] ?: true }.distinctUntilChanged()
     val overlayEnabledFlow: Flow<Boolean> = context.dataStore.data.map { it[OVERLAY_ENABLED] ?: false }.distinctUntilChanged()
+    val subtitleLockedFlow: Flow<Boolean> = context.dataStore.data.map { it[SUBTITLE_LOCKED] ?: true }.distinctUntilChanged()
     val overlayCtrlXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_CTRL_X] ?: 24 }.distinctUntilChanged()
     val overlayCtrlYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_CTRL_Y] ?: 220 }.distinctUntilChanged()
     val overlaySubXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_X] ?: 0 }.distinctUntilChanged()
     val overlaySubYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_Y] ?: 100 }.distinctUntilChanged()
+    val overlaySubLandXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_LAND_X] ?: 0 }.distinctUntilChanged()
+    val overlaySubLandYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_LAND_Y] ?: 32 }.distinctUntilChanged()
     val subtitleFontSizeFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_FONT_SIZE] ?: 15f }.distinctUntilChanged()
     val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: 0.86f }.distinctUntilChanged()
     val subtitleWidthDpFlow: Flow<Int> = context.dataStore.data.map { it[SUBTITLE_WIDTH_DP] ?: 330 }.distinctUntilChanged()
@@ -113,6 +119,7 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateDubbingMode(mode: String) { context.dataStore.edit { it[DUBBING_MODE] = mode } }
     suspend fun updateShowDualSubtitles(show: Boolean) { context.dataStore.edit { it[SHOW_DUAL_SUBTITLES] = show } }
     suspend fun updateOverlayEnabled(enabled: Boolean) { context.dataStore.edit { it[OVERLAY_ENABLED] = enabled } }
+    suspend fun updateSubtitleLocked(locked: Boolean) { context.dataStore.edit { it[SUBTITLE_LOCKED] = locked } }
     suspend fun updateOverlayControllerPos(x: Int, y: Int) {
         context.dataStore.edit {
             it[OVERLAY_CTRL_X] = x
@@ -123,6 +130,12 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit {
             it[OVERLAY_SUB_X] = x
             it[OVERLAY_SUB_Y] = y
+        }
+    }
+    suspend fun updateOverlaySubtitleLandPos(x: Int, y: Int) {
+        context.dataStore.edit {
+            it[OVERLAY_SUB_LAND_X] = x
+            it[OVERLAY_SUB_LAND_Y] = y
         }
     }
     suspend fun updateSubtitleFontSize(sizeSp: Float) {

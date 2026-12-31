@@ -490,7 +490,12 @@ fun CinemaSubtitleText(
 ) {
     val useHardOutline = bgAlpha < 0.25f
     val strokeWidthPx = with(LocalDensity.current) {
-        (fontSize.value * 0.17f).coerceIn(2.0f, 3.6f).dp.toPx()
+        (fontSize.value * 0.17f).coerceIn(2.0f, 3.6f).sp.toPx()
+    }
+    val fillColor = if (useHardOutline) {
+        color.copy(alpha = color.alpha.coerceAtLeast(0.92f))
+    } else {
+        color
     }
     val shadow = if (useHardOutline) {
         Shadow(
@@ -526,7 +531,7 @@ fun CinemaSubtitleText(
             )
             Text(
                 text = text,
-                color = color,
+                color = fillColor,
                 fontSize = fontSize,
                 lineHeight = lineHeight,
                 fontWeight = fontWeight,
@@ -537,7 +542,7 @@ fun CinemaSubtitleText(
     } else {
         Text(
             text = text,
-            color = color,
+            color = fillColor,
             fontSize = fontSize,
             lineHeight = lineHeight,
             fontWeight = fontWeight,
