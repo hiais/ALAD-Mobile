@@ -16,18 +16,20 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
-import kotlin.math.pow
-import kotlin.math.tanh
 
 /**
  * Low-latency PCM playback engine for AI dubbed speech.
  *
- * Intentionally does NOT request AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK:
- * - Original media volume is managed explicitly by the Dual Audio Mixer in AudioDubbingForegroundService.
- * - Requesting MAY_DUCK causes double-ducking followed by sudden 2x volume spikes whenever YouTube
- *   reclaims focus on video change, and causes podcast apps to auto-pause.
+ * - When [useMediaUsage] is true (Shizuku LOOP_BACK software mixer), AI speech plays on USAGE_MEDIA
+ *   (STREAM_MUSIC) alongside the internal original-audio passthrough track, so hardware volume keys
+ *   and Bluetooth/speaker routing work identically with zero STREAM_ASSISTANT mismatch.
+ * - When [useMediaUsage] is false (MediaProjection fallback), AI speech plays on USAGE_ASSISTANT so
+ *   attenuating system STREAM_MUSIC does not lower AI voice simultaneously.
  */
-class AudioPlayerManager(private val context: Context) {
+class AudioPlayerManager(
+    private val context: Context,
+    private val useMediaUsage: Boolean = true
+) {
     private val trackLock = Any()
     @Volatile
     private var audioTrack: AudioTrack? = null
@@ -52,10 +54,13 @@ class AudioPlayerManager(private val context: Context) {
     }
 
     private fun createAndPlayTrack(): AudioTrack {
-        // USAGE_ASSISTANT routes dubbed voice to STREAM_ASSISTANT, keeping it isolated from
-        // STREAM_MUSIC so Dual Audio Mixer attenuation of original media never lowers AI speech.
+        val usage = if (useMediaUsage) {
+            AudioAttributes.USAGE_MEDIA
+        } else {
+            AudioAttributes.USAGE_ASSISTANT
+        }
         val audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+            .setUsage(usage)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
 
@@ -128,15 +133,13 @@ class AudioPlayerManager(private val context: Context) {
             var lastRebuildMs = 0L
             for (chunk in channel) {
                 if (!isStarted) break
-                if (isDubbingMuted || currentVolume <= 0.01f) {
+                if (isDubbingMuted || currentVolume <= 0.005f) {
                     continue
                 }
 
                 try {
-                    // Perceptual gain curve (vol^1.35 * 1.65) keeps 50%-100% slider range clear and audible
-                    // even when OEM STREAM_ASSISTANT speaker index is low, with soft tanh peak protection.
-                    val vol = currentVolume.coerceIn(0f, 1f)
-                    val gain = vol.toDouble().pow(1.35).toFloat() * 1.65f
+                    val gain = AudioUtils.perceptualDubbingGain(currentVolume, unifiedMediaBus = useMediaUsage)
+                    if (gain <= 0f) continue
                     val evenSize = chunk.size and 0xFFFFFFFE.toInt()
                     if (evenSize <= 0) continue
 
@@ -151,13 +154,7 @@ class AudioPlayerManager(private val context: Context) {
                         val high = chunk[byteIndex + 1].toInt()
                         val sample = ((high shl 8) or low).toShort().toFloat()
 
-                        val boosted = sample * gain
-                        val limited = if (boosted > 28000f || boosted < -28000f) {
-                            (tanh((boosted / 32767.0)) * 32767.0).toInt()
-                        } else {
-                            boosted.toInt()
-                        }.coerceIn(-32767, 32767)
-
+                        val limited = AudioUtils.softLimitPcmSample(sample * gain)
                         scratchBuffer[byteIndex] = (limited and 0xFF).toByte()
                         scratchBuffer[byteIndex + 1] = ((limited shr 8) and 0xFF).toByte()
                     }

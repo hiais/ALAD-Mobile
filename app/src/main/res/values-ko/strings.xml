@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD 실시간 통역</string>
+    <string name="app_name">ALAD+</string>
+    <string name="app_name_full">ALAD+ 실시간 통역</string>
     <string name="system_status">시스템 상태</string>
     <string name="status_connected">실시간 더빙 실행 중</string>
     <string name="status_disconnected">준비됨</string>
@@ -37,7 +37,7 @@
     <string name="help_step_1_title">1. Gemini API 키 설정</string>
     <string name="help_step_1_desc">설정 → Gemini 연결 및 모델에서 키를 입력하고 연결을 테스트하세요.</string>
     <string name="help_step_2_title">2. 오디오 전용 개인정보 보호</string>
-    <string name="help_step_2_desc">ALAD는 실시간 번역을 위해 내부 미디어 오디오만 캡처하며 화면을 녹화하거나 업로드하지 않습니다.</string>
+    <string name="help_step_2_desc">ALAD+는 실시간 번역을 위해 내부 미디어 오디오만 캡처하며 화면을 녹화하거나 업로드하지 않습니다.</string>
     <string name="help_step_3_title">3. 모든 미디어 앱에서 시청</string>
     <string name="help_step_3_desc">시작을 누르고 YouTube나 팟캐스트로 전환하세요. Shizuku를 사용하면 팝업 없이 바로 캡처합니다.</string>
     <string name="help_content">1. 설정에서 Gemini API 키를 입력하세요.\n2. 대상 언어와 방언을 선택하세요.\n3. 듀얼 오디오 믹서로 음량을 조절하세요.\n4. 시작을 누르고 원하는 미디어 앱으로 전환하세요.</string>
@@ -150,7 +150,7 @@
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">실시간 더빙 서비스</string>
     <string name="notif_channel_desc">실시간 더빙 실행 중 상태 표시 및 빠른 제어</string>
-    <string name="notif_title">ALAD 실시간</string>
+    <string name="notif_title">ALAD+ 실시간</string>
     <string name="notif_status_initializing">초기화 중 (%1$s)…</string>
     <string name="notif_status_connected">실행 중 · %1$s</string>
     <string name="notif_status_connected_muted">실행 중 · AI 음소거 · %1$s</string>
@@ -159,7 +159,7 @@
     <string name="notif_action_mute">AI 음소거</string>
     <string name="notif_action_unmute">AI 음소거 해제</string>
     <string name="notif_action_disconnect">중지</string>
-    <string name="qs_tile_label">ALAD 실시간</string>
+    <string name="qs_tile_label">ALAD+ 실시간</string>
     <string name="qs_tile_subtitle_active">실행 중</string>
     <string name="qs_tile_subtitle_idle">탭하여 시작</string>
     <string name="toast_screen_capture_denied">화면 캡처 권한이 거부되었습니다</string>

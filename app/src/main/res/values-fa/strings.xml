@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD</string>
+    <string name="app_name">ALAD+</string>
+    <string name="app_name_full">ALAD+</string>
     <string name="system_status">وضعیت سیستم</string>
     <string name="status_connected">دوبله زنده فعال است</string>
     <string name="status_disconnected">آماده</string>
@@ -33,11 +33,11 @@
     <string name="show">نمایش</string>
     <string name="get_api_key">دریافت کلید API جمینای</string>
     <string name="api_key_guide">کلید API رایگان خود را از Google AI Studio دریافت کنید.</string>
-    <string name="help_title">راهنمای سریع ALAD</string>
+    <string name="help_title">راهنمای سریع ALAD+</string>
     <string name="help_step_1_title">۱. وارد کردن کلید API جمینای</string>
     <string name="help_step_1_desc">در تنظیمات ← اتصال جمینای کلید خود را وارد و اتصال را تست کنید.</string>
     <string name="help_step_2_title">۲. حریم خصوصی ضبط صوت</string>
-    <string name="help_step_2_desc">ALAD فقط صدای داخلی رسانه را برای ترجمه زنده می‌گیرد و هرگز صفحه شما را ضبط نمی‌کند.</string>
+    <string name="help_step_2_desc">ALAD+ فقط صدای داخلی رسانه را برای ترجمه زنده می‌گیرد و هرگز صفحه شما را ضبط نمی‌کند.</string>
     <string name="help_step_3_title">۳. تماشای هر برنامه</string>
     <string name="help_step_3_desc">دکمه شروع را بزنید و وارد یوتیوب یا پادکست شوید. با Shizuku بدون پنجره ضبط اجرا می‌شود.</string>
     <string name="help_content">۱. کلید API جمینای را در تنظیمات وارد کنید.\n۲. زبان و لهجه مقصد را انتخاب کنید.\n۳. صدای دوبله و رسانه اصلی را تنظیم کنید.\n۴. روی شروع دوبله زنده بزنید.</string>
@@ -150,7 +150,7 @@
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">سرویس دوبله زنده</string>
     <string name="notif_channel_desc">وضعیت و کنترل‌های سریع هنگام فعال بودن دوبله زنده</string>
-    <string name="notif_title">دوبله زنده ALAD</string>
+    <string name="notif_title">دوبله زنده ALAD+</string>
     <string name="notif_status_initializing">در حال آماده‌سازی (%1$s)…</string>
     <string name="notif_status_connected">زنده · %1$s</string>
     <string name="notif_status_connected_muted">زنده · صدا بی‌صدا · %1$s</string>
@@ -159,7 +159,7 @@
     <string name="notif_action_mute">بی‌صدا</string>
     <string name="notif_action_unmute">پخش صدا</string>
     <string name="notif_action_disconnect">توقف</string>
-    <string name="qs_tile_label">دوبله ALAD</string>
+    <string name="qs_tile_label">دوبله ALAD+</string>
     <string name="qs_tile_subtitle_active">فعال</string>
     <string name="qs_tile_subtitle_idle">شروع</string>
     <string name="toast_screen_capture_denied">مجوز ضبط صدای داخلی رد شد</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD 即時口譯</string>
+    <string name="app_name">ALAD+</string>
+    <string name="app_name_full">ALAD+ 即時口譯</string>
     <string name="system_status">系統狀態</string>
     <string name="status_connected">即時口譯執行中</string>
     <string name="status_disconnected">就緒</string>
@@ -33,11 +33,11 @@
     <string name="show">顯示</string>
     <string name="get_api_key">取得 Gemini API Key</string>
     <string name="api_key_guide">前往 Google AI Studio 免費申請 Gemini API Key。</string>
-    <string name="help_title">3 步驟快速開始 ALAD</string>
+    <string name="help_title">3 步驟快速開始 ALAD+</string>
     <string name="help_step_1_title">1. 設定 Gemini API Key</string>
     <string name="help_step_1_desc">前往「設定 → Gemini 連線與模型」填入 Key（可選 WSS 代理）並一鍵測試連線。</string>
     <string name="help_step_2_title">2. 音訊內錄隱私說明</string>
-    <string name="help_step_2_desc">ALAD 僅擷取裝置內部媒體音訊供即時翻譯使用，絕不錄製或上傳您的螢幕畫面。</string>
+    <string name="help_step_2_desc">ALAD+ 僅擷取裝置內部媒體音訊供即時翻譯使用，絕不錄製或上傳您的螢幕畫面。</string>
     <string name="help_step_3_title">3. 任意影音 App 邊看邊譯</string>
     <string name="help_step_3_desc">點擊底部按鈕啟動口譯；若裝置已授權 Shizuku，可免系統錄影彈窗一鍵直連。</string>
     <string name="help_content">1. 在設定中填入 Gemini API Key。\n2. 選擇目標語言與方言。\n3. 透過雙軌混音器調整 AI 配音與原聲音量。\n4. 點擊「開始即時口譯」，切換至任意影音或 Podcast App 即可。</string>
@@ -150,7 +150,7 @@
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">即時口譯服務</string>
     <string name="notif_channel_desc">即時口譯執行時的狀態顯示與快速控制</string>
-    <string name="notif_title">ALAD 即時口譯</string>
+    <string name="notif_title">ALAD+ 即時口譯</string>
     <string name="notif_status_initializing">正在初始化（%1$s）…</string>
     <string name="notif_status_connected">口譯中 · %1$s</string>
     <string name="notif_status_connected_muted">口譯中 · 配音已靜音 · %1$s</string>
@@ -159,7 +159,7 @@
     <string name="notif_action_mute">靜音配音</string>
     <string name="notif_action_unmute">恢復配音</string>
     <string name="notif_action_disconnect">停止</string>
-    <string name="qs_tile_label">ALAD 口譯</string>
+    <string name="qs_tile_label">ALAD+ 口譯</string>
     <string name="qs_tile_subtitle_active">口譯中</string>
     <string name="qs_tile_subtitle_idle">點擊開始</string>
     <string name="toast_screen_capture_denied">已取消螢幕內錄授權</string>

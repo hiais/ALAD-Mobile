@@ -1,13 +1,99 @@
 package com.alad.app.core.audio
 
+import kotlin.math.pow
 import kotlin.math.sqrt
+import kotlin.math.tanh
 
 /**
- * Utility functions for audio signal processing and amplitude calculation.
+ * Utility functions for audio signal processing, DSP soft-limiting, downsampling, and amplitude calculation.
  */
 object AudioUtils {
 
     private const val MAX_AMPLITUDE_16BIT = 32767f
+    private const val SOFT_LIMIT_THRESHOLD = 26000.0
+    private const val SOFT_LIMIT_HEADROOM = 32767.0 - SOFT_LIMIT_THRESHOLD
+
+    /**
+     * C1-continuous soft limiter for 16-bit PCM samples.
+     * - Linear (unity slope, zero distortion) within [-26000, +26000]
+     * - Smoothly approaches ±32767 via shifted tanh above threshold (zero step discontinuity)
+     */
+    fun softLimitPcmSample(sample: Float): Int {
+        val d = sample.toDouble()
+        return when {
+            d > SOFT_LIMIT_THRESHOLD -> {
+                val excess = (d - SOFT_LIMIT_THRESHOLD) / SOFT_LIMIT_HEADROOM
+                (SOFT_LIMIT_THRESHOLD + SOFT_LIMIT_HEADROOM * tanh(excess)).toInt().coerceAtMost(32767)
+            }
+            d < -SOFT_LIMIT_THRESHOLD -> {
+                val excess = (-d - SOFT_LIMIT_THRESHOLD) / SOFT_LIMIT_HEADROOM
+                (-(SOFT_LIMIT_THRESHOLD + SOFT_LIMIT_HEADROOM * tanh(excess))).toInt().coerceAtLeast(-32767)
+            }
+            else -> d.toInt()
+        }
+    }
+
+    /**
+     * Perceptual volume curve for software original-media passthrough AudioTrack (0.0f .. 1.0f).
+     * Square-law curve maps 0.30 slider -> ~0.13 linear (-17 dB gentle background),
+     * 0.50 -> 0.33 (-9.6 dB balanced), 1.00 -> 1.00 (0 dB unity).
+     */
+    fun perceptualOriginalGain(sliderRatio: Float): Float {
+        val v = sliderRatio.coerceIn(0f, 1f)
+        if (v <= 0.005f) return 0f
+        return v.toDouble().pow(1.6).toFloat().coerceIn(0f, 1f)
+    }
+
+    /**
+     * Perceptual PCM gain for AI dubbed voice.
+     * - On unified USAGE_MEDIA bus: modest 1.15x max headroom so AI stays crisp above background without clipping.
+     * - On fallback USAGE_ASSISTANT bus: 1.35x max headroom to compensate lower OEM assistant stream levels.
+     */
+    fun perceptualDubbingGain(sliderRatio: Float, unifiedMediaBus: Boolean): Float {
+        val v = sliderRatio.coerceIn(0f, 1f)
+        if (v <= 0.005f) return 0f
+        val maxGain = if (unifiedMediaBus) 1.15f else 1.35f
+        val exponent = if (unifiedMediaBus) 1.45 else 1.35
+        return (v.toDouble().pow(exponent) * maxGain).toFloat()
+    }
+
+    /**
+     * Exact 3:1 downsampling + stereo-to-mono mixdown: 48kHz 16-bit Stereo PCM -> 16kHz 16-bit Mono PCM.
+     * Averages 3 consecutive stereo frames (6 samples) per output sample, providing a natural
+     * boxcar anti-aliasing low-pass filter with zero heap allocations.
+     *
+     * @param stereo48k Input buffer (12 bytes = 3 stereo frames -> 2 bytes = 1 mono sample)
+     * @param inputBytes Valid byte count in [stereo48k] (multiple of 12)
+     * @param mono16kOut Destination buffer
+     * @param outOffset Starting byte offset in [mono16kOut]
+     * @return Number of bytes written to [mono16kOut]
+     */
+    fun downsample48kStereoTo16kMono(
+        stereo48k: ByteArray,
+        inputBytes: Int,
+        mono16kOut: ByteArray,
+        outOffset: Int = 0
+    ): Int {
+        val groups = inputBytes / 12 // 3 stereo frames * 4 bytes/frame = 12 bytes
+        var inPos = 0
+        var outPos = outOffset
+        for (g in 0 until groups) {
+            if (outPos + 1 >= mono16kOut.size) break
+            var sum = 0
+            // Sum 6 signed 16-bit LE samples (L0, R0, L1, R1, L2, R2)
+            for (s in 0 until 6) {
+                val lo = stereo48k[inPos].toInt() and 0xFF
+                val hi = stereo48k[inPos + 1].toInt() shl 8
+                sum += (lo or hi).toShort().toInt()
+                inPos += 2
+            }
+            val avg = (sum / 6).coerceIn(-32768, 32767)
+            mono16kOut[outPos] = (avg and 0xFF).toByte()
+            mono16kOut[outPos + 1] = ((avg shr 8) and 0xFF).toByte()
+            outPos += 2
+        }
+        return outPos - outOffset
+    }
 
     /**
      * Calculates the Root Mean Square (RMS) of 16-bit signed PCM audio bytes.

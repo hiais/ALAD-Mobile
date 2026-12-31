@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD المباشر</string>
+    <string name="app_name">ALAD+</string>
+    <string name="app_name_full">ALAD+ المباشر</string>
     <string name="system_status">حالة النظام</string>
     <string name="status_connected">الدبلجة المباشرة نشطة</string>
     <string name="status_disconnected">جاهز</string>
@@ -17,7 +17,7 @@
     <string name="overlay_off">متوقف</string>
     <string name="enable_overlay">إظهار أداة التحكم والترجمة تلقائياً خارج التطبيق</string>
     <string name="grant_permission_widget">اضغط لمنح إذن الظهور فوق التطبيقات</string>
-    <string name="overlay_enabled_toast">تم تفعيل النافذة العائمة — تظهر تلقائياً عند مغادرة ALAD</string>
+    <string name="overlay_enabled_toast">تم تفعيل النافذة العائمة — تظهر تلقائياً عند مغادرة ALAD+</string>
     <string name="btn_stop">إيقاف الدبلجة المباشرة</string>
     <string name="btn_start">بدء الدبلجة المباشرة</string>
     <string name="settings">الإعدادات</string>
@@ -37,7 +37,7 @@
     <string name="help_step_1_title">١. أدخل مفتاح Gemini API</string>
     <string name="help_step_1_desc">افتح الإعدادات ← اتصال Gemini لإدخال مفتاحك واختبار سرعة الاتصال.</string>
     <string name="help_step_2_title">٢. خصوصية الصوت فقط</string>
-    <string name="help_step_2_desc">يلتقط ALAD الصوت الداخلي للوسائط للترجمة الفورية فقط، ولا يسجّل أو يرفع شاشتك أبداً.</string>
+    <string name="help_step_2_desc">يلتقط ALAD+ الصوت الداخلي للوسائط للترجمة الفورية فقط، ولا يسجّل أو يرفع شاشتك أبداً.</string>
     <string name="help_step_3_title">٣. شاهد أي تطبيق</string>
     <string name="help_step_3_desc">اضغط بدء وانتقل إلى يوتيوب أو البودكاست. يتيح Shizuku الالتقاط دون نافذة تأكيد.</string>
     <string name="help_content">١. أدخل مفتاح Gemini API في الإعدادات.\n٢. اختر اللغة واللهجة المستهدفة.\n٣. اضبط مستويات مازج الصوت المزدوج.\n٤. اضغط بدء الدبلجة المباشرة وانتقل إلى أي تطبيق وسائط.</string>
@@ -150,7 +150,7 @@
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">خدمة الدبلجة المباشرة</string>
     <string name="notif_channel_desc">حالة مستمرة وعناصر تحكم سريعة أثناء الدبلجة</string>
-    <string name="notif_title">ALAD المباشر</string>
+    <string name="notif_title">ALAD+ المباشر</string>
     <string name="notif_status_initializing">جارٍ التهيئة (%1$s)…</string>
     <string name="notif_status_connected">مباشر · %1$s</string>
     <string name="notif_status_connected_muted">مباشر · الصوت مكتوم · %1$s</string>
@@ -159,7 +159,7 @@
     <string name="notif_action_mute">كتم AI</string>
     <string name="notif_action_unmute">تشغيل AI</string>
     <string name="notif_action_disconnect">إيقاف</string>
-    <string name="qs_tile_label">ALAD المباشر</string>
+    <string name="qs_tile_label">ALAD+ المباشر</string>
     <string name="qs_tile_subtitle_active">مباشر</string>
     <string name="qs_tile_subtitle_idle">اضغط للبدء</string>
     <string name="toast_screen_capture_denied">تم رفض إذن التقاط الشاشة</string>

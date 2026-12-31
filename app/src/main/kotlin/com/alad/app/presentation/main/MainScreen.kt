@@ -649,7 +649,9 @@ private fun AudioMixerCard(viewModel: MainViewModel) {
     val isDubbingMuted by viewModel.isDubbingMuted.collectAsState()
     val originalVol by viewModel.originalVolumeRatio.collectAsState()
     val isOriginalMuted by viewModel.isOriginalMuted.collectAsState()
+    val activeBackend by viewModel.activeCaptureBackend.collectAsState()
     var zeroWarnShown by remember { mutableStateOf(false) }
+    val warnOnZeroOriginal = activeBackend.equals("MediaProjection", ignoreCase = true)
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -733,7 +735,7 @@ private fun AudioMixerCard(viewModel: MainViewModel) {
                     haptic.tick()
                     val willMute = !isOriginalMuted
                     viewModel.toggleOriginalMute()
-                    if (willMute && !zeroWarnShown) {
+                    if (willMute && warnOnZeroOriginal && !zeroWarnShown) {
                         zeroWarnShown = true
                         Toast.makeText(
                             context,
@@ -745,7 +747,7 @@ private fun AudioMixerCard(viewModel: MainViewModel) {
                 onVolumeChange = { v ->
                     if (isOriginalMuted && v > 0f) viewModel.setOriginalMuted(false)
                     viewModel.setOriginalVolumeRatio(v)
-                    if (v <= 0.01f && !zeroWarnShown) {
+                    if (v <= 0.01f && warnOnZeroOriginal && !zeroWarnShown) {
                         zeroWarnShown = true
                         Toast.makeText(
                             context,

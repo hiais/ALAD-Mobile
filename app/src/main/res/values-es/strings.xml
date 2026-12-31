@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD Live</string>
+    <string name="app_name">ALAD+</string>
+    <string name="app_name_full">ALAD+ Live</string>
     <string name="system_status">Estado del sistema</string>
     <string name="status_connected">Doblaje en vivo activo</string>
     <string name="status_disconnected">Listo</string>
@@ -17,7 +17,7 @@
     <string name="overlay_off">OFF</string>
     <string name="enable_overlay">Mostrar controles y subtítulos fuera de la app</string>
     <string name="grant_permission_widget">Toca para conceder permiso de superposición</string>
-    <string name="overlay_enabled_toast">Superposición activada — aparece al salir de ALAD</string>
+    <string name="overlay_enabled_toast">Superposición activada — aparece al salir de ALAD+</string>
     <string name="btn_stop">Detener doblaje en vivo</string>
     <string name="btn_start">Iniciar doblaje en vivo</string>
     <string name="settings">Ajustes</string>
@@ -37,7 +37,7 @@
     <string name="help_step_1_title">1. Configura tu clave API</string>
     <string name="help_step_1_desc">Ve a Ajustes → Conexión Gemini para introducir tu clave y probar la latencia.</string>
     <string name="help_step_2_title">2. Privacidad solo de audio</string>
-    <string name="help_step_2_desc">ALAD captura solo el audio interno para traducir en tiempo real y nunca graba ni sube tu pantalla.</string>
+    <string name="help_step_2_desc">ALAD+ captura solo el audio interno para traducir en tiempo real y nunca graba ni sube tu pantalla.</string>
     <string name="help_step_3_title">3. Úsalo en cualquier app</string>
     <string name="help_step_3_desc">Toca Iniciar y cambia a YouTube, pódcasts o cursos. Shizuku permite capturar sin avisos.</string>
     <string name="help_content">1. Configura tu clave API de Gemini en Ajustes.\n2. Elige tu idioma y dialecto de destino.\n3. Ajusta el mezclador de audio dual.\n4. Toca Iniciar doblaje en vivo y cambia a cualquier app multimedia.</string>
@@ -150,7 +150,7 @@
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">Servicio de doblaje en vivo</string>
     <string name="notif_channel_desc">Estado persistente y controles rápidos durante el doblaje</string>
-    <string name="notif_title">ALAD Live</string>
+    <string name="notif_title">ALAD+ Live</string>
     <string name="notif_status_initializing">Inicializando (%1$s)…</string>
     <string name="notif_status_connected">En vivo · %1$s</string>
     <string name="notif_status_connected_muted">En vivo · IA silenciada · %1$s</string>
@@ -159,7 +159,7 @@
     <string name="notif_action_mute">Silenciar IA</string>
     <string name="notif_action_unmute">Activar IA</string>
     <string name="notif_action_disconnect">Detener</string>
-    <string name="qs_tile_label">ALAD Live</string>
+    <string name="qs_tile_label">ALAD+ Live</string>
     <string name="qs_tile_subtitle_active">En vivo</string>
     <string name="qs_tile_subtitle_idle">Toca para iniciar</string>
     <string name="toast_screen_capture_denied">Permiso de captura de pantalla denegado</string>

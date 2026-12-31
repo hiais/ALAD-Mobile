@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD Live</string>
+    <string name="app_name">ALAD+</string>
+    <string name="app_name_full">ALAD+ Live</string>
     <string name="system_status">System Status</string>
     <string name="status_connected">Live Dubbing Active</string>
     <string name="status_disconnected">Ready</string>
@@ -17,7 +17,7 @@
     <string name="overlay_off">OFF</string>
     <string name="enable_overlay">Auto-show controller &amp; subtitles outside app</string>
     <string name="grant_permission_widget">Tap to grant overlay permission</string>
-    <string name="overlay_enabled_toast">Overlay enabled — switches on when leaving ALAD</string>
+    <string name="overlay_enabled_toast">Overlay enabled — switches on when leaving ALAD+</string>
     <string name="btn_stop">Stop Live Dubbing</string>
     <string name="btn_start">Start Live Dubbing</string>
     <string name="settings">Settings</string>
@@ -37,7 +37,7 @@
     <string name="help_step_1_title">1. Set Gemini API Key</string>
     <string name="help_step_1_desc">Open Settings → Gemini Connection to enter your key and test latency.</string>
     <string name="help_step_2_title">2. Audio-Only Privacy</string>
-    <string name="help_step_2_desc">ALAD captures internal media audio for real-time translation only — never records or uploads your screen.</string>
+    <string name="help_step_2_desc">ALAD+ captures internal media audio for real-time translation only — never records or uploads your screen.</string>
     <string name="help_step_3_title">3. Watch Any App</string>
     <string name="help_step_3_desc">Tap Start and switch to YouTube, podcasts, or courses. Shizuku enables zero-prompt capture.</string>
     <string name="help_content">1. Set your Gemini API Key in Settings.\n2. Choose your target language and dialect.\n3. Adjust Dual Audio Mixer levels.\n4. Tap Start Live Dubbing and switch to any media app.</string>
@@ -150,7 +150,7 @@
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">Live Dubbing Service</string>
     <string name="notif_channel_desc">Persistent status and quick controls while live dubbing is active</string>
-    <string name="notif_title">ALAD Live</string>
+    <string name="notif_title">ALAD+ Live</string>
     <string name="notif_status_initializing">Initializing (%1$s)…</string>
     <string name="notif_status_connected">Live · %1$s</string>
     <string name="notif_status_connected_muted">Live · AI Muted · %1$s</string>
@@ -159,7 +159,7 @@
     <string name="notif_action_mute">Mute AI</string>
     <string name="notif_action_unmute">Unmute AI</string>
     <string name="notif_action_disconnect">Stop</string>
-    <string name="qs_tile_label">ALAD Live</string>
+    <string name="qs_tile_label">ALAD+ Live</string>
     <string name="qs_tile_subtitle_active">Live</string>
     <string name="qs_tile_subtitle_idle">Tap to start</string>
     <string name="toast_screen_capture_denied">Screen capture permission denied</string>

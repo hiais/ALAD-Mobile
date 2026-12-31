@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD ライブ通訳</string>
+    <string name="app_name">ALAD+</string>
+    <string name="app_name_full">ALAD+ ライブ通訳</string>
     <string name="system_status">システム状態</string>
     <string name="status_connected">ライブ吹き替え稼働中</string>
     <string name="status_disconnected">待機中</string>
@@ -37,7 +37,7 @@
     <string name="help_step_1_title">1. Gemini API キーを設定</string>
     <string name="help_step_1_desc">「設定 → Gemini 接続とモデル」でキーを入力し、接続テストを実行します。</string>
     <string name="help_step_2_title">2. 音声のみのプライバシー保護</string>
-    <string name="help_step_2_desc">ALAD はリアルタイム翻訳のために内部メディア音声のみを取得し、画面を録画・送信しません。</string>
+    <string name="help_step_2_desc">ALAD+ はリアルタイム翻訳のために内部メディア音声のみを取得し、画面を録画・送信しません。</string>
     <string name="help_step_3_title">3. あらゆるアプリで視聴</string>
     <string name="help_step_3_desc">開始をタップして YouTube やポッドキャストへ切替。Shizuku 連携で確認ダイアログなしに取得できます。</string>
     <string name="help_content">1. 設定で Gemini API キーを入力します。\n2. 翻訳先の言語と方言を選択します。\n3. デュアルオーディオミキサーで音量を調整します。\n4. 開始をタップして任意のメディアアプリを開きます。</string>
@@ -150,7 +150,7 @@
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">ライブ吹き替えサービス</string>
     <string name="notif_channel_desc">ライブ吹き替え中のステータス表示とクイック操作</string>
-    <string name="notif_title">ALAD ライブ</string>
+    <string name="notif_title">ALAD+ ライブ</string>
     <string name="notif_status_initializing">初期化中 (%1$s)…</string>
     <string name="notif_status_connected">稼働中 · %1$s</string>
     <string name="notif_status_connected_muted">稼働中 · AI ミュート · %1$s</string>
@@ -159,7 +159,7 @@
     <string name="notif_action_mute">AI ミュート</string>
     <string name="notif_action_unmute">AI ミュート解除</string>
     <string name="notif_action_disconnect">停止</string>
-    <string name="qs_tile_label">ALAD ライブ</string>
+    <string name="qs_tile_label">ALAD+ ライブ</string>
     <string name="qs_tile_subtitle_active">稼働中</string>
     <string name="qs_tile_subtitle_idle">タップして開始</string>
     <string name="toast_screen_capture_denied">画面キャプチャ権限が拒否されました</string>

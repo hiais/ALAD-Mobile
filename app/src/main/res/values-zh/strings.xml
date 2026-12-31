@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD 同传</string>
+    <string name="app_name">ALAD+</string>
+    <string name="app_name_full">ALAD+ 同传</string>
     <string name="system_status">系统状态</string>
     <string name="status_connected">实时同传运行中</string>
     <string name="status_disconnected">就绪</string>
@@ -33,11 +33,11 @@
     <string name="show">显示</string>
     <string name="get_api_key">获取 Gemini API Key</string>
     <string name="api_key_guide">前往 Google AI Studio 免费申请 Gemini API Key。</string>
-    <string name="help_title">3 步快速开启 ALAD</string>
+    <string name="help_title">3 步快速开启 ALAD+</string>
     <string name="help_step_1_title">1. 配置 Gemini API Key</string>
     <string name="help_step_1_desc">进入「设置 → Gemini 连接与模型」填入 Key（国内可配 WSS 代理）并一键测试连通性。</string>
     <string name="help_step_2_title">2. 音频内录隐私说明</string>
-    <string name="help_step_2_desc">ALAD 仅采集设备内部媒体音频用于实时翻译，绝不录制或上传您的屏幕画面。</string>
+    <string name="help_step_2_desc">ALAD+ 仅采集设备内部媒体音频用于实时翻译，绝不录制或上传您的屏幕画面。</string>
     <string name="help_step_3_title">3. 任意视频 App 边看边译</string>
     <string name="help_step_3_desc">点击底部按钮启动同传；若设备已授权 Shizuku，可免系统录屏弹窗一键直连。</string>
     <string name="help_content">1. 在设置中填入 Gemini API Key（国内可填自定义 WSS 代理）。\n2. 选择目标语言与方言。\n3. 通过双轨混音器调节 AI 配音与原声音量。\n4. 点击“开始实时同传”，切到任意视频/播客 App 即可。</string>
@@ -150,7 +150,7 @@
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">实时同传服务</string>
     <string name="notif_channel_desc">实时同传运行时的状态显示与快捷控制</string>
-    <string name="notif_title">ALAD 实时同传</string>
+    <string name="notif_title">ALAD+ 实时同传</string>
     <string name="notif_status_initializing">正在初始化（%1$s）…</string>
     <string name="notif_status_connected">同传中 · %1$s</string>
     <string name="notif_status_connected_muted">同传中 · 配音已静音 · %1$s</string>
@@ -159,7 +159,7 @@
     <string name="notif_action_mute">静音配音</string>
     <string name="notif_action_unmute">恢复配音</string>
     <string name="notif_action_disconnect">停止</string>
-    <string name="qs_tile_label">ALAD 同传</string>
+    <string name="qs_tile_label">ALAD+ 同传</string>
     <string name="qs_tile_subtitle_active">同传中</string>
     <string name="qs_tile_subtitle_idle">点击开始</string>
     <string name="toast_screen_capture_denied">已取消录屏内录授权</string>

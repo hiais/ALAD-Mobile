@@ -36,9 +36,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -46,6 +48,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import kotlin.math.pow
 
 class AudioDubbingForegroundService : Service() {
 
@@ -112,7 +115,6 @@ class AudioDubbingForegroundService : Service() {
     private var sessionInitialMusicVolume: Int = -1
     private var sessionMaxMusicVolume: Int = 15
     private var lastAppliedMusicVolume: Int = -1
-    private var lastAppliedOriginalRatio: Float = 0.30f
 
     private data class ConnectionConfig(
         val apiKey: String,
@@ -282,7 +284,10 @@ class AudioDubbingForegroundService : Service() {
                 } catch (_: Exception) {}
                 if (!isActive || captureSource !== source) return@launch
 
-                captureSessionMusicBaseline()
+                val useSoftwareMixer = source.handlesOriginalAudioPassthrough
+                if (!useSoftwareMixer) {
+                    captureSessionMusicBaseline()
+                }
                 val repository = UserPreferencesRepository(applicationContext)
 
                 val apiKey = repository.apiKeyFlow.first().trim()
@@ -346,7 +351,10 @@ class AudioDubbingForegroundService : Service() {
                         audioPlayerManager?.stop()
                         audioPlayerManager = null
                     } else if (audioPlayerManager == null) {
-                        val player = AudioPlayerManager(applicationContext)
+                        val player = AudioPlayerManager(
+                            context = applicationContext,
+                            useMediaUsage = useSoftwareMixer
+                        )
                         player.start()
                         player.setDubbingAudio(
                             DubbingSessionRepository.dubbingVolume.value,
@@ -357,7 +365,11 @@ class AudioDubbingForegroundService : Service() {
                 }
 
                 ensureAudioPlayerState(dubbingMode)
-                applyOriginalMediaVolume(originalVolume, isOriginalMuted)
+                if (useSoftwareMixer) {
+                    source.setOriginalAudioVolume(originalVolume, isOriginalMuted)
+                } else {
+                    applyOriginalMediaVolume(originalVolume, isOriginalMuted)
+                }
 
                 wsManager.onStatusChanged = { status ->
                     DubbingSessionRepository.setConnectionStatus(status)
@@ -436,9 +448,17 @@ class AudioDubbingForegroundService : Service() {
                         combine(
                             DubbingSessionRepository.originalVolumeRatio,
                             DubbingSessionRepository.isOriginalMuted
-                        ) { ratio, muted -> Pair(ratio, muted) }.collect { (ratio, muted) ->
-                            applyOriginalMediaVolume(ratio, muted)
-                        }
+                        ) { ratio, muted -> Pair(ratio, muted) }
+                            .distinctUntilChanged()
+                            .conflate()
+                            .collect { (ratio, muted) ->
+                                if (useSoftwareMixer) {
+                                    source.setOriginalAudioVolume(ratio, muted)
+                                } else {
+                                    applyOriginalMediaVolume(ratio, muted)
+                                    delay(40L)
+                                }
+                            }
                     }
 
                     // Lazy init/teardown AudioPlayerManager when switching SUBTITLE_ONLY <-> HYBRID/AUDIO_ONLY
@@ -657,21 +677,25 @@ class AudioDubbingForegroundService : Service() {
                 captureSessionMusicBaseline()
             }
             val currentSysVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            // If the user adjusted hardware volume buttons externally, adapt the baseline instead of yanking volume back
-            if (lastAppliedMusicVolume >= 0 && currentSysVol != lastAppliedMusicVolume && lastAppliedOriginalRatio >= 0.08f) {
-                val inferredBaseline = (currentSysVol / lastAppliedOriginalRatio).toInt()
+            // If the user adjusted hardware volume buttons externally, apply an additive delta to the
+            // baseline (never divide by small ratios, which would explode baseline on stop/restore).
+            if (lastAppliedMusicVolume >= 0 && currentSysVol != lastAppliedMusicVolume) {
+                val delta = currentSysVol - lastAppliedMusicVolume
+                val updatedBaseline = (sessionInitialMusicVolume + delta)
                     .coerceIn(1, sessionMaxMusicVolume)
-                Log.d(TAG, "Hardware volume changed externally ($lastAppliedMusicVolume -> $currentSysVol); updated baseline $sessionInitialMusicVolume -> $inferredBaseline")
-                sessionInitialMusicVolume = inferredBaseline
+                Log.d(TAG, "Hardware volume changed externally ($lastAppliedMusicVolume -> $currentSysVol); shifted baseline $sessionInitialMusicVolume -> $updatedBaseline")
+                sessionInitialMusicVolume = updatedBaseline
             }
 
             val clampedRatio = ratio.coerceIn(0f, 1f)
-            val targetVol = if (isMuted) {
+            val targetVol = if (isMuted || clampedRatio <= 0.005f) {
                 0
             } else {
-                (sessionInitialMusicVolume * clampedRatio).toInt().coerceIn(0, sessionMaxMusicVolume)
+                // Mild perceptual curve (ratio^0.65) prevents 25%-35% slider positions from
+                // dropping into the -60dB near-silent zone on OEM 160-step log volume scales.
+                val mapped = clampedRatio.toDouble().pow(0.65).toFloat()
+                (sessionInitialMusicVolume * mapped).toInt().coerceIn(1, sessionMaxMusicVolume)
             }
-            lastAppliedOriginalRatio = if (isMuted) 0f else clampedRatio
             if (targetVol != currentSysVol) {
                 am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
                 Log.d(TAG, "Applied STREAM_MUSIC: $currentSysVol -> $targetVol (ratio=$clampedRatio muted=$isMuted base=$sessionInitialMusicVolume)")
