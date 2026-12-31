@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -240,13 +241,34 @@ class OverlayWidgetService : LifecycleService() {
             }
         }
 
-        // Dynamically toggle subtitle visibility and touchability based on session state
+        // Auto-hide floating controller when ALAD itself is in foreground to avoid overlapping in-app UI
+        lifecycleScope.launch {
+            DubbingSessionRepository.isAppInForeground.collect { inForeground ->
+                controllerParams?.let { params ->
+                    if (inForeground) {
+                        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        controllerComposeView.visibility = View.GONE
+                    } else {
+                        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        controllerComposeView.visibility = View.VISIBLE
+                    }
+                    try {
+                        windowManager.updateViewLayout(controllerComposeView, params)
+                    } catch (e: Exception) {
+                        android.util.Log.e("OverlayWidgetService", "Error updating controller visibility", e)
+                    }
+                }
+            }
+        }
+
+        // Dynamically toggle subtitle visibility and touchability based on session state + app foreground state
         lifecycleScope.launch {
             combine(
                 DubbingSessionRepository.isDubbingRunning,
-                DubbingSessionRepository.isSubtitleOverlayVisible
-            ) { isRunning, isVisible ->
-                isRunning && isVisible
+                DubbingSessionRepository.isSubtitleOverlayVisible,
+                DubbingSessionRepository.isAppInForeground
+            ) { isRunning, isVisible, inForeground ->
+                isRunning && isVisible && !inForeground
             }.collect { shouldShowSubtitles ->
                 if (!isSubtitleViewAttached) return@collect
                 subtitleParams?.let { params ->
@@ -580,7 +602,7 @@ fun FloatingCinemaSubtitles(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "ALAD SUBTITLES",
+                        text = stringResource(R.string.live_subtitles).uppercase(),
                         color = NeonCyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -623,6 +645,8 @@ fun FloatingCinemaSubtitles(
                         fontSize = (subtitleFontSize - 2.5f).coerceAtLeast(10f).sp,
                         lineHeight = (subtitleFontSize + 2f).sp,
                         fontWeight = FontWeight.Normal,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp)
                     )
                 }
@@ -632,8 +656,10 @@ fun FloatingCinemaSubtitles(
                         text = liveSubtitleText,
                         color = Color.White,
                         fontSize = subtitleFontSize.sp,
-                        lineHeight = (subtitleFontSize + 7f).sp,
+                        lineHeight = (subtitleFontSize + 6f).sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
                         style = TextStyle(
                             shadow = Shadow(
                                 color = Color.Black.copy(alpha = 0.85f),

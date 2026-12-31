@@ -321,25 +321,37 @@ fun MainScreen(
 
                             Spacer(modifier = Modifier.height(8.dp))
 
-                            if (showDualSubtitles && liveSourceSubtitleText.isNotEmpty()) {
-                                Text(
-                                    text = liveSourceSubtitleText,
-                                    color = TextSecondary,
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp,
-                                    fontWeight = FontWeight.Normal
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
+                            val subtitleScrollState = rememberScrollState()
+                            LaunchedEffect(liveSubtitleText, liveSourceSubtitleText) {
+                                subtitleScrollState.scrollTo(subtitleScrollState.maxValue)
                             }
 
-                            if (liveSubtitleText.isNotEmpty()) {
-                                Text(
-                                    text = liveSubtitleText,
-                                    color = Color.White,
-                                    fontSize = 15.sp,
-                                    lineHeight = 22.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 160.dp)
+                                    .verticalScroll(subtitleScrollState)
+                            ) {
+                                if (showDualSubtitles && liveSourceSubtitleText.isNotEmpty()) {
+                                    Text(
+                                        text = liveSourceSubtitleText,
+                                        color = TextSecondary,
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp,
+                                        fontWeight = FontWeight.Normal
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                }
+
+                                if (liveSubtitleText.isNotEmpty()) {
+                                    Text(
+                                        text = liveSubtitleText,
+                                        color = Color.White,
+                                        fontSize = 15.sp,
+                                        lineHeight = 22.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
                         }
                     }

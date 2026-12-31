@@ -33,6 +33,9 @@ object DubbingSessionRepository {
     private val _activeCaptureBackend = MutableStateFlow("")
     val activeCaptureBackend: StateFlow<String> = _activeCaptureBackend.asStateFlow()
 
+    private val _isAppInForeground = MutableStateFlow(false)
+    val isAppInForeground: StateFlow<Boolean> = _isAppInForeground.asStateFlow()
+
     // Live translated subtitle text
     private val _liveSubtitleText = MutableStateFlow("")
     val liveSubtitleText: StateFlow<String> = _liveSubtitleText.asStateFlow()
@@ -71,41 +74,76 @@ object DubbingSessionRepository {
     val subtitleWidthDp: StateFlow<Int> = _subtitleWidthDp.asStateFlow()
 
     /**
+     * Computes visual width units so CJK (~2.3x wider/denser per char) and Latin scripts
+     * truncate at the same screen-line budget, preventing tall CJK boxes and bilingual drift.
+     */
+    internal fun charVisualWeight(ch: Char): Float {
+        val code = ch.code
+        val isWide = (code in 0x2E80..0x9FFF) ||
+            (code in 0xF900..0xFAFF) ||
+            (code in 0xFF00..0xFFEF) ||
+            (code in 0xAC00..0xD7AF)
+        return if (isWide) 2.3f else 1.0f
+    }
+
+    internal fun visualWidth(text: String): Float {
+        var total = 0f
+        for (ch in text) {
+            total += charVisualWeight(ch)
+        }
+        return total
+    }
+
+    /**
      * Merges streaming transcription deltas cleanly for both CJK (no artificial spaces)
-     * and space-delimited languages (preserves model-provided leading spaces and subword joins).
+     * and space-delimited languages (preserves model-provided leading spaces and subword joins),
+     * then trims by visual width so both languages stay compact (~2-4 lines) and time-aligned.
      */
     internal fun mergeSubtitleDelta(
         current: String,
         rawChunk: String,
         isNewTurn: Boolean,
-        maxChars: Int = 180,
-        keepChars: Int = 130
+        maxVisualUnits: Float = 150f,
+        keepVisualUnits: Float = 115f
     ): String {
         if (rawChunk.isEmpty()) return current
 
-        if (isNewTurn || current.isEmpty()) {
+        val merged = if (isNewTurn || current.isEmpty()) {
             val cleaned = rawChunk.trimStart()
-            return if (cleaned.isEmpty()) current else cleaned
-        }
-
-        val trimmedChunk = rawChunk.trim()
-        val updated = when {
-            trimmedChunk.isEmpty() -> current
-            trimmedChunk.startsWith(current, ignoreCase = true) -> trimmedChunk
-            current.endsWith(rawChunk) -> current
-            else -> current + rawChunk
-        }
-
-        if (updated.length <= maxChars) return updated
-
-        val cutStart = (updated.length - keepChars).coerceAtLeast(0)
-        // Prefer natural boundary (space or CJK/Latin punctuation) near the cut point
-        val boundaryIndex = updated.indexOfAny(charArrayOf(' ', '，', '。', '！', '？', ',', '.', '!', '?'), cutStart)
-        return if (boundaryIndex != -1 && boundaryIndex < updated.length - 10) {
-            updated.substring(boundaryIndex + 1).trimStart()
+            if (cleaned.isEmpty()) return current else cleaned
         } else {
-            updated.takeLast(keepChars).trimStart()
+            val trimmedChunk = rawChunk.trim()
+            when {
+                trimmedChunk.isEmpty() -> current
+                trimmedChunk.startsWith(current, ignoreCase = true) -> trimmedChunk
+                current.endsWith(rawChunk) -> current
+                else -> current + rawChunk
+            }
         }
+
+        if (visualWidth(merged) <= maxVisualUnits) return merged
+
+        // Walk backwards from tail until we accumulate keepVisualUnits
+        var acc = 0f
+        var cutStart = merged.length
+        while (cutStart > 0 && acc < keepVisualUnits) {
+            cutStart--
+            acc += charVisualWeight(merged[cutStart])
+        }
+
+        // Snap slightly forward to a natural punctuation or space boundary if nearby
+        val searchLimit = (cutStart + 18).coerceAtMost(merged.length - 6)
+        val boundaries = charArrayOf('。', '！', '？', '，', '.', '!', '?', ',', ' ')
+        var snapIndex = -1
+        for (i in cutStart until searchLimit) {
+            if (merged[i] in boundaries) {
+                snapIndex = i + 1
+                break
+            }
+        }
+
+        val startIndex = if (snapIndex != -1 && snapIndex < merged.length) snapIndex else cutStart
+        return merged.substring(startIndex).trimStart()
     }
 
     fun setDubbingRunning(running: Boolean) {
@@ -132,6 +170,10 @@ object DubbingSessionRepository {
         _activeCaptureBackend.value = backend
     }
 
+    fun setAppInForeground(inForeground: Boolean) {
+        _isAppInForeground.value = inForeground
+    }
+
     fun appendSubtitleText(textChunk: String) {
         if (textChunk.isEmpty()) return
         silenceJob?.cancel()
@@ -145,7 +187,13 @@ object DubbingSessionRepository {
     fun appendSourceSubtitleText(textChunk: String) {
         if (textChunk.isEmpty()) return
         silenceJob?.cancel()
-        val merged = mergeSubtitleDelta(_liveSourceSubtitleText.value, textChunk, isNewSourceTurn)
+        val merged = mergeSubtitleDelta(
+            current = _liveSourceSubtitleText.value,
+            rawChunk = textChunk,
+            isNewTurn = isNewSourceTurn,
+            maxVisualUnits = 120f,
+            keepVisualUnits = 85f
+        )
         if (merged.isNotEmpty()) {
             isNewSourceTurn = false
             _liveSourceSubtitleText.value = merged

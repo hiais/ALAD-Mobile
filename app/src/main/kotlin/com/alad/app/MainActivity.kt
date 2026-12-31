@@ -26,6 +26,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.alad.app.core.audio.shizuku.ShizukuHelper
 import com.alad.app.core.service.AudioDubbingForegroundService
+import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.presentation.main.MainScreen
 import com.alad.app.presentation.main.MainViewModel
@@ -129,8 +130,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        DubbingSessionRepository.setAppInForeground(true)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        DubbingSessionRepository.setAppInForeground(false)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        DubbingSessionRepository.setAppInForeground(false)
         try {
             Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         } catch (_: Throwable) {}
