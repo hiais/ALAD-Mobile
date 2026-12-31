@@ -277,9 +277,9 @@ fun MainScreen(
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
 
-                // 3. Live Dual Subtitles Banner
+                // 3. Live Dual Subtitles Banner (fixed-height viewport while connected to prevent page jitter)
                 AnimatedVisibility(
-                    visible = isConnected && (liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())),
+                    visible = isConnected,
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
@@ -321,35 +321,65 @@ fun MainScreen(
 
                             Spacer(modifier = Modifier.height(8.dp))
 
-                            val subtitleScrollState = rememberScrollState()
-                            LaunchedEffect(liveSubtitleText, liveSourceSubtitleText) {
-                                subtitleScrollState.scrollTo(subtitleScrollState.maxValue)
+                            val sourceScroll = rememberScrollState()
+                            val targetScroll = rememberScrollState()
+                            LaunchedEffect(liveSourceSubtitleText) {
+                                sourceScroll.scrollTo(sourceScroll.maxValue)
+                            }
+                            LaunchedEffect(liveSubtitleText) {
+                                targetScroll.scrollTo(targetScroll.maxValue)
                             }
 
-                            Column(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = 160.dp)
-                                    .verticalScroll(subtitleScrollState)
+                                    .height(if (showDualSubtitles) 128.dp else 78.dp)
                             ) {
-                                if (showDualSubtitles && liveSourceSubtitleText.isNotEmpty()) {
-                                    Text(
-                                        text = liveSourceSubtitleText,
-                                        color = TextSecondary,
-                                        fontSize = 13.sp,
-                                        lineHeight = 18.sp,
-                                        fontWeight = FontWeight.Normal
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                }
+                                if (liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())) {
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        if (showDualSubtitles) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(42.dp)
+                                                    .verticalScroll(sourceScroll)
+                                            ) {
+                                                if (liveSourceSubtitleText.isNotEmpty()) {
+                                                    Text(
+                                                        text = liveSourceSubtitleText,
+                                                        color = TextSecondary,
+                                                        fontSize = 13.sp,
+                                                        lineHeight = 18.sp,
+                                                        fontWeight = FontWeight.Normal
+                                                    )
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                        }
 
-                                if (liveSubtitleText.isNotEmpty()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f)
+                                                .verticalScroll(targetScroll)
+                                        ) {
+                                            if (liveSubtitleText.isNotEmpty()) {
+                                                Text(
+                                                    text = liveSubtitleText,
+                                                    color = Color.White,
+                                                    fontSize = 15.sp,
+                                                    lineHeight = 22.sp,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
                                     Text(
-                                        text = liveSubtitleText,
-                                        color = Color.White,
-                                        fontSize = 15.sp,
-                                        lineHeight = 22.sp,
-                                        fontWeight = FontWeight.SemiBold
+                                        text = stringResource(R.string.subtitles_waiting),
+                                        color = TextSecondary.copy(alpha = 0.7f),
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.align(Alignment.CenterStart)
                                     )
                                 }
                             }

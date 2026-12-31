@@ -13,6 +13,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -38,6 +40,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
@@ -636,48 +639,94 @@ fun FloatingCinemaSubtitles(
                 }
             }
 
-            // Subtitle Content (Dual display if available)
-            if (liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())) {
-                if (showDualSubtitles && liveSourceSubtitleText.isNotEmpty()) {
-                    Text(
-                        text = liveSourceSubtitleText,
-                        color = TextSecondary.copy(alpha = 0.85f),
-                        fontSize = (subtitleFontSize - 2.5f).coerceAtLeast(10f).sp,
-                        lineHeight = (subtitleFontSize + 2f).sp,
-                        fontWeight = FontWeight.Normal,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp)
-                    )
-                }
+            // Fixed-height steady caption viewport (eliminates layout jitter / eye fatigue)
+            val density = LocalDensity.current
+            val sourceFontSp = (subtitleFontSize - 2.5f).coerceAtLeast(10f).sp
+            val sourceLineSp = (subtitleFontSize + 2f).sp
+            val targetFontSp = subtitleFontSize.sp
+            val targetLineSp = (subtitleFontSize + 6f).sp
 
-                if (liveSubtitleText.isNotEmpty()) {
+            val sourceSlotHeight = with(density) { (sourceLineSp * 2.2f).toDp() }
+            val targetSlotHeight = with(density) { (targetLineSp * 3.2f).toDp() }
+            val totalContentHeight = if (showDualSubtitles) {
+                sourceSlotHeight + 6.dp + targetSlotHeight
+            } else {
+                targetSlotHeight
+            }
+
+            val sourceScroll = rememberScrollState()
+            val targetScroll = rememberScrollState()
+            LaunchedEffect(liveSourceSubtitleText) {
+                sourceScroll.scrollTo(sourceScroll.maxValue)
+            }
+            LaunchedEffect(liveSubtitleText) {
+                targetScroll.scrollTo(targetScroll.maxValue)
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(totalContentHeight)
+            ) {
+                if (liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        if (showDualSubtitles) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(sourceSlotHeight)
+                                    .verticalScroll(sourceScroll)
+                            ) {
+                                if (liveSourceSubtitleText.isNotEmpty()) {
+                                    Text(
+                                        text = liveSourceSubtitleText,
+                                        color = TextSecondary.copy(alpha = 0.85f),
+                                        fontSize = sourceFontSp,
+                                        lineHeight = sourceLineSp,
+                                        fontWeight = FontWeight.Normal,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(targetSlotHeight)
+                                .verticalScroll(targetScroll)
+                        ) {
+                            if (liveSubtitleText.isNotEmpty()) {
+                                Text(
+                                    text = liveSubtitleText,
+                                    color = Color.White,
+                                    fontSize = targetFontSp,
+                                    lineHeight = targetLineSp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = TextStyle(
+                                        shadow = Shadow(
+                                            color = Color.Black.copy(alpha = 0.85f),
+                                            offset = Offset(1f, 1f),
+                                            blurRadius = 3f
+                                        )
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                } else {
                     Text(
-                        text = liveSubtitleText,
-                        color = Color.White,
-                        fontSize = subtitleFontSize.sp,
-                        lineHeight = (subtitleFontSize + 6f).sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(
-                            shadow = Shadow(
-                                color = Color.Black.copy(alpha = 0.85f),
-                                offset = Offset(1f, 1f),
-                                blurRadius = 3f
-                            )
-                        ),
-                        modifier = Modifier.fillMaxWidth()
+                        text = stringResource(R.string.subtitles_waiting),
+                        color = TextSecondary.copy(alpha = listeningAlpha),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.CenterStart)
                     )
                 }
-            } else {
-                Text(
-                    text = stringResource(R.string.subtitles_waiting),
-                    color = TextSecondary.copy(alpha = listeningAlpha),
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
     }
