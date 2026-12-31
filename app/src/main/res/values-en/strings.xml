@@ -45,6 +45,7 @@
 
     <string name="voice_persona">AI Voice</string>
     <string name="voice_persona_desc">Choose the AI narrator voice for live speech synthesis</string>
+    <string name="voice_auto">Auto · Match Original</string>
     <string name="voice_puck">Puck · Energetic</string>
     <string name="voice_charon">Charon · Deep</string>
     <string name="voice_aoede">Aoede · Warm</string>

@@ -45,6 +45,14 @@ class WebSocketConfigTest {
         assertEquals(ALADWebSocketManager.DEFAULT_MODEL, setup.getString("model"))
 
         val genCfg = setup.getJSONObject("generationConfig")
+        assertTrue(genCfg.has("speechConfig"))
+        assertEquals(
+            "Kore",
+            genCfg.getJSONObject("speechConfig")
+                .getJSONObject("voiceConfig")
+                .getJSONObject("prebuiltVoiceConfig")
+                .getString("voiceName")
+        )
         assertTrue(genCfg.has("translationConfig"))
         assertEquals("zh-CN", genCfg.getJSONObject("translationConfig").getString("targetLanguageCode"))
 
@@ -76,5 +84,21 @@ class WebSocketConfigTest {
         assertTrue(sysPrompt.contains("simultaneous live audio interpreter"))
         assertTrue(sysPrompt.contains("Cantonese"))
         assertTrue(setup.getJSONObject("sessionResumption").isNull("handle"))
+    }
+
+    @Test
+    fun autoVoiceOmitsSpeechConfigForVoicePreservation() {
+        val payload = ALADWebSocketManager.buildSetupPayload(
+            modelName = ALADWebSocketManager.DEFAULT_MODEL,
+            sourceLang = "auto",
+            targetLang = "zh",
+            voicePersona = "AUTO",
+            targetDialect = "",
+            customPrompt = "",
+            resumptionHandle = null
+        )
+        val genCfg = payload.getJSONObject("setup").getJSONObject("generationConfig")
+        assertFalse(genCfg.has("speechConfig"))
+        assertTrue(genCfg.has("translationConfig"))
     }
 }

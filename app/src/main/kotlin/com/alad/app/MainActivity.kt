@@ -261,7 +261,13 @@ class MainActivity : ComponentActivity() {
     private fun restoreOverlayIfEnabled() {
         lifecycleScope.launch {
             try {
-                if (repository.overlayEnabledFlow.first() &&
+                val shouldRunOverlay = OverlayWidgetService.shouldKeepServiceAlive(
+                    controllerEnabled = repository.overlayEnabledFlow.first(),
+                    isDubbingRunning = DubbingSessionRepository.isDubbingRunning.value,
+                    dubbingMode = DubbingSessionRepository.dubbingMode.value,
+                    isSubtitleOverlayVisible = DubbingSessionRepository.isSubtitleOverlayVisible.value
+                )
+                if (shouldRunOverlay &&
                     !isFinishing &&
                     !isDestroyed &&
                     lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) &&

@@ -60,6 +60,9 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
     val voicePersona: StateFlow<String> = repository.voicePersonaFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "Puck")
 
+    val overlayEnabled: StateFlow<Boolean> = repository.overlayEnabledFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     init {
         viewModelScope.launch(exceptionHandler) {
             try {
@@ -219,11 +222,15 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
 
     fun updateOverlayEnabled(enabled: Boolean) {
         viewModelScope.launch(exceptionHandler) {
-            try {
-                repository.updateOverlayEnabled(enabled)
-            } catch (e: Exception) {
-                Log.e("MainViewModel", "Failed to update overlay enabled state", e)
-            }
+            setOverlayEnabledAndAwait(enabled)
+        }
+    }
+
+    suspend fun setOverlayEnabledAndAwait(enabled: Boolean) {
+        try {
+            repository.updateOverlayEnabled(enabled)
+        } catch (e: Exception) {
+            Log.e("MainViewModel", "Failed to update overlay enabled state", e)
         }
     }
 

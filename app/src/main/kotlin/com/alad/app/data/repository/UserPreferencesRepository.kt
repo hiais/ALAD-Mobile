@@ -60,12 +60,15 @@ class UserPreferencesRepository(private val context: Context) {
         const val THEME_LIGHT = "LIGHT"
         const val THEME_DARK = "DARK"
 
+        const val VOICE_AUTO = "AUTO"
+
         val AVAILABLE_VOICES = listOf(
-            "Puck",    // Energetic & Friendly
-            "Charon",  // Deep & Resonant
-            "Aoede",   // Melodic & Warm
-            "Fenrir",  // Crisp & Authoritative
-            "Kore"     // Gentle & Calm
+            VOICE_AUTO, // Omit prebuiltVoiceConfig -> Gemini Live Translate instant voice replication
+            "Puck",     // Energetic & Friendly
+            "Charon",   // Deep & Resonant
+            "Aoede",    // Melodic & Warm
+            "Fenrir",   // Crisp & Authoritative
+            "Kore"      // Gentle & Calm
         )
 
         val PRESET_MODELS = listOf(

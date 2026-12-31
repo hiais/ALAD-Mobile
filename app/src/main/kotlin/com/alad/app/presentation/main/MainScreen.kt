@@ -79,7 +79,7 @@ fun MainScreen(
     val selectedMode by viewModel.dubbingMode.collectAsState()
     val targetLang by viewModel.targetLang.collectAsState()
     val targetDialect by viewModel.targetDialect.collectAsState()
-    val isWidgetActive by OverlayWidgetService.isWidgetActive.collectAsState()
+    val overlayEnabled by viewModel.overlayEnabled.collectAsState()
 
     val colors = ALADThemeTokens.colors
     val context = LocalContext.current
@@ -109,8 +109,8 @@ fun MainScreen(
                 granted = Settings.canDrawOverlays(context)
             }
             canDrawOverlay = granted
-            if (granted && !OverlayWidgetService.isWidgetActive.value) {
-                viewModel.updateOverlayEnabled(true)
+            if (granted) {
+                viewModel.setOverlayEnabledAndAwait(true)
                 context.startService(Intent(context, OverlayWidgetService::class.java))
                 Toast.makeText(
                     context,
@@ -559,7 +559,8 @@ fun MainScreen(
                                     )
                                 }
 
-                                // Floating Overlay Quick Toggle Chip
+                                // Floating Controller Quick Toggle Chip (decoupled from floating subtitles)
+                                val isControllerOn = canDrawOverlay && overlayEnabled
                                 val overlayChipInteraction = remember { MutableInteractionSource() }
                                 Row(
                                     modifier = Modifier
@@ -568,12 +569,12 @@ fun MainScreen(
                                         .tactilePressScale(overlayChipInteraction, pressedScale = 0.96f)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(
-                                            if (isWidgetActive) colors.statusLiveBg else colors.subtleFill
+                                            if (isControllerOn) colors.statusLiveBg else colors.subtleFill
                                         )
                                         .border(
                                             BorderStroke(
                                                 1.dp,
-                                                if (isWidgetActive) colors.statusLive.copy(alpha = 0.45f) else colors.glassBorder
+                                                if (isControllerOn) colors.statusLive.copy(alpha = 0.45f) else colors.glassBorder
                                             ),
                                             RoundedCornerShape(12.dp)
                                         )
@@ -591,12 +592,15 @@ fun MainScreen(
                                                 overlayPermissionLauncher.launch(intent)
                                             } else {
                                                 val intent = Intent(context, OverlayWidgetService::class.java)
-                                                if (isWidgetActive) {
+                                                if (isControllerOn) {
+                                                    // Only disables the floating controller capsule; floating subtitles
+                                                    // stay alive while dubbing in HYBRID or SUBTITLE_ONLY mode.
                                                     viewModel.updateOverlayEnabled(false)
-                                                    context.stopService(intent)
                                                 } else {
-                                                    viewModel.updateOverlayEnabled(true)
-                                                    context.startService(intent)
+                                                    coroutineScope.launch {
+                                                        viewModel.setOverlayEnabledAndAwait(true)
+                                                        context.startService(intent)
+                                                    }
                                                     Toast.makeText(
                                                         context,
                                                         context.getString(R.string.overlay_enabled_toast),
@@ -621,10 +625,10 @@ fun MainScreen(
                                     Text(
                                         text = when {
                                             !canDrawOverlay -> stringResource(R.string.authorize_shizuku)
-                                            isWidgetActive -> stringResource(R.string.overlay_on)
+                                            isControllerOn -> stringResource(R.string.overlay_on)
                                             else -> stringResource(R.string.overlay_off)
                                         },
-                                        color = if (isWidgetActive) colors.statusLive else colors.textMuted,
+                                        color = if (isControllerOn) colors.statusLive else colors.textMuted,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -1317,8 +1321,10 @@ private fun VoicePersonaBottomSheet(
     onDismiss: () -> Unit
 ) {
     val colors = ALADThemeTokens.colors
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = colors.sheetSurface,
         scrimColor = colors.scrim,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
@@ -1327,6 +1333,7 @@ private fun VoicePersonaBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -1387,6 +1394,7 @@ private fun VoicePersonaBottomSheet(
 
 @Composable
 private fun localizedVoiceShortName(voice: String): String = when (voice) {
+    UserPreferencesRepository.VOICE_AUTO -> stringResource(R.string.voice_auto)
     "Puck" -> stringResource(R.string.voice_puck)
     "Charon" -> stringResource(R.string.voice_charon)
     "Aoede" -> stringResource(R.string.voice_aoede)

@@ -45,6 +45,7 @@
 
     <string name="voice_persona">AI 목소리</string>
     <string name="voice_persona_desc">실시간 음성 합성에 사용할 내레이터 음색 선택</string>
+    <string name="voice_auto">자동 · 원음 음색 유지</string>
     <string name="voice_puck">Puck · 활기찬</string>
     <string name="voice_charon">Charon · 중후한</string>
     <string name="voice_aoede">Aoede · 따뜻한</string>

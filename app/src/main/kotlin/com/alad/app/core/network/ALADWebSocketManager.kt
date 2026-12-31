@@ -2,6 +2,7 @@ package com.alad.app.core.network
 
 import android.util.Base64
 import android.util.Log
+import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.presentation.main.supportedDialects
 import com.alad.app.presentation.main.supportedLanguages
 import kotlinx.coroutines.CoroutineScope
@@ -101,13 +102,17 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
                     put("model", normalizedModel)
                     put("generationConfig", JSONObject().apply {
                         put("responseModalities", JSONArray().put("AUDIO"))
-                        put("speechConfig", JSONObject().apply {
-                            put("voiceConfig", JSONObject().apply {
-                                put("prebuiltVoiceConfig", JSONObject().apply {
-                                    put("voiceName", voicePersona)
+                        // Omitting speechConfig enables Gemini Live Translate's native instant voice replication
+                        val cleanVoice = voicePersona.trim()
+                        if (cleanVoice.isNotEmpty() && !cleanVoice.equals(UserPreferencesRepository.VOICE_AUTO, ignoreCase = true)) {
+                            put("speechConfig", JSONObject().apply {
+                                put("voiceConfig", JSONObject().apply {
+                                    put("prebuiltVoiceConfig", JSONObject().apply {
+                                        put("voiceName", cleanVoice)
+                                    })
                                 })
                             })
-                        })
+                        }
                         if (isTranslateModel) {
                             put("translationConfig", JSONObject().apply {
                                 put("targetLanguageCode", targetDialect.ifEmpty { baseLangCode })

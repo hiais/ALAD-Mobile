@@ -45,6 +45,7 @@
 
     <string name="voice_persona">صوت الذكاء الاصطناعي</string>
     <string name="voice_persona_desc">اختر نبرة الراوي للتركيب الصوتي المباشر</string>
+    <string name="voice_auto">تلقائي · مطابق للصوت الأصلي</string>
     <string name="voice_puck">Puck · حيوي</string>
     <string name="voice_charon">Charon · عميق</string>
     <string name="voice_aoede">Aoede · دافئ</string>

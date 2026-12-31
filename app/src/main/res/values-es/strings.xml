@@ -45,6 +45,7 @@
 
     <string name="voice_persona">Voz IA</string>
     <string name="voice_persona_desc">Elige la voz del narrador IA para la síntesis en vivo</string>
+    <string name="voice_auto">Auto · Voz original</string>
     <string name="voice_puck">Puck · Enérgica</string>
     <string name="voice_charon">Charon · Profunda</string>
     <string name="voice_aoede">Aoede · Cálida</string>

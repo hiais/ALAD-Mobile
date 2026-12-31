@@ -45,6 +45,7 @@
 
     <string name="voice_persona">AI 音色</string>
     <string name="voice_persona_desc">选择实时配音合成的播报音色</string>
+    <string name="voice_auto">跟随原声 · 声线复刻</string>
     <string name="voice_puck">Puck · 活力</string>
     <string name="voice_charon">Charon · 低沉</string>
     <string name="voice_aoede">Aoede · 温暖</string>

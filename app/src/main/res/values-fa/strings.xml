@@ -45,6 +45,7 @@
 
     <string name="voice_persona">صدای هوش مصنوعی</string>
     <string name="voice_persona_desc">انتخاب صدای گوینده برای دوبله همزمان</string>
+    <string name="voice_auto">خودکار · هم‌صدا با گوینده</string>
     <string name="voice_puck">Puck · پرانرژی</string>
     <string name="voice_charon">Charon · عمیق</string>
     <string name="voice_aoede">Aoede · گرم</string>

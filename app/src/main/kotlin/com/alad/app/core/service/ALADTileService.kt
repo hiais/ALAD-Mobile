@@ -121,6 +121,7 @@ class ALADTileService : TileService() {
                     shizukuReady = withContext(Dispatchers.IO) { ShizukuHelper.hasPermission() }
                 }
                 if (shizukuReady) {
+                    DubbingSessionRepository.setDubbingMode(dubbingMode)
                     val shouldAutoStartOverlay = (overlayEnabled || dubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY) &&
                         Settings.canDrawOverlays(applicationContext) &&
                         !OverlayWidgetService.isWidgetActive.value

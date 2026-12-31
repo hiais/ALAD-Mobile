@@ -146,6 +146,7 @@ class AudioDubbingForegroundService : Service() {
             ACTION_START_SHIZUKU -> {
                 activeBackendLabel = "Shizuku"
                 startAsForeground(useMediaProjection = false, backendLabel = "Shizuku")
+                startDubbingWithShizuku()
                 if (intent.getBooleanExtra(EXTRA_AUTO_START_OVERLAY, false) &&
                     Settings.canDrawOverlays(applicationContext) &&
                     !OverlayWidgetService.isWidgetActive.value
@@ -156,7 +157,6 @@ class AudioDubbingForegroundService : Service() {
                         Log.w(TAG, "Failed to auto-start overlay after FGS promotion", e)
                     }
                 }
-                startDubbingWithShizuku()
             }
             ACTION_START -> {
                 activeBackendLabel = "MediaProjection"
@@ -270,6 +270,7 @@ class AudioDubbingForegroundService : Service() {
         captureSource = source
         activeBackendLabel = source.backendName
         DubbingSessionRepository.setDubbingRunning(true)
+        DubbingSessionRepository.setSubtitleOverlayVisibility(true)
         DubbingSessionRepository.setActiveCaptureBackend(source.backendName)
         DubbingSessionRepository.setConnectionStatus("Initializing (${source.backendName})...")
         DubbingSessionRepository.clearSubtitle()
@@ -312,29 +313,30 @@ class AudioDubbingForegroundService : Service() {
                 val modelName = repository.modelNameFlow.first()
                 val customPrompt = repository.customPromptFlow.first()
 
-                if (overlayEnabled &&
-                    Settings.canDrawOverlays(applicationContext) &&
-                    !OverlayWidgetService.isWidgetActive.value
-                ) {
-                    Handler(Looper.getMainLooper()).post {
-                        if (!DubbingSessionRepository.isDubbingRunning.value ||
-                            OverlayWidgetService.isWidgetActive.value
-                        ) {
-                            return@post
-                        }
-                        try {
-                            startService(Intent(applicationContext, OverlayWidgetService::class.java))
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Failed to restore overlay on dubbing session start", e)
-                        }
-                    }
-                }
-
+                activeDubbingMode = dubbingMode
+                DubbingSessionRepository.setDubbingMode(dubbingMode)
                 DubbingSessionRepository.setDubbingVolume(volumeRatio)
                 DubbingSessionRepository.setDubbingMuted(isDubbingMuted)
                 DubbingSessionRepository.setOriginalVolumeRatio(originalVolume)
                 DubbingSessionRepository.setOriginalMuted(isOriginalMuted)
                 DubbingSessionRepository.setShowDualSubtitles(showDualSubtitles)
+
+                val needsOverlayService = OverlayWidgetService.shouldKeepServiceAlive(
+                    controllerEnabled = overlayEnabled,
+                    isDubbingRunning = true,
+                    dubbingMode = dubbingMode,
+                    isSubtitleOverlayVisible = DubbingSessionRepository.isSubtitleOverlayVisible.value
+                )
+                if (needsOverlayService && Settings.canDrawOverlays(applicationContext)) {
+                    Handler(Looper.getMainLooper()).post {
+                        if (!DubbingSessionRepository.isDubbingRunning.value) return@post
+                        try {
+                            startService(Intent(applicationContext, OverlayWidgetService::class.java))
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Failed to start overlay for session subtitles/controller", e)
+                        }
+                    }
+                }
 
                 val client = OkHttpClient.Builder()
                     .pingInterval(15, TimeUnit.SECONDS)
@@ -461,12 +463,35 @@ class AudioDubbingForegroundService : Service() {
                             }
                     }
 
-                    // Lazy init/teardown AudioPlayerManager when switching SUBTITLE_ONLY <-> HYBRID/AUDIO_ONLY
+                    // Lazy init/teardown AudioPlayerManager and ensure floating subtitles overlay when switching modes
                     launch {
                         repository.dubbingModeFlow.collect { newMode ->
+                            val previousMode = activeDubbingMode
                             activeDubbingMode = newMode
                             DubbingSessionRepository.setDubbingMode(newMode)
                             ensureAudioPlayerState(newMode)
+                            if (newMode != UserPreferencesRepository.MODE_AUDIO_ONLY &&
+                                DubbingSessionRepository.isDubbingRunning.value
+                            ) {
+                                if (previousMode == UserPreferencesRepository.MODE_AUDIO_ONLY) {
+                                    DubbingSessionRepository.setSubtitleOverlayVisibility(true)
+                                }
+                                if (DubbingSessionRepository.isSubtitleOverlayVisible.value &&
+                                    Settings.canDrawOverlays(applicationContext)
+                                ) {
+                                    Handler(Looper.getMainLooper()).post {
+                                        if (DubbingSessionRepository.isDubbingRunning.value &&
+                                            DubbingSessionRepository.dubbingMode.value != UserPreferencesRepository.MODE_AUDIO_ONLY
+                                        ) {
+                                            try {
+                                                startService(Intent(applicationContext, OverlayWidgetService::class.java))
+                                            } catch (e: Exception) {
+                                                Log.w(TAG, "Failed to start overlay for subtitles after mode switch", e)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 

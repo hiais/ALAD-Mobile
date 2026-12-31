@@ -98,6 +98,26 @@ class OverlayWidgetService : LifecycleService() {
 
     companion object {
         val isWidgetActive = MutableStateFlow(false)
+
+        /**
+         * Decouples floating subtitles from the floating controller capsule:
+         * the overlay service stays alive whenever the controller capsule is enabled OR
+         * live dubbing is running in a mode that renders floating subtitles.
+         */
+        internal fun shouldKeepServiceAlive(
+            controllerEnabled: Boolean,
+            isDubbingRunning: Boolean,
+            dubbingMode: String,
+            isSubtitleOverlayVisible: Boolean
+        ): Boolean = controllerEnabled ||
+            (isDubbingRunning &&
+                dubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY &&
+                isSubtitleOverlayVisible)
+
+        internal fun shouldShowController(
+            controllerEnabled: Boolean,
+            inForeground: Boolean
+        ): Boolean = controllerEnabled && !inForeground
     }
 
     private lateinit var windowManager: WindowManager
@@ -118,6 +138,7 @@ class OverlayWidgetService : LifecycleService() {
     private var snapAnimator: ValueAnimator? = null
     private var activeToast: Toast? = null
     private val overlayViewportDp = MutableStateFlow(360 to 780)
+    private val controllerEnabledState = MutableStateFlow(false)
 
     private fun showShortToast(resId: Int) {
         activeToast?.cancel()
@@ -273,18 +294,13 @@ class OverlayWidgetService : LifecycleService() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
 
-        val initiallyInForeground = DubbingSessionRepository.isAppInForeground.value
-
-        // 1. Controller Pill Window Params — explicit Gravity.LEFT so RTL never reverses horizontal drag
+        // 1. Controller Pill Window Params — starts GONE & untouchable until controllerEnabledFlow confirms ON
+        // Explicit Gravity.LEFT so RTL never reverses horizontal drag
         controllerParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             layoutFlag,
-            if (initiallyInForeground) {
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-            } else {
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-            },
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
@@ -312,10 +328,11 @@ class OverlayWidgetService : LifecycleService() {
         // Setup Controller ComposeView (Always Cinema Dark decoupled from App Light Mode)
         controllerComposeView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            visibility = if (initiallyInForeground) View.GONE else View.VISIBLE
+            visibility = View.GONE
             setContent {
                 ALADTheme(darkTheme = true) {
                     FloatingControllerCapsule(
+                        controllerEnabledFlow = controllerEnabledState,
                         onDragStart = {
                             snapAnimator?.cancel()
                             controllerParams?.let { p ->
@@ -354,11 +371,17 @@ class OverlayWidgetService : LifecycleService() {
                         onClose = {
                             lifecycleScope.launch {
                                 try {
+                                    controllerEnabledState.value = false
                                     prefsRepo.updateOverlayEnabled(false)
                                 } catch (e: Exception) {
                                     android.util.Log.w("OverlayWidgetService", "Failed to persist overlay close", e)
-                                } finally {
-                                    stopSelf()
+                                    val keepAlive = shouldKeepServiceAlive(
+                                        controllerEnabled = false,
+                                        isDubbingRunning = DubbingSessionRepository.isDubbingRunning.value,
+                                        dubbingMode = DubbingSessionRepository.dubbingMode.value,
+                                        isSubtitleOverlayVisible = DubbingSessionRepository.isSubtitleOverlayVisible.value
+                                    )
+                                    if (!keepAlive) stopSelf()
                                 }
                             }
                         },
@@ -630,24 +653,62 @@ class OverlayWidgetService : LifecycleService() {
             }
         }
 
-        // Auto-hide floating controller when ALAD itself is in foreground
+        // Decoupled controller visibility: show only when user enabled the controller capsule AND app is backgrounded
         lifecycleScope.launch {
-            DubbingSessionRepository.isAppInForeground.collect { inForeground ->
-                if (inForeground) snapAnimator?.cancel()
-                controllerParams?.let { params ->
-                    if (inForeground) {
-                        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        controllerComposeView.visibility = View.GONE
-                    } else {
-                        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        controllerComposeView.visibility = View.VISIBLE
+            try {
+                combine(
+                    prefsRepo.overlayEnabledFlow,
+                    DubbingSessionRepository.isAppInForeground
+                ) { enabled, inForeground ->
+                    controllerEnabledState.value = enabled
+                    shouldShowController(enabled, inForeground)
+                }.collect { showController ->
+                    if (!isControllerViewAttached) return@collect
+                    if (!showController) {
+                        snapAnimator?.cancel()
+                        DubbingSessionRepository.setOverlayCapsuleExpanded(false)
                     }
-                    try {
-                        windowManager.updateViewLayout(controllerComposeView, params)
-                    } catch (e: Exception) {
-                        android.util.Log.e("OverlayWidgetService", "Error updating controller visibility", e)
+                    controllerParams?.let { params ->
+                        if (showController) {
+                            params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            controllerComposeView.visibility = View.VISIBLE
+                        } else {
+                            params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            controllerComposeView.visibility = View.GONE
+                        }
+                        try {
+                            windowManager.updateViewLayout(controllerComposeView, params)
+                        } catch (e: Exception) {
+                            android.util.Log.e("OverlayWidgetService", "Error updating controller visibility", e)
+                        }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("OverlayWidgetService", "Failed to observe controller overlay visibility", e)
+            }
+        }
+
+        // Auto-stop overlay service once neither the controller capsule nor floating subtitles are needed
+        lifecycleScope.launch {
+            try {
+                combine(
+                    prefsRepo.overlayEnabledFlow,
+                    DubbingSessionRepository.isDubbingRunning,
+                    DubbingSessionRepository.dubbingMode,
+                    DubbingSessionRepository.isSubtitleOverlayVisible
+                ) { controllerEnabled, isRunning, mode, isSubVisible ->
+                    shouldKeepServiceAlive(controllerEnabled, isRunning, mode, isSubVisible)
+                }.collect { keepAlive ->
+                    if (!keepAlive) {
+                        stopSelf()
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("OverlayWidgetService", "Failed to observe overlay keep-alive state", e)
             }
         }
 
@@ -711,6 +772,7 @@ class OverlayWidgetService : LifecycleService() {
 
 @Composable
 fun FloatingControllerCapsule(
+    controllerEnabledFlow: StateFlow<Boolean>,
     onDragStart: () -> Unit,
     onDrag: (Float, Float) -> Unit,
     onDragEnd: () -> Unit,
@@ -722,8 +784,10 @@ fun FloatingControllerCapsule(
     onToggleLock: () -> Unit,
     onToggle: (Boolean) -> Unit
 ) {
+    val controllerEnabled by controllerEnabledFlow.collectAsState()
     val isRunning by DubbingSessionRepository.isDubbingRunning.collectAsState()
     val inForeground by DubbingSessionRepository.isAppInForeground.collectAsState()
+    val isControllerVisible = OverlayWidgetService.shouldShowController(controllerEnabled, inForeground)
     val isSubtitleVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
     val showDualSubtitles by DubbingSessionRepository.showDualSubtitles.collectAsState()
     val dubbingMode by DubbingSessionRepository.dubbingMode.collectAsState()
@@ -738,24 +802,31 @@ fun FloatingControllerCapsule(
     var isTucked by remember { mutableStateOf(false) }
     var interactionTick by remember { mutableIntStateOf(0) }
 
+    // Reset edge-tuck when user disables controller so re-enabling opens expanded
+    LaunchedEffect(controllerEnabled) {
+        if (!controllerEnabled) {
+            isTucked = false
+        }
+    }
+
     // Tell capture hot-path whether equalizer bars are visibly rendering amplitude
-    LaunchedEffect(isRunning, isTucked, inForeground) {
-        DubbingSessionRepository.setOverlayCapsuleExpanded(isRunning && !isTucked && !inForeground)
+    LaunchedEffect(isRunning, isTucked, isControllerVisible) {
+        DubbingSessionRepository.setOverlayCapsuleExpanded(isRunning && !isTucked && isControllerVisible)
     }
     DisposableEffect(Unit) {
         onDispose { DubbingSessionRepository.setOverlayCapsuleExpanded(false) }
     }
 
-    // Auto-tuck to edge after 5.5s idle ONLY while overlay is actually visible outside the app
-    LaunchedEffect(isRunning, isTucked, inForeground, interactionTick) {
-        if (isRunning && !isTucked && !inForeground) {
+    // Auto-tuck to edge after 5.5s idle ONLY while controller capsule is visibly outside the app
+    LaunchedEffect(isRunning, isTucked, isControllerVisible, interactionTick) {
+        if (isRunning && !isTucked && isControllerVisible) {
             delay(5500L)
             onSnapToEdge { isTucked = true }
         }
     }
 
-    // Suspend hidden overlay UI composition while app is in foreground (stops hidden 60Hz halo/equalizer animations)
-    if (inForeground) return
+    // Suspend hidden overlay UI composition while in foreground or controller disabled
+    if (!isControllerVisible) return
 
     if (isTucked) {
         // Minimal translucent glowing edge handle (tap to expand smoothly)
