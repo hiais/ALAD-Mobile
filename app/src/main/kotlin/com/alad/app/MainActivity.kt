@@ -19,6 +19,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -181,17 +183,19 @@ class MainActivity : ComponentActivity() {
                         AnimatedContent(
                             targetState = currentScreen,
                             transitionSpec = {
-                                val slideSpec = spring<IntOffset>(dampingRatio = 0.90f, stiffness = 380f)
+                                val slideSpec = spring<IntOffset>(dampingRatio = 0.90f, stiffness = 420f)
+                                val enterFade = fadeIn(tween(180, delayMillis = 45, easing = LinearOutSlowInEasing))
+                                val exitFade = fadeOut(tween(90, easing = FastOutLinearInEasing))
                                 val transform = if (targetState == "SETTINGS") {
-                                    (slideInHorizontally(slideSpec) { width -> width * dir } +
-                                        fadeIn(tween(180))) togetherWith
-                                        (slideOutHorizontally(slideSpec) { width -> -(width / 4) * dir } +
-                                            fadeOut(tween(180)))
+                                    (slideInHorizontally(slideSpec) { width -> (width / 3) * dir } +
+                                        enterFade) togetherWith
+                                        (slideOutHorizontally(slideSpec) { width -> -(width / 5) * dir } +
+                                            exitFade)
                                 } else {
-                                    (slideInHorizontally(slideSpec) { width -> -(width / 4) * dir } +
-                                        fadeIn(tween(180))) togetherWith
-                                        (slideOutHorizontally(slideSpec) { width -> width * dir } +
-                                            fadeOut(tween(160)))
+                                    (slideInHorizontally(slideSpec) { width -> -(width / 5) * dir } +
+                                        enterFade) togetherWith
+                                        (slideOutHorizontally(slideSpec) { width -> (width / 3) * dir } +
+                                            exitFade)
                                 }
                                 transform.apply {
                                     targetContentZIndex = if (targetState == "SETTINGS") 1f else 0f
@@ -243,6 +247,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        DubbingSessionRepository.setAppInForeground(true)
+    }
+
     override fun onResume() {
         super.onResume()
         DubbingSessionRepository.setAppInForeground(true)
@@ -267,8 +276,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onPause() {
-        super.onPause()
+    override fun onStop() {
+        super.onStop()
         DubbingSessionRepository.setAppInForeground(false)
     }
 
