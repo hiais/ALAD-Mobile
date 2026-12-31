@@ -24,6 +24,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import rikka.shizuku.Shizuku
 import java.io.IOException
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
 
 /**
@@ -47,14 +48,19 @@ class ShizukuAudioCaptureSource(
 
     companion object {
         private const val TAG = "ShizukuCaptureSource"
-        private const val SERVICE_VERSION = 5
+        private const val SERVICE_VERSION = 6
         private const val CAPTURE_SAMPLE_RATE = 48000
         private const val CAPTURE_CHANNELS = 2
         // 20ms of 48kHz 16-bit stereo PCM = 960 frames * 4 bytes/frame = 3840 bytes
         private const val STEREO_CHUNK_BYTES = 3840
         private const val MAX_PASSTHROUGH_CHUNKS = 6
+        private const val BUFFER_POOL_SIZE = MAX_PASSTHROUGH_CHUNKS + 2
+        // Pause passthrough AudioTrack after 1.0s (50 * 20ms) of pure digital silence so audio DSP sleeps
+        private const val PASSTHROUGH_SILENCE_CHUNKS = 50
         private const val MAX_CONSECUTIVE_REBUILDS = 3
         private const val REBUILD_COOLDOWN_MS = 500L
+        // Zero-length sentinel instructing the single playback thread to pause & flush AudioTrack safely
+        private val PAUSE_SENTINEL = ByteArray(0)
     }
 
     @Volatile private var isActive = false
@@ -64,12 +70,13 @@ class ShizukuAudioCaptureSource(
     private var boundArgs: Shizuku.UserServiceArgs? = null
     private var activeConnection: ServiceConnection? = null
 
-    // Original media passthrough AudioTrack (USAGE_MEDIA, 48kHz stereo)
+    // Original media passthrough AudioTrack (USAGE_MEDIA, 48kHz stereo) with zero-allocation buffer pool
     private val passthroughLock = Any()
     @Volatile private var passthroughTrack: AudioTrack? = null
     private var passthroughDispatcher: ExecutorCoroutineDispatcher? = null
     private var passthroughScope: CoroutineScope? = null
     private var passthroughChannel: Channel<ByteArray>? = null
+    private var passthroughBufferPool: ArrayBlockingQueue<ByteArray>? = null
     private var passthroughJob: Job? = null
 
     @Volatile private var originalVolumeRatio: Float = 0.30f
@@ -81,29 +88,27 @@ class ShizukuAudioCaptureSource(
         isOriginalMuted = isMuted
         val gain = if (isMuted) 0f else AudioUtils.perceptualOriginalGain(originalVolumeRatio)
         effectiveOriginalGain = gain
-        if (gain <= 0f) {
-            val ch = passthroughChannel
-            if (ch != null) {
-                while (ch.tryReceive().isSuccess) {
-                    // Drop stale pre-mute frames
-                }
-            }
-        }
+
+        // setVolume is non-blocking; pause/flush/play transitions are serialized on the single playback thread
+        // via PAUSE_SENTINEL so write() can never race with pause() or block on a paused AudioTrack.
         synchronized(passthroughLock) {
             try {
-                passthroughTrack?.let { track ->
-                    track.setVolume(gain)
-                    if (gain <= 0f) {
-                        if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                            track.pause()
-                            track.flush()
-                        }
-                    } else if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
-                        track.play()
-                    }
-                }
+                passthroughTrack?.setVolume(gain)
             } catch (e: Exception) {
                 Log.w(TAG, "Error setting passthrough original volume", e)
+            }
+        }
+        if (gain <= 0f) {
+            val ch = passthroughChannel
+            val pool = passthroughBufferPool
+            if (ch != null) {
+                while (true) {
+                    val dropped = ch.tryReceive().getOrNull() ?: break
+                    if (dropped.size == STEREO_CHUNK_BYTES) {
+                        pool?.offer(dropped)
+                    }
+                }
+                ch.trySend(PAUSE_SENTINEL)
             }
         }
     }
@@ -165,6 +170,9 @@ class ShizukuAudioCaptureSource(
         synchronized(passthroughLock) {
             passthroughTrack = createAndPlayPassthroughTrack()
         }
+        val pool = ArrayBlockingQueue<ByteArray>(BUFFER_POOL_SIZE).apply {
+            repeat(BUFFER_POOL_SIZE) { offer(ByteArray(STEREO_CHUNK_BYTES)) }
+        }
         val dispatcher = Executors.newSingleThreadExecutor { runnable ->
             Thread({
                 try {
@@ -176,8 +184,14 @@ class ShizukuAudioCaptureSource(
         val scope = CoroutineScope(dispatcher + SupervisorJob())
         val channel = Channel<ByteArray>(
             capacity = MAX_PASSTHROUGH_CHUNKS,
-            onBufferOverflow = BufferOverflow.DROP_OLDEST
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+            onUndeliveredElement = { dropped ->
+                if (dropped.size == STEREO_CHUNK_BYTES) {
+                    pool.offer(dropped)
+                }
+            }
         )
+        passthroughBufferPool = pool
         passthroughDispatcher = dispatcher
         passthroughScope = scope
         passthroughChannel = channel
@@ -185,28 +199,69 @@ class ShizukuAudioCaptureSource(
         passthroughJob = scope.launch {
             var consecutiveRebuilds = 0
             var lastRebuildMs = 0L
-            for (stereoChunk in channel) {
-                if (!isActive) break
-                val track = passthroughTrack
-                val written = try {
-                    track?.write(stereoChunk, 0, stereoChunk.size) ?: AudioTrack.ERROR_DEAD_OBJECT
-                } catch (e: Exception) {
-                    Log.w(TAG, "Passthrough write error: ${e.message}")
-                    AudioTrack.ERROR_INVALID_OPERATION
+
+            fun pauseAndFlushTrack() {
+                synchronized(passthroughLock) {
+                    try {
+                        passthroughTrack?.let { t ->
+                            if (t.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                                t.pause()
+                                t.flush()
+                            }
+                        }
+                    } catch (_: Exception) {}
                 }
-                if (written >= 0) {
-                    consecutiveRebuilds = 0
-                } else if (written == AudioTrack.ERROR_DEAD_OBJECT && isActive) {
-                    val now = System.currentTimeMillis()
-                    if (consecutiveRebuilds < MAX_CONSECUTIVE_REBUILDS &&
-                        now - lastRebuildMs >= REBUILD_COOLDOWN_MS
-                    ) {
-                        consecutiveRebuilds++
-                        lastRebuildMs = now
-                        Log.w(TAG, "Passthrough AudioTrack ERROR_DEAD_OBJECT (route change); rebuilding ($consecutiveRebuilds/$MAX_CONSECUTIVE_REBUILDS)")
-                        try {
-                            rebuildPassthroughTrackIfAlive()?.write(stereoChunk, 0, stereoChunk.size)
-                        } catch (_: Exception) {}
+            }
+
+            for (stereoChunk in channel) {
+                try {
+                    if (!isActive) break
+                    if (stereoChunk.isEmpty() || isOriginalMuted || effectiveOriginalGain <= 0f) {
+                        pauseAndFlushTrack()
+                        continue
+                    }
+
+                    val track = passthroughTrack
+                    if (track != null && track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                        synchronized(passthroughLock) {
+                            try {
+                                val current = passthroughTrack
+                                if (current != null && current.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                                    current.setVolume(effectiveOriginalGain)
+                                    current.play()
+                                }
+                            } catch (_: Exception) {}
+                        }
+                    }
+
+                    val activeTrack = passthroughTrack
+                    val written = try {
+                        activeTrack?.write(stereoChunk, 0, stereoChunk.size) ?: AudioTrack.ERROR_DEAD_OBJECT
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Passthrough write error: ${e.message}")
+                        AudioTrack.ERROR_INVALID_OPERATION
+                    }
+                    if (written >= 0) {
+                        consecutiveRebuilds = 0
+                    } else if (written == AudioTrack.ERROR_DEAD_OBJECT && isActive) {
+                        val now = System.currentTimeMillis()
+                        if (consecutiveRebuilds < MAX_CONSECUTIVE_REBUILDS &&
+                            now - lastRebuildMs >= REBUILD_COOLDOWN_MS
+                        ) {
+                            consecutiveRebuilds++
+                            lastRebuildMs = now
+                            Log.w(TAG, "Passthrough AudioTrack ERROR_DEAD_OBJECT (route change); rebuilding ($consecutiveRebuilds/$MAX_CONSECUTIVE_REBUILDS)")
+                            try {
+                                val rebuilt = rebuildPassthroughTrackIfAlive()
+                                if (rebuilt != null && !isOriginalMuted && effectiveOriginalGain > 0f) {
+                                    rebuilt.write(stereoChunk, 0, stereoChunk.size)
+                                }
+                            } catch (_: Exception) {}
+                        }
+                    }
+                } finally {
+                    if (stereoChunk.size == STEREO_CHUNK_BYTES) {
+                        pool.offer(stereoChunk)
                     }
                 }
             }
@@ -224,6 +279,8 @@ class ShizukuAudioCaptureSource(
         passthroughJob = null
         passthroughChannel?.close()
         passthroughChannel = null
+        passthroughBufferPool?.clear()
+        passthroughBufferPool = null
         passthroughScope?.cancel()
         passthroughScope = null
         try {
@@ -292,6 +349,7 @@ class ShizukuAudioCaptureSource(
                             val geminiChunk = ByteArray(AudioCaptureManager.CHUNK_SIZE) // 1280 bytes = 40ms @ 16kHz mono
                             var stereoOffset = 0
                             var geminiOffset = 0
+                            var consecutiveSilentStereo = 0
 
                             while (isActive) {
                                 val bytesRead = input.read(
@@ -309,9 +367,22 @@ class ShizukuAudioCaptureSource(
                                 }
                                 stereoOffset += bytesRead
                                 if (stereoOffset == stereoChunk.size) {
-                                    // 1. Feed original 48kHz stereo audio to internal USAGE_MEDIA passthrough track
+                                    // 1. Feed original 48kHz stereo audio via zero-allocation buffer pool;
+                                    // pause passthrough AudioTrack after 1s of pure digital silence so audio DSP sleeps.
                                     if (!isOriginalMuted && effectiveOriginalGain > 0f) {
-                                        passthroughChannel?.trySend(stereoChunk.copyOf())
+                                        if (AudioUtils.isDigitalSilence(stereoChunk)) {
+                                            consecutiveSilentStereo++
+                                            if (consecutiveSilentStereo <= PASSTHROUGH_SILENCE_CHUNKS) {
+                                                enqueuePassthroughChunk(stereoChunk)
+                                            } else if (consecutiveSilentStereo == PASSTHROUGH_SILENCE_CHUNKS + 1) {
+                                                passthroughChannel?.trySend(PAUSE_SENTINEL)
+                                            }
+                                        } else {
+                                            consecutiveSilentStereo = 0
+                                            enqueuePassthroughChunk(stereoChunk)
+                                        }
+                                    } else {
+                                        consecutiveSilentStereo = 0
                                     }
 
                                     // 2. Downsample 20ms 48kHz stereo -> 20ms 16kHz mono (640 bytes); emit every 40ms (1280 bytes)
@@ -367,6 +438,16 @@ class ShizukuAudioCaptureSource(
             activeConnection = null
             Log.e(TAG, "Failed to bind Shizuku UserService", t)
             onError("Failed to bind Shizuku service: ${t.message}")
+        }
+    }
+
+    private fun enqueuePassthroughChunk(src: ByteArray) {
+        val ch = passthroughChannel ?: return
+        val pool = passthroughBufferPool
+        val slot = pool?.poll() ?: ByteArray(STEREO_CHUNK_BYTES)
+        System.arraycopy(src, 0, slot, 0, STEREO_CHUNK_BYTES)
+        if (!ch.trySend(slot).isSuccess) {
+            pool?.offer(slot)
         }
     }
 

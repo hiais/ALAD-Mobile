@@ -42,7 +42,7 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         const val DEFAULT_MODEL = "models/gemini-3.5-live-translate-preview"
         const val GENERIC_LIVE_MODEL = "models/gemini-2.5-flash-native-audio-preview-12-2025"
 
-        private const val MAX_RECONNECT_ATTEMPTS = 5
+        private const val MAX_RECONNECT_ATTEMPTS = 8
         private const val INITIAL_RECONNECT_DELAY_MS = 1000L
 
         /**
@@ -457,6 +457,34 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         reconnectJob?.cancel()
         reconnectJob = reconnectScope.launch {
             delay(delayMs)
+            if (!isIntentionalDisconnect) {
+                openSocket(params, resumptionHandle)
+            }
+        }
+    }
+
+    /**
+     * Called when Android ConnectivityManager reports a recovered or switched default network
+     * (e.g., Wi-Fi <-> 5G handoff or leaving an elevator).
+     * - When [networkSwitched] is true, proactively rotates a potentially half-open socket onto
+     *   the new network interface using [resumptionHandle] without waiting 15s for ping timeout.
+     * - Otherwise skips any remaining backoff delay and reconnects immediately if currently down.
+     */
+    fun onNetworkAvailable(networkSwitched: Boolean = false) {
+        val params = lastParams ?: return
+        if (isIntentionalDisconnect) return
+        if (!networkSwitched) {
+            if (isSetupComplete && activeWebSocket != null) return
+            val waitingForBackoff = reconnectJob?.isActive == true
+            if (!waitingForBackoff && activeWebSocket != null) return
+        }
+
+        Log.i(TAG, "Network recovered (switched=$networkSwitched); triggering immediate WebSocket reconnect")
+        reconnectJob?.cancel()
+        reconnectJob = null
+        reconnectAttempt = 0
+        onStatusChanged?.invoke("Reconnecting...")
+        reconnectJob = reconnectScope.launch {
             if (!isIntentionalDisconnect) {
                 openSocket(params, resumptionHandle)
             }

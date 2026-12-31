@@ -12,6 +12,8 @@ import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -94,6 +96,8 @@ class AudioDubbingForegroundService : Service() {
     private var webSocketManager: ALADWebSocketManager? = null
     @Volatile
     private var okHttpClient: OkHttpClient? = null
+    @Volatile
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var settingsObservationJob: Job? = null
     private var sessionJob: Job? = null
     @Volatile
@@ -434,6 +438,8 @@ class AudioDubbingForegroundService : Service() {
                     customPrompt = initialConfig.customPrompt
                 )
 
+                registerNetworkRecoveryCallback(wsManager)
+
                 // Reactive observation for live mixer, mode switching, and session config updates
                 settingsObservationJob?.cancel()
                 settingsObservationJob = serviceScope.launch {
@@ -634,6 +640,48 @@ class AudioDubbingForegroundService : Service() {
         }
     }
 
+    private fun registerNetworkRecoveryCallback(wsManager: ALADWebSocketManager) {
+        unregisterNetworkRecoveryCallback()
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+            var initialized = false
+            var currentNetwork: Network? = null
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    if (!initialized) {
+                        initialized = true
+                        currentNetwork = network
+                        return
+                    }
+                    val switched = currentNetwork != null && currentNetwork != network
+                    currentNetwork = network
+                    if (webSocketManager === wsManager) {
+                        wsManager.onNetworkAvailable(networkSwitched = switched)
+                    }
+                }
+
+                override fun onLost(network: Network) {
+                    if (currentNetwork == network) {
+                        currentNetwork = null
+                    }
+                }
+            }
+            cm.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to register network recovery callback", e)
+        }
+    }
+
+    private fun unregisterNetworkRecoveryCallback() {
+        val cb = networkCallback ?: return
+        networkCallback = null
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            cm?.unregisterNetworkCallback(cb)
+        } catch (_: Exception) {}
+    }
+
     private fun stopAndExit(preserveError: Boolean) {
         stopDubbingInternal(preserveError)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -646,6 +694,7 @@ class AudioDubbingForegroundService : Service() {
 
         settingsObservationJob?.cancel()
         settingsObservationJob = null
+        unregisterNetworkRecoveryCallback()
 
         // Snapshot and clear active references synchronously so UI & state reset in <1ms (ANR-free)
         val oldSource = captureSource

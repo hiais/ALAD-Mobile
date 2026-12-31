@@ -43,12 +43,18 @@ class ShizukuAudioCaptureService : IShizukuAudioCapture.Stub {
         private const val SHELL_PACKAGE = "com.android.shell"
     }
 
+    private val cleanupLock = Any()
     @Volatile
     private var isRunning = false
+    @Volatile
     private var pumpThread: Thread? = null
+    @Volatile
     private var audioRecord: AudioRecord? = null
+    @Volatile
     private var audioPolicy: Any? = null
+    @Volatile
     private var audioManager: AudioManager? = null
+    @Volatile
     private var writeFd: ParcelFileDescriptor? = null
 
     @Synchronized
@@ -185,9 +191,13 @@ class ShizukuAudioCaptureService : IShizukuAudioCapture.Stub {
             isRunning = true
             Log.i(TAG, "Shizuku AudioPolicy capture started (rate=$rate, ch=$channels, loopBackOnly=$loopBackOnly, excludeUid=$excludeUid)")
 
+            val myPolicy = policy
             pumpThread = Thread({
-                Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+                try {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+                } catch (_: Throwable) {}
                 val buf = ByteArray(chunkBytes)
+                var abnormalExit = false
                 try {
                     FileOutputStream(writeEnd.fileDescriptor).use { out ->
                         var consecutiveErrors = 0
@@ -200,6 +210,7 @@ class ShizukuAudioCaptureService : IShizukuAudioCapture.Stub {
                                 consecutiveErrors++
                                 if (read == AudioRecord.ERROR_DEAD_OBJECT || consecutiveErrors >= 5) {
                                     Log.e(TAG, "AudioRecord read failed permanently: $read")
+                                    abnormalExit = true
                                     break
                                 }
                                 try { Thread.sleep(15) } catch (_: InterruptedException) { break }
@@ -208,10 +219,22 @@ class ShizukuAudioCaptureService : IShizukuAudioCapture.Stub {
                     }
                 } catch (e: Exception) {
                     if (isRunning) {
-                        Log.w(TAG, "Pipe write ended: ${e.message}")
+                        Log.w(TAG, "Pipe write ended (client process likely died): ${e.message}")
+                        abnormalExit = true
                     }
                 } finally {
-                    isRunning = false
+                    // Only clear/cleanup if this thread still owns the active policy (prevents late thread killing a newer session)
+                    if (audioPolicy === myPolicy) {
+                        isRunning = false
+                        if (abnormalExit || audioPolicy != null) {
+                            val identity = Binder.clearCallingIdentity()
+                            try {
+                                cleanupAudioResources(expectedPolicy = myPolicy)
+                            } finally {
+                                Binder.restoreCallingIdentity(identity)
+                            }
+                        }
+                    }
                 }
             }, "ShizukuAudioPump").also { it.start() }
 
@@ -324,37 +347,53 @@ class ShizukuAudioCaptureService : IShizukuAudioCapture.Stub {
         }
     }
 
-    private fun stopCaptureInternal() {
-        isRunning = false
-        try {
-            audioRecord?.stop()
-        } catch (_: Throwable) {}
-        try {
-            writeFd?.close()
-        } catch (_: Throwable) {}
-        writeFd = null
+    /**
+     * Deadlock-free idempotent resource cleanup (safe to call from pumpThread.finally or stopCapture).
+     * Never joins pumpThread while holding cleanupLock.
+     */
+    private fun cleanupAudioResources(expectedPolicy: Any? = null) {
+        synchronized(cleanupLock) {
+            if (expectedPolicy != null && audioPolicy !== expectedPolicy) {
+                return
+            }
+            val rec = audioRecord
+            audioRecord = null
+            val fd = writeFd
+            writeFd = null
+            val policy = audioPolicy
+            audioPolicy = null
+            val am = audioManager
 
-        try {
-            pumpThread?.join(300)
-        } catch (_: InterruptedException) {}
-        pumpThread = null
+            try { rec?.stop() } catch (_: Throwable) {}
+            try { fd?.close() } catch (_: Throwable) {}
+            try { rec?.release() } catch (_: Throwable) {}
 
-        try {
-            audioRecord?.release()
-        } catch (_: Throwable) {}
-        audioRecord = null
-
-        val policy = audioPolicy
-        val am = audioManager
-        audioPolicy = null
-        if (policy != null && am != null) {
-            try {
-                val policyCls = Class.forName("android.media.audiopolicy.AudioPolicy")
-                AudioManager::class.java.getMethod("unregisterAudioPolicy", policyCls).invoke(am, policy)
-            } catch (e: Throwable) {
-                Log.w(TAG, "Error unregistering AudioPolicy: ${e.message}")
+            if (policy != null && am != null) {
+                try {
+                    val policyCls = Class.forName("android.media.audiopolicy.AudioPolicy")
+                    AudioManager::class.java.getMethod("unregisterAudioPolicy", policyCls).invoke(am, policy)
+                    Log.i(TAG, "Unregistered Shizuku AudioPolicy cleanly")
+                } catch (e: Throwable) {
+                    Log.w(TAG, "Error unregistering AudioPolicy: ${e.message}")
+                }
             }
         }
+    }
+
+    private fun stopCaptureInternal() {
+        isRunning = false
+        try { audioRecord?.stop() } catch (_: Throwable) {}
+        try { writeFd?.close() } catch (_: Throwable) {}
+
+        val thread = pumpThread
+        pumpThread = null
+        if (thread != null && thread !== Thread.currentThread()) {
+            try {
+                thread.join(300)
+            } catch (_: InterruptedException) {}
+        }
+
+        cleanupAudioResources()
     }
 
     override fun destroy() {
