@@ -7,6 +7,11 @@ import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import android.util.Log
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -18,6 +23,11 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e("MainViewModel", "Unhandled coroutine error", throwable)
     }
+
+    private var saveDubbingVolJob: Job? = null
+    private var saveOriginalVolJob: Job? = null
+    @Volatile private var pendingDubbingVol: Float? = null
+    @Volatile private var pendingOriginalVol: Float? = null
 
     // Decoupled session state observed from DubbingSessionRepository
     val isConnected: StateFlow<Boolean> = DubbingSessionRepository.isDubbingRunning
@@ -106,7 +116,11 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
 
     fun setDubbingVolume(vol: Float) {
         DubbingSessionRepository.setDubbingVolume(vol)
-        viewModelScope.launch(exceptionHandler) {
+        pendingDubbingVol = vol
+        saveDubbingVolJob?.cancel()
+        saveDubbingVolJob = viewModelScope.launch(exceptionHandler) {
+            delay(200L)
+            pendingDubbingVol = null
             try {
                 repository.updateVolumeRatio(vol)
             } catch (e: Exception) {
@@ -139,7 +153,11 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
 
     fun setOriginalVolumeRatio(ratio: Float) {
         DubbingSessionRepository.setOriginalVolumeRatio(ratio)
-        viewModelScope.launch(exceptionHandler) {
+        pendingOriginalVol = ratio
+        saveOriginalVolJob?.cancel()
+        saveOriginalVolJob = viewModelScope.launch(exceptionHandler) {
+            delay(200L)
+            pendingOriginalVol = null
             try {
                 repository.updateOriginalVolume(ratio)
             } catch (e: Exception) {
@@ -208,6 +226,24 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
 
     fun updateStatus(status: String) {
         DubbingSessionRepository.setConnectionStatus(status)
+    }
+
+    override fun onCleared() {
+        val dubVol = pendingDubbingVol
+        val origVol = pendingOriginalVol
+        pendingDubbingVol = null
+        pendingOriginalVol = null
+        if (dubVol != null || origVol != null) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler).launch {
+                try {
+                    if (dubVol != null) repository.updateVolumeRatio(dubVol)
+                    if (origVol != null) repository.updateOriginalVolume(origVol)
+                } catch (e: Exception) {
+                    Log.e("MainViewModel", "Failed to flush pending mixer volumes", e)
+                }
+            }
+        }
+        super.onCleared()
     }
 }
 

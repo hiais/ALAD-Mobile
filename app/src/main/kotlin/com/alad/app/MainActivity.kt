@@ -18,6 +18,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -26,9 +34,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -46,6 +57,7 @@ import com.alad.app.presentation.settings.SettingsScreen
 import com.alad.app.presentation.settings.SettingsViewModel
 import com.alad.app.presentation.settings.SettingsViewModelFactory
 import com.alad.app.ui.theme.ALADTheme
+import com.alad.app.ui.theme.AmbientBackground
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import rikka.shizuku.Shizuku
@@ -156,30 +168,60 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     var currentScreen by currentScreenState
+                    val stateHolder = rememberSaveableStateHolder()
+                    val layoutDirection = LocalLayoutDirection.current
+                    val dir = if (layoutDirection == LayoutDirection.Rtl) -1 else 1
 
                     BackHandler(enabled = currentScreen == "SETTINGS") {
                         currentScreen = "MAIN"
                     }
 
-                    when (currentScreen) {
-                        "MAIN" -> {
-                            MainScreen(
-                                viewModel = mainViewModel,
-                                onNavigateToSettings = { currentScreen = "SETTINGS" },
-                                onConnectClicked = {
-                                    handleConnectClick(onNeedApiKey = { currentScreen = "SETTINGS" })
-                                },
-                                onDisconnectClicked = { stopDubbingService() }
-                            )
-                        }
-                        "SETTINGS" -> {
-                            val settingsViewModel: SettingsViewModel = viewModel(
-                                factory = SettingsViewModelFactory(repository)
-                            )
-                            SettingsScreen(
-                                viewModel = settingsViewModel,
-                                onBack = { currentScreen = "MAIN" }
-                            )
+                    // Single shared AmbientBackground avoids double full-screen radial gradient fill during transitions
+                    AmbientBackground {
+                        AnimatedContent(
+                            targetState = currentScreen,
+                            transitionSpec = {
+                                val slideSpec = spring<IntOffset>(dampingRatio = 0.90f, stiffness = 380f)
+                                val transform = if (targetState == "SETTINGS") {
+                                    (slideInHorizontally(slideSpec) { width -> width * dir } +
+                                        fadeIn(tween(180))) togetherWith
+                                        (slideOutHorizontally(slideSpec) { width -> -(width / 4) * dir } +
+                                            fadeOut(tween(180)))
+                                } else {
+                                    (slideInHorizontally(slideSpec) { width -> -(width / 4) * dir } +
+                                        fadeIn(tween(180))) togetherWith
+                                        (slideOutHorizontally(slideSpec) { width -> width * dir } +
+                                            fadeOut(tween(160)))
+                                }
+                                transform.apply {
+                                    targetContentZIndex = if (targetState == "SETTINGS") 1f else 0f
+                                }
+                            },
+                            label = "root_screen_transition"
+                        ) { screen ->
+                            stateHolder.SaveableStateProvider(screen) {
+                                when (screen) {
+                                    "MAIN" -> {
+                                        MainScreen(
+                                            viewModel = mainViewModel,
+                                            onNavigateToSettings = { currentScreen = "SETTINGS" },
+                                            onConnectClicked = {
+                                                handleConnectClick(onNeedApiKey = { currentScreen = "SETTINGS" })
+                                            },
+                                            onDisconnectClicked = { stopDubbingService() }
+                                        )
+                                    }
+                                    "SETTINGS" -> {
+                                        val settingsViewModel: SettingsViewModel = viewModel(
+                                            factory = SettingsViewModelFactory(repository)
+                                        )
+                                        SettingsScreen(
+                                            viewModel = settingsViewModel,
+                                            onBack = { currentScreen = "MAIN" }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

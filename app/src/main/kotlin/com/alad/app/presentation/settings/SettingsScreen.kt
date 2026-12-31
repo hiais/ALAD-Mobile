@@ -25,10 +25,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -72,7 +70,7 @@ fun SettingsScreen(
     val colors = ALADThemeTokens.colors
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberALADHaptic()
 
     var activeSheet by remember { mutableStateOf(ActiveSettingsSheet.NONE) }
     var selectedLanguageTag by remember(configuration) {
@@ -128,7 +126,7 @@ fun SettingsScreen(
             AppLanguageSheet(
                 selectedTag = selectedLanguageTag,
                 onSelectLanguage = { tag ->
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptic.tick()
                     activeSheet = ActiveSettingsSheet.NONE
                     if (AppLocaleManager.setAppLanguage(context, tag)) {
                         selectedLanguageTag = tag
@@ -168,7 +166,7 @@ fun SettingsScreen(
                 shizukuStatus = shizukuStatus,
                 shizukuHasPermission = shizukuHasPermission,
                 onSelectMode = { mode ->
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptic.tick()
                     viewModel.updateCaptureMode(mode)
                 },
                 onAuthorizeShizuku = {
@@ -198,8 +196,7 @@ fun SettingsScreen(
         ActiveSettingsSheet.NONE -> Unit
     }
 
-    AmbientBackground {
-        Scaffold(
+    Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 Row(
@@ -282,52 +279,22 @@ fun SettingsScreen(
                                     )
                                 }
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(13.dp))
-                                        .background(colors.subtleFill)
-                                        .padding(3.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    val options = listOf(
-                                        UserPreferencesRepository.THEME_SYSTEM to stringResource(R.string.theme_system),
-                                        UserPreferencesRepository.THEME_LIGHT to stringResource(R.string.theme_light),
-                                        UserPreferencesRepository.THEME_DARK to stringResource(R.string.theme_dark)
-                                    )
-                                    options.forEach { (key, label) ->
-                                        val selected = themeMode == key
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(if (selected) colors.sheetSurface else Color.Transparent)
-                                                .then(
-                                                    if (selected) {
-                                                        Modifier.border(
-                                                            BorderStroke(1.dp, colors.glassBorder),
-                                                            RoundedCornerShape(10.dp)
-                                                        )
-                                                    } else {
-                                                        Modifier
-                                                    }
-                                                )
-                                                .clickable(role = Role.RadioButton) {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    viewModel.updateThemeMode(key)
-                                                }
-                                                .padding(vertical = 8.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = label,
-                                                color = if (selected) colors.textPrimary else colors.textSecondary,
-                                                fontSize = 12.5.sp,
-                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                                            )
-                                        }
-                                    }
-                                }
+                                val options = listOf(
+                                    UserPreferencesRepository.THEME_SYSTEM to stringResource(R.string.theme_system),
+                                    UserPreferencesRepository.THEME_LIGHT to stringResource(R.string.theme_light),
+                                    UserPreferencesRepository.THEME_DARK to stringResource(R.string.theme_dark)
+                                )
+                                SpringSegmentedControl(
+                                    items = options,
+                                    selectedKey = themeMode,
+                                    onSelect = { key ->
+                                        haptic.tick()
+                                        viewModel.updateThemeMode(key)
+                                    },
+                                    outerCornerRadius = 13.dp,
+                                    innerCornerRadius = 10.dp,
+                                    fontSize = 12.5.sp
+                                )
                             }
 
                             HorizontalDivider(color = colors.divider, thickness = 1.dp)
@@ -413,7 +380,6 @@ fun SettingsScreen(
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -1054,57 +1020,46 @@ private fun SubtitleStyleSheet(
                     }
                 }
 
-                // Live Preview Subtitle Card (Always Cinema Dark tokens)
+                // Live Preview Subtitle Card (Always Cinema Dark tokens — 100% parity with live overlay)
                 val widthFraction = ((widthDp - 240f) / 180f).coerceIn(0f, 1f) * 0.32f + 0.62f
-                val shadowBlur = if (bgAlpha < 0.25f) 8f else 3f
+                val sourceFontSp = cinemaSourceFontSp(fontSize)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(widthFraction)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP))
                         .background(OverlayCinemaColors.SubtitleBgBase.copy(alpha = bgAlpha))
                         .then(
                             if (bgAlpha >= 0.15f) {
                                 Modifier.border(
                                     BorderStroke(1.dp, OverlayCinemaColors.SubtitleBorder),
-                                    RoundedCornerShape(14.dp)
+                                    RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP)
                                 )
                             } else {
                                 Modifier
                             }
                         )
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (showDualSubtitles) {
-                            Text(
+                            CinemaSubtitleText(
                                 text = "Real-time AI dubbing preview",
                                 color = OverlayCinemaColors.SubtitleSourceText,
-                                fontSize = (fontSize - 3f).coerceAtLeast(10f).sp,
-                                textAlign = TextAlign.Center,
-                                style = TextStyle(
-                                    shadow = Shadow(
-                                        color = Color.Black.copy(alpha = 0.9f),
-                                        offset = Offset(1f, 1f),
-                                        blurRadius = shadowBlur
-                                    )
-                                )
+                                fontSize = sourceFontSp.sp,
+                                lineHeight = (sourceFontSp * 1.38f).sp,
+                                fontWeight = FontWeight.Normal,
+                                bgAlpha = bgAlpha
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            CinemaSubtitleDivider()
                         }
-                        Text(
+                        CinemaSubtitleText(
                             text = stringResource(R.string.subtitles_preview),
                             color = OverlayCinemaColors.SubtitlePrimaryText,
                             fontSize = fontSize.sp,
+                            lineHeight = (fontSize * 1.42f).sp,
                             fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            style = TextStyle(
-                                shadow = Shadow(
-                                    color = Color.Black.copy(alpha = 0.95f),
-                                    offset = Offset(1f, 1f),
-                                    blurRadius = shadowBlur
-                                )
-                            )
+                            bgAlpha = bgAlpha
                         )
                     }
                 }

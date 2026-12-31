@@ -7,12 +7,12 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,15 +37,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -61,6 +60,7 @@ import com.alad.app.core.service.OverlayWidgetService
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.sin
 
@@ -75,10 +75,6 @@ fun MainScreen(
     val isConnected by viewModel.isConnected.collectAsState()
     val statusMessage by viewModel.statusMessage.collectAsState()
     val activeBackend by viewModel.activeCaptureBackend.collectAsState()
-    val amplitude by viewModel.audioAmplitude.collectAsState()
-    val liveSubtitleText by viewModel.liveSubtitleText.collectAsState()
-    val liveSourceSubtitleText by viewModel.liveSourceSubtitleText.collectAsState()
-    val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
     val selectedVoice by viewModel.voicePersona.collectAsState()
     val selectedMode by viewModel.dubbingMode.collectAsState()
     val targetLang by viewModel.targetLang.collectAsState()
@@ -92,7 +88,7 @@ fun MainScreen(
 
     val colors = ALADThemeTokens.colors
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberALADHaptic()
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     var canDrawOverlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
@@ -226,11 +222,11 @@ fun MainScreen(
             selectedDialectCode = targetDialect,
             onSelectLanguage = { code ->
                 viewModel.updateTargetLang(code)
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptic.tick()
             },
             onSelectDialect = { dialectCode ->
                 viewModel.updateTargetDialect(dialectCode)
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptic.tick()
             },
             onDismiss = { showLanguageSheet = false }
         )
@@ -242,7 +238,7 @@ fun MainScreen(
             selectedVoice = selectedVoice,
             onSelectVoice = { voice ->
                 viewModel.updateVoicePersona(voice)
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptic.tick()
                 showVoiceSheet = false
             },
             onDismiss = { showVoiceSheet = false }
@@ -257,8 +253,7 @@ fun MainScreen(
         else -> stringResource(R.string.status_idle_short)
     }
 
-    AmbientBackground {
-        Scaffold(
+    Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 Row(
@@ -390,7 +385,7 @@ fun MainScreen(
                             ScenePresetRow(
                                 selectedMode = selectedMode,
                                 onSelectVideo = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptic.tick()
                                     viewModel.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
                                     viewModel.setDubbingMuted(false)
                                     if (dubbingVol < 0.15f) viewModel.setDubbingVolume(0.85f)
@@ -398,7 +393,7 @@ fun MainScreen(
                                     viewModel.setOriginalVolumeRatio(0.25f)
                                 },
                                 onSelectPodcast = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptic.tick()
                                     viewModel.updateDubbingMode(UserPreferencesRepository.MODE_AUDIO_ONLY)
                                     viewModel.setDubbingMuted(false)
                                     if (dubbingVol < 0.15f) viewModel.setDubbingVolume(0.90f)
@@ -406,92 +401,19 @@ fun MainScreen(
                                     viewModel.setOriginalVolumeRatio(0.15f)
                                 },
                                 onSelectStudy = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptic.tick()
                                     viewModel.updateDubbingMode(UserPreferencesRepository.MODE_SUBTITLE_ONLY)
                                     viewModel.setOriginalMuted(false)
                                     viewModel.setOriginalVolumeRatio(0.75f)
                                 }
                             )
                         } else {
-                            // Compact Live Hero Card preserving ALAD's real-RMS bell-curve AnimatedWaveform
-                            GlassCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(22.dp),
-                                borderAccent = colors.mixerDubbing
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.statusLive)
-                                            )
-                                            Text(
-                                                text = stringResource(R.string.live_subtitles),
-                                                color = colors.mixerDubbing,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                        Text(
-                                            text = "${localizedVoiceShortName(selectedVoice)} · ${localizedModeShortName(selectedMode)}",
-                                            color = colors.textMuted,
-                                            fontSize = 11.sp,
-                                            maxLines = 1
-                                        )
-                                    }
-
-                                    // Preserved Real-RMS Bell-Curve Glowing Waveform (compact 42dp)
-                                    AnimatedWaveform(
-                                        isConnected = true,
-                                        amplitude = amplitude,
-                                        modifier = Modifier.height(42.dp)
-                                    )
-
-                                    if (liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())) {
-                                        if (showDualSubtitles && liveSourceSubtitleText.isNotEmpty()) {
-                                            Text(
-                                                text = liveSourceSubtitleText,
-                                                color = colors.textSecondary,
-                                                fontSize = 11.5.sp,
-                                                lineHeight = 15.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        if (liveSubtitleText.isNotEmpty()) {
-                                            Text(
-                                                text = liveSubtitleText,
-                                                color = colors.textPrimary,
-                                                fontSize = 13.5.sp,
-                                                lineHeight = 19.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    } else {
-                                        Text(
-                                            text = stringResource(R.string.subtitles_waiting),
-                                            color = colors.textMuted,
-                                            fontSize = 12.sp,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
+                            // Isolated Live Hero Card so 25Hz amplitude & subtitle deltas never recompose MainScreen
+                            LiveHeroCard(
+                                viewModel = viewModel,
+                                selectedVoice = selectedVoice,
+                                selectedMode = selectedMode
+                            )
                         }
                     }
 
@@ -565,58 +487,21 @@ fun MainScreen(
 
                             HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
-                            // Row 2: 3-Segment Dubbing Mode Switcher
+                            // Row 2: 3-Segment Dubbing Mode Switcher (RTL-safe spring sliding capsule)
                             Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(colors.subtleFill)
-                                        .padding(3.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    val modes = listOf(
-                                        UserPreferencesRepository.MODE_HYBRID to stringResource(R.string.mode_hybrid),
-                                        UserPreferencesRepository.MODE_AUDIO_ONLY to stringResource(R.string.mode_audio_only),
-                                        UserPreferencesRepository.MODE_SUBTITLE_ONLY to stringResource(R.string.mode_subtitle_only)
-                                    )
-                                    modes.forEach { (modeKey, modeLabel) ->
-                                        val isSelected = selectedMode == modeKey
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(11.dp))
-                                                .background(
-                                                    if (isSelected) colors.sheetSurface else Color.Transparent
-                                                )
-                                                .then(
-                                                    if (isSelected) {
-                                                        Modifier.border(
-                                                            BorderStroke(1.dp, colors.glassBorder),
-                                                            RoundedCornerShape(11.dp)
-                                                        )
-                                                    } else {
-                                                        Modifier
-                                                    }
-                                                )
-                                                .clickable(role = Role.RadioButton) {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    viewModel.updateDubbingMode(modeKey)
-                                                }
-                                                .padding(vertical = 8.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = modeLabel,
-                                                color = if (isSelected) colors.textPrimary else colors.textSecondary,
-                                                fontSize = 12.sp,
-                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
+                                val modes = listOf(
+                                    UserPreferencesRepository.MODE_HYBRID to stringResource(R.string.mode_hybrid),
+                                    UserPreferencesRepository.MODE_AUDIO_ONLY to stringResource(R.string.mode_audio_only),
+                                    UserPreferencesRepository.MODE_SUBTITLE_ONLY to stringResource(R.string.mode_subtitle_only)
+                                )
+                                SpringSegmentedControl(
+                                    items = modes,
+                                    selectedKey = selectedMode,
+                                    onSelect = { modeKey ->
+                                        haptic.tick()
+                                        viewModel.updateDubbingMode(modeKey)
                                     }
-                                }
+                                )
                             }
 
                             HorizontalDivider(color = colors.divider, thickness = 1.dp)
@@ -686,7 +571,7 @@ fun MainScreen(
                                             RoundedCornerShape(12.dp)
                                         )
                                         .clickable(role = Role.Switch) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            haptic.tick()
                                             if (!Settings.canDrawOverlays(context)) {
                                                 val intent = Intent(
                                                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -800,7 +685,7 @@ fun MainScreen(
                                 activeColor = colors.mixerDubbing,
                                 muteContentDescription = stringResource(R.string.mute_dubbing),
                                 onToggleMute = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptic.tick()
                                     viewModel.toggleDubbingMute()
                                 },
                                 onVolumeChange = { v ->
@@ -817,7 +702,7 @@ fun MainScreen(
                                 activeColor = colors.mixerOriginal,
                                 muteContentDescription = stringResource(R.string.mute_original),
                                 onToggleMute = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptic.tick()
                                     val willMute = !isOriginalMuted
                                     viewModel.toggleOriginalMute()
                                     if (willMute && !zeroWarnShown) {
@@ -845,6 +730,95 @@ fun MainScreen(
                         }
                     }
                 }
+            }
+        }
+}
+
+@Composable
+private fun LiveHeroCard(
+    viewModel: MainViewModel,
+    selectedVoice: String,
+    selectedMode: String
+) {
+    val colors = ALADThemeTokens.colors
+    val liveSubtitleText by viewModel.liveSubtitleText.collectAsState()
+    val liveSourceSubtitleText by viewModel.liveSourceSubtitleText.collectAsState()
+    val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
+
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        borderAccent = colors.mixerDubbing
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(colors.statusLive)
+                    )
+                    Text(
+                        text = stringResource(R.string.live_subtitles),
+                        color = colors.mixerDubbing,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = "${localizedVoiceShortName(selectedVoice)} · ${localizedModeShortName(selectedMode)}",
+                    color = colors.textMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1
+                )
+            }
+
+            // Isolated Real-RMS Bell-Curve Glowing Waveform (reads amplitude in Draw phase)
+            AnimatedWaveform(
+                amplitudeFlow = viewModel.audioAmplitude,
+                modifier = Modifier.height(42.dp)
+            )
+
+            if (liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())) {
+                if (showDualSubtitles && liveSourceSubtitleText.isNotEmpty()) {
+                    Text(
+                        text = liveSourceSubtitleText,
+                        color = colors.textSecondary,
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (liveSubtitleText.isNotEmpty()) {
+                    Text(
+                        text = liveSubtitleText,
+                        color = colors.textPrimary,
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.subtitles_waiting),
+                    color = colors.textMuted,
+                    fontSize = 12.sp,
+                    maxLines = 1
+                )
             }
         }
     }
@@ -1387,23 +1361,24 @@ private fun localizedModeShortName(mode: String): String = when (mode) {
 
 /**
  * Preserved signature ALAD real-RMS bell-curve dual-sine glowing waveform
- * with vertical gradient area fill and cyan -> blue -> purple glowing crest.
+ * with zero per-frame allocations: Path objects are reused, Brushes are cached
+ * via drawWithCache, and phase/amplitude states are read inside onDrawBehind.
  */
 @Composable
 fun AnimatedWaveform(
-    isConnected: Boolean,
-    amplitude: Float,
+    amplitudeFlow: StateFlow<Float>,
     modifier: Modifier = Modifier
 ) {
     val colors = ALADThemeTokens.colors
-    val animatedAmplitude by animateFloatAsState(
-        targetValue = if (isConnected) amplitude.coerceIn(0.05f, 1f) else 0.03f,
+    val amplitude by amplitudeFlow.collectAsState()
+    val animatedAmplitude = animateFloatAsState(
+        targetValue = amplitude.coerceIn(0.05f, 1f),
         animationSpec = tween(70, easing = LinearEasing),
         label = "amplitude"
     )
 
     val infiniteTransition = rememberInfiniteTransition(label = "waveform")
-    val phase by infiniteTransition.animateFloat(
+    val phase = infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 2f * Math.PI.toFloat(),
         animationSpec = infiniteRepeatable(
@@ -1413,74 +1388,74 @@ fun AnimatedWaveform(
         label = "phase"
     )
 
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val width = size.width
-            val height = size.height
-            val centerY = height * 0.50f
+    val wavePath = remember { Path() }
+    val fillPath = remember { Path() }
 
-            val wavePath = Path()
-            val fillPath = Path()
-            fillPath.moveTo(0f, height)
+    Spacer(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawWithCache {
+                val width = size.width
+                val height = size.height
+                val centerY = height * 0.50f
+                val stepCount = 55
+                val stepX = width / stepCount
+                val fillBrush = Brush.verticalGradient(
+                    colors = listOf(
+                        colors.mixerDubbing.copy(alpha = if (colors.isDark) 0.30f else 0.22f),
+                        colors.ctaMid.copy(alpha = 0.08f),
+                        Color.Transparent
+                    ),
+                    startY = centerY - height * 0.4f,
+                    endY = height
+                )
+                val strokeBrush = Brush.horizontalGradient(
+                    colors = listOf(colors.mixerDubbing, colors.ctaMid, colors.mixerOriginal)
+                )
+                val strokeStyle = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
 
-            val stepCount = 55
-            val stepX = width / stepCount
+                onDrawBehind {
+                    val currentPhase = phase.value
+                    val currentAmp = animatedAmplitude.value
+                    val maxDisplacement = height * 0.40f * (0.18f + currentAmp * 1.75f)
+                    val maxDelta = height * 0.44f
 
-            for (i in 0..stepCount) {
-                val x = i * stepX
-                val normalizedX = i.toFloat() / stepCount
-                val window = (sin(normalizedX * Math.PI).toFloat()).coerceIn(0.12f, 1f)
+                    wavePath.reset()
+                    fillPath.reset()
+                    fillPath.moveTo(0f, height)
 
-                val wave1 = sin(phase + (normalizedX * 4.2f * Math.PI.toFloat())) * 0.65f
-                val wave2 = sin((phase * 1.4f) + (normalizedX * 6.5f * Math.PI.toFloat())) * 0.35f
-                val combinedWave = (wave1 + wave2) * window
+                    for (i in 0..stepCount) {
+                        val x = i * stepX
+                        val normalizedX = i.toFloat() / stepCount
+                        val window = (sin(normalizedX * Math.PI).toFloat()).coerceIn(0.12f, 1f)
+                        val wave1 = sin(currentPhase + (normalizedX * 4.2f * Math.PI.toFloat())) * 0.65f
+                        val wave2 = sin((currentPhase * 1.4f) + (normalizedX * 6.5f * Math.PI.toFloat())) * 0.35f
+                        val combinedWave = (wave1 + wave2) * window
+                        val y = centerY - (combinedWave * maxDisplacement).coerceIn(-maxDelta, maxDelta)
 
-                val maxDisplacement = height * 0.40f * (0.18f + animatedAmplitude * 1.75f)
-                val y = centerY - (combinedWave * maxDisplacement).coerceIn(-height * 0.44f, height * 0.44f)
+                        if (i == 0) {
+                            wavePath.moveTo(x, y)
+                        } else {
+                            wavePath.lineTo(x, y)
+                        }
+                        fillPath.lineTo(x, y)
+                    }
 
-                if (i == 0) {
-                    wavePath.moveTo(x, y)
-                    fillPath.lineTo(x, y)
-                } else {
-                    wavePath.lineTo(x, y)
-                    fillPath.lineTo(x, y)
+                    fillPath.lineTo(width, height)
+                    fillPath.close()
+
+                    drawPath(path = fillPath, brush = fillBrush)
+                    drawPath(path = wavePath, brush = strokeBrush, style = strokeStyle)
                 }
             }
-
-            fillPath.lineTo(width, height)
-            fillPath.close()
-
-            val fillBrush = Brush.verticalGradient(
-                colors = listOf(
-                    colors.mixerDubbing.copy(alpha = if (colors.isDark) 0.30f else 0.22f),
-                    colors.ctaMid.copy(alpha = 0.08f),
-                    Color.Transparent
-                ),
-                startY = centerY - height * 0.4f,
-                endY = height
-            )
-            drawPath(path = fillPath, brush = fillBrush)
-
-            val strokeBrush = Brush.horizontalGradient(
-                colors = listOf(colors.mixerDubbing, colors.ctaMid, colors.mixerOriginal)
-            )
-            drawPath(
-                path = wavePath,
-                brush = strokeBrush,
-                style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
-            )
-        }
-    }
+    )
 }
 
 /**
  * Preserved signature ALAD Start/Stop pill CTA:
  * - Full pill RoundedCornerShape(32.dp)
- * - Spring press animation (0.97f) + LongPress haptic feedback
- * - Cyan -> Royal Blue -> Indigo signature gradient (WCAG AA+ >5.5:1 with crisp white text)
+ * - Spring press animation (0.97f) + native CONFIRM haptic feedback
+ * - Smooth animated color transition between Start & Stop states
  * - Diagonal specular border + top 1dp specular highlight sheen
  */
 @Composable
@@ -1492,7 +1467,7 @@ fun StartStopDubbingButton(
     val colors = ALADThemeTokens.colors
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberALADHaptic()
 
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.97f else 1.0f,
@@ -1500,11 +1475,21 @@ fun StartStopDubbingButton(
         label = "cta_scale"
     )
 
-    val gradientColors = if (isConnected) {
-        listOf(colors.ctaStopStart, colors.ctaStopEnd)
-    } else {
-        listOf(colors.ctaStart, colors.ctaMid, colors.ctaEnd)
-    }
+    val startColor by animateColorAsState(
+        targetValue = if (isConnected) colors.ctaStopStart else colors.ctaStart,
+        animationSpec = tween(240),
+        label = "cta_start_color"
+    )
+    val midColor by animateColorAsState(
+        targetValue = if (isConnected) colors.ctaStopEnd else colors.ctaMid,
+        animationSpec = tween(240),
+        label = "cta_mid_color"
+    )
+    val endColor by animateColorAsState(
+        targetValue = if (isConnected) colors.ctaStopEnd else colors.ctaEnd,
+        animationSpec = tween(240),
+        label = "cta_end_color"
+    )
 
     Box(
         modifier = modifier
@@ -1512,7 +1497,7 @@ fun StartStopDubbingButton(
             .height(58.dp)
             .scale(scale)
             .clip(RoundedCornerShape(32.dp))
-            .background(Brush.horizontalGradient(gradientColors))
+            .background(Brush.horizontalGradient(listOf(startColor, midColor, endColor)))
             .border(
                 BorderStroke(
                     1.2.dp,
@@ -1530,7 +1515,7 @@ fun StartStopDubbingButton(
                 indication = null,
                 role = Role.Button,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptic.confirm()
                     onClick()
                 }
             ),

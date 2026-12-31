@@ -1,37 +1,89 @@
 package com.alad.app.ui.theme
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import android.view.View
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
+ * Native linear-motor haptic wrapper with API 29-safe fallbacks.
+ */
+@Stable
+class ALADHapticController(private val view: View) {
+    fun tick() {
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    fun confirm() {
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            HapticFeedbackConstants.CONFIRM
+        } else {
+            HapticFeedbackConstants.CONTEXT_CLICK
+        }
+        view.performHapticFeedback(code)
+    }
+
+    fun reject() {
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            HapticFeedbackConstants.REJECT
+        } else {
+            HapticFeedbackConstants.LONG_PRESS
+        }
+        view.performHapticFeedback(code)
+    }
+}
+
+@Composable
+fun rememberALADHaptic(): ALADHapticController {
+    val view = LocalView.current
+    return remember(view) { ALADHapticController(view) }
+}
+
+/**
  * Full-screen liquid canvas with soft, diffused ambient cyan & violet acoustic aura.
- * Adapts smoothly to both Deep Obsidian (Dark) and Frosted Porcelain (Light).
+ * Uses drawWithCache so gradient brushes are only allocated when size or theme tokens change.
  */
 @Composable
 fun AmbientBackground(
@@ -39,35 +91,35 @@ fun AmbientBackground(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = ALADThemeTokens.colors
-    val bgBrush = Brush.verticalGradient(
-        colors = listOf(colors.canvasTop, colors.canvasMid, colors.canvasBottom)
-    )
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(bgBrush)
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
+            .drawWithCache {
+                val bgBrush = Brush.verticalGradient(
+                    colors = listOf(colors.canvasTop, colors.canvasMid, colors.canvasBottom)
+                )
+                val primaryCenter = Offset(size.width * 0.18f, size.height * 0.04f)
+                val primaryRadius = (size.width * 0.85f).coerceAtLeast(1f)
+                val primaryAura = Brush.radialGradient(
                     colors = listOf(colors.auraPrimary, Color.Transparent),
-                    center = Offset(size.width * 0.18f, size.height * 0.04f),
-                    radius = size.width * 0.85f
-                ),
-                radius = size.width * 0.85f,
-                center = Offset(size.width * 0.18f, size.height * 0.04f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
+                    center = primaryCenter,
+                    radius = primaryRadius
+                )
+                val secondaryCenter = Offset(size.width * 0.88f, size.height * 0.10f)
+                val secondaryRadius = (size.width * 0.78f).coerceAtLeast(1f)
+                val secondaryAura = Brush.radialGradient(
                     colors = listOf(colors.auraSecondary, Color.Transparent),
-                    center = Offset(size.width * 0.88f, size.height * 0.10f),
-                    radius = size.width * 0.78f
-                ),
-                radius = size.width * 0.78f,
-                center = Offset(size.width * 0.88f, size.height * 0.10f)
-            )
-        }
+                    center = secondaryCenter,
+                    radius = secondaryRadius
+                )
+                onDrawBehind {
+                    drawRect(brush = bgBrush)
+                    drawCircle(brush = primaryAura, radius = primaryRadius, center = primaryCenter)
+                    drawCircle(brush = secondaryAura, radius = secondaryRadius, center = secondaryCenter)
+                }
+            }
+    ) {
         content()
     }
 }
@@ -246,7 +298,8 @@ fun ALADVectorLogo(
 }
 
 /**
- * Compact top-bar live status pill — preserves ALAD's dual-layer pulsing halo animation.
+ * Compact top-bar live status pill — preserves ALAD's dual-layer pulsing halo animation
+ * while avoiding idle animation spin and per-frame layout passes (uses graphicsLayer).
  */
 @Composable
 fun CompactStatusPill(
@@ -256,6 +309,7 @@ fun CompactStatusPill(
     modifier: Modifier = Modifier
 ) {
     val colors = ALADThemeTokens.colors
+    val isActive = isConnected || isError
     val dotColor = when {
         isError -> colors.statusError
         isConnected -> colors.statusLive
@@ -267,17 +321,6 @@ fun CompactStatusPill(
         else -> colors.subtleFill
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "compact_status_pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (isConnected || isError) 1.8f else 1.15f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(if (isConnected) 900 else 1800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseScale"
-    )
-
     Row(
         modifier = modifier
             .clip(CircleShape)
@@ -285,7 +328,7 @@ fun CompactStatusPill(
             .border(
                 BorderStroke(
                     1.dp,
-                    if (isConnected || isError) dotColor.copy(alpha = 0.35f) else colors.glassBorder
+                    if (isActive) dotColor.copy(alpha = 0.35f) else colors.glassBorder
                 ),
                 CircleShape
             )
@@ -293,13 +336,30 @@ fun CompactStatusPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(modifier = Modifier.size(12.dp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .size((7.5f * pulseScale).dp)
-                    .clip(CircleShape)
-                    .background(dotColor.copy(alpha = if (isConnected || isError) 0.32f else 0.14f))
-            )
+        Box(modifier = Modifier.size(14.dp), contentAlignment = Alignment.Center) {
+            if (isActive) {
+                val infiniteTransition = rememberInfiniteTransition(label = "compact_status_pulse")
+                val pulseScale = infiniteTransition.animateFloat(
+                    initialValue = 1f,
+                    targetValue = 1.8f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(if (isConnected) 900 else 1400, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "pulseScale"
+                )
+                Box(
+                    modifier = Modifier
+                        .size(7.5.dp)
+                        .graphicsLayer {
+                            val s = pulseScale.value
+                            scaleX = s
+                            scaleY = s
+                        }
+                        .clip(CircleShape)
+                        .background(dotColor.copy(alpha = 0.32f))
+                )
+            }
             Box(
                 modifier = Modifier
                     .size(6.5.dp)
@@ -309,10 +369,198 @@ fun CompactStatusPill(
         }
         Text(
             text = label,
-            color = if (isConnected || isError) dotColor else colors.textSecondary,
+            color = if (isActive) dotColor else colors.textSecondary,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
+        )
+    }
+}
+
+/**
+ * RTL-safe spring-sliding segmented control for crisp tactile mode/theme switching.
+ */
+@Composable
+fun <T> SpringSegmentedControl(
+    items: List<Pair<T, String>>,
+    selectedKey: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    outerCornerRadius: Dp = 14.dp,
+    innerCornerRadius: Dp = 11.dp,
+    fontSize: TextUnit = 12.sp
+) {
+    if (items.isEmpty()) return
+    val colors = ALADThemeTokens.colors
+    val selectedIndex = items.indexOfFirst { it.first == selectedKey }.coerceAtLeast(0)
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(outerCornerRadius))
+            .background(colors.subtleFill)
+            .padding(3.dp)
+    ) {
+        val segmentWidth = maxWidth / items.size
+        val indicatorOffset = animateDpAsState(
+            targetValue = segmentWidth * selectedIndex,
+            animationSpec = spring(
+                dampingRatio = 0.82f,
+                stiffness = 420f
+            ),
+            label = "segment_indicator_offset"
+        )
+
+        // Sliding pill indicator: lambda offset defers state read to Placement phase and auto-mirrors in RTL
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(indicatorOffset.value.roundToPx(), 0) }
+                    .width(segmentWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(innerCornerRadius))
+                    .background(colors.sheetSurface)
+                    .border(
+                        BorderStroke(1.dp, colors.glassBorder),
+                        RoundedCornerShape(innerCornerRadius)
+                    )
+            )
+
+            Row(modifier = Modifier.fillMaxWidth()) {
+                items.forEach { (key, label) ->
+                    val isSelected = key == selectedKey
+                    val textColor by animateColorAsState(
+                        targetValue = if (isSelected) colors.textPrimary else colors.textSecondary,
+                        animationSpec = tween(160),
+                        label = "segment_text_color"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(innerCornerRadius))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.RadioButton
+                            ) {
+                                if (!isSelected) onSelect(key)
+                            }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            color = textColor,
+                            fontSize = fontSize,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+val CINEMA_SUBTITLE_CORNER_DP = 16.dp
+
+fun cinemaSourceFontSp(targetFontSize: Float): Float =
+    (targetFontSize - 2.5f).coerceAtLeast(10f)
+
+/**
+ * Shared cinema subtitle text renderer used by both the live floating overlay and
+ * the Settings WYSIWYG preview. Switches automatically to a true rounded hard stroke
+ * outline when background opacity drops below 25% so bright video scenes stay legible.
+ */
+@Composable
+fun CinemaSubtitleText(
+    text: String,
+    color: Color,
+    fontSize: TextUnit,
+    lineHeight: TextUnit,
+    fontWeight: FontWeight,
+    bgAlpha: Float,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Center
+) {
+    val useHardOutline = bgAlpha < 0.25f
+    val strokeWidthPx = with(LocalDensity.current) {
+        (fontSize.value * 0.17f).coerceIn(2.0f, 3.6f).dp.toPx()
+    }
+    val shadow = if (useHardOutline) {
+        Shadow(
+            color = Color.Black.copy(alpha = 0.85f),
+            offset = Offset(0f, 1.5f),
+            blurRadius = 3f
+        )
+    } else {
+        Shadow(
+            color = Color.Black.copy(alpha = 0.82f),
+            offset = Offset(0.5f, 1f),
+            blurRadius = 2.5f
+        )
+    }
+
+    if (useHardOutline) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            Text(
+                text = text,
+                color = Color.Black.copy(alpha = 0.94f),
+                fontSize = fontSize,
+                lineHeight = lineHeight,
+                fontWeight = fontWeight,
+                textAlign = textAlign,
+                style = TextStyle(
+                    drawStyle = Stroke(
+                        width = strokeWidthPx,
+                        join = StrokeJoin.Round
+                    ),
+                    shadow = shadow
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = text,
+                color = color,
+                fontSize = fontSize,
+                lineHeight = lineHeight,
+                fontWeight = fontWeight,
+                textAlign = textAlign,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    } else {
+        Text(
+            text = text,
+            color = color,
+            fontSize = fontSize,
+            lineHeight = lineHeight,
+            fontWeight = fontWeight,
+            textAlign = textAlign,
+            style = TextStyle(shadow = shadow),
+            modifier = modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+fun CinemaSubtitleDivider(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.28f)
+                .height(1.dp)
+                .background(OverlayCinemaColors.SubtitleDivider)
         )
     }
 }

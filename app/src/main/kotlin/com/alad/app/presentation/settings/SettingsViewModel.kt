@@ -9,7 +9,11 @@ import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +39,13 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e("SettingsViewModel", "Unhandled coroutine error", throwable)
     }
+
+    private var saveFontSizeJob: Job? = null
+    private var saveBgAlphaJob: Job? = null
+    private var saveWidthJob: Job? = null
+    @Volatile private var pendingFontSize: Float? = null
+    @Volatile private var pendingBgAlpha: Float? = null
+    @Volatile private var pendingWidthDp: Int? = null
 
     private val _themeMode = MutableStateFlow(UserPreferencesRepository.THEME_SYSTEM)
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
@@ -118,21 +129,60 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
         val clamped = sizeSp.coerceIn(12f, 24f)
         _subtitleFontSize.value = clamped
         DubbingSessionRepository.setSubtitleFontSize(clamped)
-        viewModelScope.launch(exceptionHandler) { repository.updateSubtitleFontSize(clamped) }
+        pendingFontSize = clamped
+        saveFontSizeJob?.cancel()
+        saveFontSizeJob = viewModelScope.launch(exceptionHandler) {
+            delay(200L)
+            pendingFontSize = null
+            repository.updateSubtitleFontSize(clamped)
+        }
     }
 
     fun updateSubtitleBgAlpha(alpha: Float) {
         val clamped = alpha.coerceIn(0.0f, 0.95f)
         _subtitleBgAlpha.value = clamped
         DubbingSessionRepository.setSubtitleBgAlpha(clamped)
-        viewModelScope.launch(exceptionHandler) { repository.updateSubtitleBgAlpha(clamped) }
+        pendingBgAlpha = clamped
+        saveBgAlphaJob?.cancel()
+        saveBgAlphaJob = viewModelScope.launch(exceptionHandler) {
+            delay(200L)
+            pendingBgAlpha = null
+            repository.updateSubtitleBgAlpha(clamped)
+        }
     }
 
     fun updateSubtitleWidthDp(widthDp: Int) {
         val clamped = widthDp.coerceIn(240, 420)
         _subtitleWidthDp.value = clamped
         DubbingSessionRepository.setSubtitleWidthDp(clamped)
-        viewModelScope.launch(exceptionHandler) { repository.updateSubtitleWidthDp(clamped) }
+        pendingWidthDp = clamped
+        saveWidthJob?.cancel()
+        saveWidthJob = viewModelScope.launch(exceptionHandler) {
+            delay(200L)
+            pendingWidthDp = null
+            repository.updateSubtitleWidthDp(clamped)
+        }
+    }
+
+    override fun onCleared() {
+        val fontSize = pendingFontSize
+        val bgAlpha = pendingBgAlpha
+        val widthDp = pendingWidthDp
+        pendingFontSize = null
+        pendingBgAlpha = null
+        pendingWidthDp = null
+        if (fontSize != null || bgAlpha != null || widthDp != null) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler).launch {
+                try {
+                    if (fontSize != null) repository.updateSubtitleFontSize(fontSize)
+                    if (bgAlpha != null) repository.updateSubtitleBgAlpha(bgAlpha)
+                    if (widthDp != null) repository.updateSubtitleWidthDp(widthDp)
+                } catch (e: Exception) {
+                    Log.e("SettingsViewModel", "Failed to flush pending subtitle style settings", e)
+                }
+            }
+        }
+        super.onCleared()
     }
 
     /**
