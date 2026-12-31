@@ -60,6 +60,16 @@ object DubbingSessionRepository {
     private val _showDualSubtitles = MutableStateFlow(true)
     val showDualSubtitles: StateFlow<Boolean> = _showDualSubtitles.asStateFlow()
 
+    // Live overlay subtitle style
+    private val _subtitleFontSize = MutableStateFlow(15f)
+    val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
+
+    private val _subtitleBgAlpha = MutableStateFlow(0.90f)
+    val subtitleBgAlpha: StateFlow<Float> = _subtitleBgAlpha.asStateFlow()
+
+    private val _subtitleWidthDp = MutableStateFlow(330)
+    val subtitleWidthDp: StateFlow<Int> = _subtitleWidthDp.asStateFlow()
+
     /**
      * Merges streaming transcription deltas cleanly for both CJK (no artificial spaces)
      * and space-delimited languages (preserves model-provided leading spaces and subword joins).
@@ -202,6 +212,18 @@ object DubbingSessionRepository {
 
     fun setShowDualSubtitles(show: Boolean) {
         _showDualSubtitles.value = show
+    }
+
+    fun setSubtitleFontSize(sizeSp: Float) {
+        _subtitleFontSize.value = sizeSp.coerceIn(12f, 24f)
+    }
+
+    fun setSubtitleBgAlpha(alpha: Float) {
+        _subtitleBgAlpha.value = alpha.coerceIn(0.30f, 0.98f)
+    }
+
+    fun setSubtitleWidthDp(widthDp: Int) {
+        _subtitleWidthDp.value = widthDp.coerceIn(240, 420)
     }
 
     fun resetSession(preserveError: Boolean = false) {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -115,6 +116,8 @@ class OverlayWidgetService : LifecycleService() {
             y = 100
         }
 
+        val prefsRepo = UserPreferencesRepository(applicationContext)
+
         // Setup Controller ComposeView
         controllerComposeView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -128,6 +131,13 @@ class OverlayWidgetService : LifecycleService() {
                                 windowManager.updateViewLayout(controllerComposeView, p)
                             }
                         },
+                        onDragEnd = {
+                            controllerParams?.let { p ->
+                                lifecycleScope.launch {
+                                    prefsRepo.updateOverlayControllerPos(p.x, p.y)
+                                }
+                            }
+                        },
                         onClose = { stopSelf() },
                         onToggle = { isCurrentlyRunning ->
                             if (isCurrentlyRunning) {
@@ -137,8 +147,7 @@ class OverlayWidgetService : LifecycleService() {
                                 startService(intent)
                             } else {
                                 lifecycleScope.launch {
-                                    val repo = UserPreferencesRepository(applicationContext)
-                                    val captureMode = repo.captureModeFlow.first()
+                                    val captureMode = prefsRepo.captureModeFlow.first()
                                     if (captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO && ShizukuHelper.hasPermission()) {
                                         val intent = Intent(this@OverlayWidgetService, AudioDubbingForegroundService::class.java).apply {
                                             action = AudioDubbingForegroundService.ACTION_START_SHIZUKU
@@ -175,6 +184,13 @@ class OverlayWidgetService : LifecycleService() {
                                 windowManager.updateViewLayout(subtitleComposeView, p)
                             }
                         },
+                        onDragEnd = {
+                            subtitleParams?.let { p ->
+                                lifecycleScope.launch {
+                                    prefsRepo.updateOverlaySubtitlePos(p.x, p.y)
+                                }
+                            }
+                        },
                         onDismiss = {
                             DubbingSessionRepository.setSubtitleOverlayVisibility(false)
                         }
@@ -193,6 +209,35 @@ class OverlayWidgetService : LifecycleService() {
             isSubtitleViewAttached = true
         } catch (e: Exception) {
             android.util.Log.e("OverlayWidgetService", "Error initially attaching subtitle view", e)
+        }
+
+        // Restore persisted overlay positions and live subtitle style preferences
+        lifecycleScope.launch {
+            try {
+                val ctrlX = prefsRepo.overlayCtrlXFlow.first()
+                val ctrlY = prefsRepo.overlayCtrlYFlow.first()
+                controllerParams?.let { p ->
+                    p.x = ctrlX.coerceAtLeast(0)
+                    p.y = ctrlY.coerceAtLeast(0)
+                    windowManager.updateViewLayout(controllerComposeView, p)
+                }
+
+                val subX = prefsRepo.overlaySubXFlow.first()
+                val subY = prefsRepo.overlaySubYFlow.first()
+                if (isSubtitleViewAttached) {
+                    subtitleParams?.let { p ->
+                        p.x = subX
+                        p.y = subY.coerceAtLeast(20)
+                        windowManager.updateViewLayout(subtitleComposeView, p)
+                    }
+                }
+
+                DubbingSessionRepository.setSubtitleFontSize(prefsRepo.subtitleFontSizeFlow.first())
+                DubbingSessionRepository.setSubtitleBgAlpha(prefsRepo.subtitleBgAlphaFlow.first())
+                DubbingSessionRepository.setSubtitleWidthDp(prefsRepo.subtitleWidthDpFlow.first())
+            } catch (e: Exception) {
+                android.util.Log.w("OverlayWidgetService", "Failed to restore overlay preferences", e)
+            }
         }
 
         // Dynamically toggle subtitle visibility and touchability based on session state
@@ -238,6 +283,7 @@ class OverlayWidgetService : LifecycleService() {
 @Composable
 fun FloatingControllerCapsule(
     onDrag: (Float, Float) -> Unit,
+    onDragEnd: () -> Unit,
     onClose: () -> Unit,
     onToggle: (Boolean) -> Unit
 ) {
@@ -282,8 +328,19 @@ fun FloatingControllerCapsule(
                 shape = CircleShape
             )
             .padding(horizontal = 6.dp, vertical = 4.dp)
+            .pointerInput(isRunning) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onToggle(isRunning)
+                    }
+                )
+            }
             .pointerInput(Unit) {
-                detectDragGestures { change, dragAmount ->
+                detectDragGestures(
+                    onDragEnd = { onDragEnd() },
+                    onDragCancel = { onDragEnd() }
+                ) { change, dragAmount ->
                     change.consume()
                     onDrag(dragAmount.x, dragAmount.y)
                 }
@@ -447,12 +504,16 @@ fun FloatingControllerCapsule(
 @Composable
 fun FloatingCinemaSubtitles(
     onDrag: (Float, Float) -> Unit,
+    onDragEnd: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val liveSubtitleText by DubbingSessionRepository.liveSubtitleText.collectAsState()
     val liveSourceSubtitleText by DubbingSessionRepository.liveSourceSubtitleText.collectAsState()
     val showDualSubtitles by DubbingSessionRepository.showDualSubtitles.collectAsState()
     val connectionStatus by DubbingSessionRepository.connectionStatus.collectAsState()
+    val subtitleFontSize by DubbingSessionRepository.subtitleFontSize.collectAsState()
+    val subtitleBgAlpha by DubbingSessionRepository.subtitleBgAlpha.collectAsState()
+    val subtitleWidthDp by DubbingSessionRepository.subtitleWidthDp.collectAsState()
 
     val infiniteTransition = rememberInfiniteTransition(label = "listening")
     val listeningAlpha by infiniteTransition.animateFloat(
@@ -468,13 +529,13 @@ fun FloatingCinemaSubtitles(
     Box(
         modifier = Modifier
             .padding(horizontal = 16.dp)
-            .widthIn(min = 260.dp, max = 360.dp)
+            .width(subtitleWidthDp.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0xF0080D1A),
-                        Color(0xF7040710)
+                        Color(0xFF080D1A).copy(alpha = subtitleBgAlpha),
+                        Color(0xFF040710).copy(alpha = (subtitleBgAlpha + 0.04f).coerceAtMost(0.98f))
                     )
                 )
             )
@@ -491,7 +552,10 @@ fun FloatingCinemaSubtitles(
                 shape = RoundedCornerShape(20.dp)
             )
             .pointerInput(Unit) {
-                detectDragGestures { change, dragAmount ->
+                detectDragGestures(
+                    onDragEnd = { onDragEnd() },
+                    onDragCancel = { onDragEnd() }
+                ) { change, dragAmount ->
                     change.consume()
                     onDrag(dragAmount.x, dragAmount.y)
                 }
@@ -556,8 +620,8 @@ fun FloatingCinemaSubtitles(
                     Text(
                         text = liveSourceSubtitleText,
                         color = TextSecondary.copy(alpha = 0.85f),
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
+                        fontSize = (subtitleFontSize - 2.5f).coerceAtLeast(10f).sp,
+                        lineHeight = (subtitleFontSize + 2f).sp,
                         fontWeight = FontWeight.Normal,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 3.dp)
                     )
@@ -567,8 +631,8 @@ fun FloatingCinemaSubtitles(
                     Text(
                         text = liveSubtitleText,
                         color = Color.White,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp,
+                        fontSize = subtitleFontSize.sp,
+                        lineHeight = (subtitleFontSize + 7f).sp,
                         fontWeight = FontWeight.SemiBold,
                         style = TextStyle(
                             shadow = Shadow(

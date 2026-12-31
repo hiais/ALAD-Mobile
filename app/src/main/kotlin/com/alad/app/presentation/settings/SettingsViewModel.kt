@@ -49,6 +49,15 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val _showDualSubtitles = MutableStateFlow(true)
     val showDualSubtitles: StateFlow<Boolean> = _showDualSubtitles.asStateFlow()
 
+    private val _subtitleFontSize = MutableStateFlow(15f)
+    val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
+
+    private val _subtitleBgAlpha = MutableStateFlow(0.90f)
+    val subtitleBgAlpha: StateFlow<Float> = _subtitleBgAlpha.asStateFlow()
+
+    private val _subtitleWidthDp = MutableStateFlow(330)
+    val subtitleWidthDp: StateFlow<Int> = _subtitleWidthDp.asStateFlow()
+
     init {
         viewModelScope.launch(exceptionHandler) {
             try {
@@ -62,6 +71,9 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
                 _voicePersona.value = repository.voicePersonaFlow.first()
                 _dubbingMode.value = repository.dubbingModeFlow.first()
                 _showDualSubtitles.value = repository.showDualSubtitlesFlow.first()
+                _subtitleFontSize.value = repository.subtitleFontSizeFlow.first()
+                _subtitleBgAlpha.value = repository.subtitleBgAlphaFlow.first()
+                _subtitleWidthDp.value = repository.subtitleWidthDpFlow.first()
             } catch (e: Exception) {
                 Log.e("SettingsViewModel", "Failed to load preferences", e)
             }
@@ -109,6 +121,27 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
             repository.updateShowDualSubtitles(show)
             DubbingSessionRepository.setShowDualSubtitles(show)
         }
+    }
+
+    fun updateSubtitleFontSize(sizeSp: Float) {
+        val clamped = sizeSp.coerceIn(12f, 24f)
+        _subtitleFontSize.value = clamped
+        DubbingSessionRepository.setSubtitleFontSize(clamped)
+        viewModelScope.launch(exceptionHandler) { repository.updateSubtitleFontSize(clamped) }
+    }
+
+    fun updateSubtitleBgAlpha(alpha: Float) {
+        val clamped = alpha.coerceIn(0.30f, 0.98f)
+        _subtitleBgAlpha.value = clamped
+        DubbingSessionRepository.setSubtitleBgAlpha(clamped)
+        viewModelScope.launch(exceptionHandler) { repository.updateSubtitleBgAlpha(clamped) }
+    }
+
+    fun updateSubtitleWidthDp(widthDp: Int) {
+        val clamped = widthDp.coerceIn(240, 420)
+        _subtitleWidthDp.value = clamped
+        DubbingSessionRepository.setSubtitleWidthDp(clamped)
+        viewModelScope.launch(exceptionHandler) { repository.updateSubtitleWidthDp(clamped) }
     }
 
     fun saveSettings() {

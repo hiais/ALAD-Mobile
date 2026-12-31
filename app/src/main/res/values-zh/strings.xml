@@ -65,4 +65,8 @@
     <string name="capture_mode_auto">自动（优先 Shizuku 免弹窗，降级录屏）</string>
     <string name="capture_mode_media_projection">标准录屏采集（MediaProjection）</string>
     <string name="authorize_shizuku">一键授权</string>
+    <string name="subtitle_style_title">悬浮字幕样式</string>
+    <string name="subtitle_font_size">字幕字号</string>
+    <string name="subtitle_bg_opacity">背景不透明度</string>
+    <string name="subtitle_box_width">字幕框宽度</string>
 </resources>

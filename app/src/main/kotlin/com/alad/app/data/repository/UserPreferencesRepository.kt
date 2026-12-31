@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.alad.app.core.network.ALADWebSocketManager
@@ -33,6 +34,15 @@ class UserPreferencesRepository(private val context: Context) {
         val VOICE_PERSONA = stringPreferencesKey("voice_persona")
         val DUBBING_MODE = stringPreferencesKey("dubbing_mode")
         val SHOW_DUAL_SUBTITLES = booleanPreferencesKey("show_dual_subtitles")
+
+        // Overlay widget position & subtitle style persistence
+        val OVERLAY_CTRL_X = intPreferencesKey("overlay_ctrl_x")
+        val OVERLAY_CTRL_Y = intPreferencesKey("overlay_ctrl_y")
+        val OVERLAY_SUB_X = intPreferencesKey("overlay_sub_x")
+        val OVERLAY_SUB_Y = intPreferencesKey("overlay_sub_y")
+        val SUBTITLE_FONT_SIZE = floatPreferencesKey("subtitle_font_size")
+        val SUBTITLE_BG_ALPHA = floatPreferencesKey("subtitle_bg_alpha")
+        val SUBTITLE_WIDTH_DP = intPreferencesKey("subtitle_width_dp")
 
         const val MODE_HYBRID = "HYBRID"               // Voice dubbing + Live subtitles
         const val MODE_AUDIO_ONLY = "AUDIO_ONLY"       // Voice dubbing only
@@ -70,6 +80,13 @@ class UserPreferencesRepository(private val context: Context) {
     val voicePersonaFlow: Flow<String> = context.dataStore.data.map { it[VOICE_PERSONA] ?: "Puck" }.distinctUntilChanged()
     val dubbingModeFlow: Flow<String> = context.dataStore.data.map { it[DUBBING_MODE] ?: MODE_HYBRID }.distinctUntilChanged()
     val showDualSubtitlesFlow: Flow<Boolean> = context.dataStore.data.map { it[SHOW_DUAL_SUBTITLES] ?: true }.distinctUntilChanged()
+    val overlayCtrlXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_CTRL_X] ?: 24 }.distinctUntilChanged()
+    val overlayCtrlYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_CTRL_Y] ?: 220 }.distinctUntilChanged()
+    val overlaySubXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_X] ?: 0 }.distinctUntilChanged()
+    val overlaySubYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_Y] ?: 100 }.distinctUntilChanged()
+    val subtitleFontSizeFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_FONT_SIZE] ?: 15f }.distinctUntilChanged()
+    val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: 0.90f }.distinctUntilChanged()
+    val subtitleWidthDpFlow: Flow<Int> = context.dataStore.data.map { it[SUBTITLE_WIDTH_DP] ?: 330 }.distinctUntilChanged()
 
     suspend fun updateWsUrl(url: String) { context.dataStore.edit { it[WS_URL] = url.trim() } }
     suspend fun updateModelName(model: String) { context.dataStore.edit { it[MODEL_NAME] = model.trim() } }
@@ -86,4 +103,25 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateVoicePersona(voice: String) { context.dataStore.edit { it[VOICE_PERSONA] = voice } }
     suspend fun updateDubbingMode(mode: String) { context.dataStore.edit { it[DUBBING_MODE] = mode } }
     suspend fun updateShowDualSubtitles(show: Boolean) { context.dataStore.edit { it[SHOW_DUAL_SUBTITLES] = show } }
+    suspend fun updateOverlayControllerPos(x: Int, y: Int) {
+        context.dataStore.edit {
+            it[OVERLAY_CTRL_X] = x
+            it[OVERLAY_CTRL_Y] = y
+        }
+    }
+    suspend fun updateOverlaySubtitlePos(x: Int, y: Int) {
+        context.dataStore.edit {
+            it[OVERLAY_SUB_X] = x
+            it[OVERLAY_SUB_Y] = y
+        }
+    }
+    suspend fun updateSubtitleFontSize(sizeSp: Float) {
+        context.dataStore.edit { it[SUBTITLE_FONT_SIZE] = sizeSp.coerceIn(12f, 24f) }
+    }
+    suspend fun updateSubtitleBgAlpha(alpha: Float) {
+        context.dataStore.edit { it[SUBTITLE_BG_ALPHA] = alpha.coerceIn(0.30f, 0.98f) }
+    }
+    suspend fun updateSubtitleWidthDp(widthDp: Int) {
+        context.dataStore.edit { it[SUBTITLE_WIDTH_DP] = widthDp.coerceIn(240, 420) }
+    }
 }

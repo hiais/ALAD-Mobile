@@ -48,6 +48,9 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit = {}) {
     val selectedVoice by viewModel.voicePersona.collectAsState()
     val selectedMode by viewModel.dubbingMode.collectAsState()
     val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
+    val subtitleFontSize by viewModel.subtitleFontSize.collectAsState()
+    val subtitleBgAlpha by viewModel.subtitleBgAlpha.collectAsState()
+    val subtitleWidthDp by viewModel.subtitleWidthDp.collectAsState()
     var shizukuStatus by remember { mutableStateOf(ShizukuHelper.statusLabel()) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -610,6 +613,66 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit = {}) {
                                 uncheckedThumbColor = Color.Gray,
                                 uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
                             )
+                        )
+                    }
+                }
+
+                // 4b. Floating Subtitle Style Card
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    borderColor = NeonPurple,
+                    borderAlpha = 0.20f
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            text = stringResource(R.string.subtitle_style_title),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            fontSize = 15.sp
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(stringResource(R.string.subtitle_font_size), color = TextSecondary, fontSize = 12.5.sp)
+                            Text("${subtitleFontSize.toInt()} sp", color = NeonCyan, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Slider(
+                            value = subtitleFontSize,
+                            onValueChange = viewModel::updateSubtitleFontSize,
+                            valueRange = 12f..24f,
+                            colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonCyan)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(stringResource(R.string.subtitle_bg_opacity), color = TextSecondary, fontSize = 12.5.sp)
+                            Text("${(subtitleBgAlpha * 100).toInt()}%", color = NeonPurple, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Slider(
+                            value = subtitleBgAlpha,
+                            onValueChange = viewModel::updateSubtitleBgAlpha,
+                            valueRange = 0.30f..0.98f,
+                            colors = SliderDefaults.colors(thumbColor = NeonPurple, activeTrackColor = NeonPurple)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(stringResource(R.string.subtitle_box_width), color = TextSecondary, fontSize = 12.5.sp)
+                            Text("${subtitleWidthDp} dp", color = NeonBlue, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Slider(
+                            value = subtitleWidthDp.toFloat(),
+                            onValueChange = { viewModel.updateSubtitleWidthDp(it.toInt()) },
+                            valueRange = 240f..420f,
+                            colors = SliderDefaults.colors(thumbColor = NeonBlue, activeTrackColor = NeonBlue)
                         )
                     }
                 }
