@@ -245,11 +245,17 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
                 .header("x-goog-api-key", cleanKey)
                 .build()
 
+            val latestVoicePersona = try {
+                repository.voicePersonaFlow.first().also { _voicePersona.value = it }
+            } catch (_: Exception) {
+                _voicePersona.value
+            }
+
             val setupJson = ALADWebSocketManager.buildSetupPayload(
                 modelName = cleanModel,
                 sourceLang = "auto",
                 targetLang = "en",
-                voicePersona = _voicePersona.value,
+                voicePersona = latestVoicePersona,
                 targetDialect = "",
                 customPrompt = "",
                 resumptionHandle = null
