@@ -705,6 +705,7 @@ class OverlayWidgetService : LifecycleService() {
             try { windowManager.removeView(subtitleComposeView) } catch (_: Exception) {}
             isSubtitleViewAttached = false
         }
+        try { viewModelStoreOwner.viewModelStore.clear() } catch (_: Exception) {}
     }
 }
 

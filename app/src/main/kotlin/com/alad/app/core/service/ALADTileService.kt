@@ -29,6 +29,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ALADTileService : TileService() {
 
@@ -113,11 +114,11 @@ class ALADTileService : TileService() {
             val overlayEnabled = prefs.overlayEnabledFlow.first()
 
             if (captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO) {
-                var shizukuReady = ShizukuHelper.hasPermission()
+                var shizukuReady = withContext(Dispatchers.IO) { ShizukuHelper.hasPermission() }
                 if (!shizukuReady) {
                     // Brief cold-start grace window for ShizukuProvider binder attachment
                     delay(120)
-                    shizukuReady = ShizukuHelper.hasPermission()
+                    shizukuReady = withContext(Dispatchers.IO) { ShizukuHelper.hasPermission() }
                 }
                 if (shizukuReady) {
                     val shouldAutoStartOverlay = (overlayEnabled || dubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY) &&

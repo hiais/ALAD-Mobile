@@ -1439,7 +1439,7 @@ fun AnimatedWaveform(
                 val width = size.width
                 val height = size.height
                 val centerY = height * 0.50f
-                val stepCount = 55
+                val stepCount = 30
                 val stepX = width / stepCount
                 val fillBrush = Brush.verticalGradient(
                     colors = listOf(

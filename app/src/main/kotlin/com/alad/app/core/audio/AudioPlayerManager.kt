@@ -28,9 +28,9 @@ import kotlin.math.tanh
  *   reclaims focus on video change, and causes podcast apps to auto-pause.
  */
 class AudioPlayerManager(private val context: Context) {
+    private val trackLock = Any()
     @Volatile
     private var audioTrack: AudioTrack? = null
-
     private var playerDispatcher: ExecutorCoroutineDispatcher? = null
     private var playerScope: CoroutineScope? = null
     private var audioChannel: Channel<ByteArray>? = null
@@ -47,12 +47,11 @@ class AudioPlayerManager(private val context: Context) {
         private const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
         // Bounded buffer (~32 chunks) to avoid unbounded latency drift on network hiccups
         private const val MAX_BUFFERED_CHUNKS = 32
+        private const val MAX_CONSECUTIVE_REBUILDS = 3
+        private const val REBUILD_COOLDOWN_MS = 500L
     }
 
-    fun start() {
-        if (isStarted) return
-        isStarted = true
-
+    private fun createAndPlayTrack(): AudioTrack {
         // USAGE_ASSISTANT routes dubbed voice to STREAM_ASSISTANT, keeping it isolated from
         // STREAM_MUSIC so Dual Audio Mixer attenuation of original media never lowers AI speech.
         val audioAttributes = AudioAttributes.Builder()
@@ -69,17 +68,42 @@ class AudioPlayerManager(private val context: Context) {
             .setEncoding(AUDIO_FORMAT)
             .build()
 
-        val track = AudioTrack.Builder()
+        return AudioTrack.Builder()
             .setAudioAttributes(audioAttributes)
             .setAudioFormat(audioFormat)
             .setBufferSizeInBytes(bufferSize)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
-            .build()
+            .build().also { track ->
+                track.setVolume(if (isDubbingMuted) 0f else 1f)
+                track.play()
+            }
+    }
 
-        track.setVolume(if (isDubbingMuted) 0f else 1f)
-        track.play()
-        audioTrack = track
+    private fun rebuildTrackIfAlive(): AudioTrack? {
+        if (!isStarted) return null
+        return synchronized(trackLock) {
+            if (!isStarted) return@synchronized null
+            val old = audioTrack
+            audioTrack = null
+            try { old?.stop() } catch (_: Exception) {}
+            try { old?.release() } catch (_: Exception) {}
+            try {
+                createAndPlayTrack().also { audioTrack = it }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to rebuild AudioTrack after route/dead-object error", e)
+                null
+            }
+        }
+    }
+
+    fun start() {
+        if (isStarted) return
+        isStarted = true
+
+        synchronized(trackLock) {
+            audioTrack = createAndPlayTrack()
+        }
 
         val dispatcher = Executors.newSingleThreadExecutor { runnable ->
             Thread({
@@ -100,7 +124,10 @@ class AudioPlayerManager(private val context: Context) {
 
         playbackJob = scope.launch {
             var scratchBuffer = ByteArray(0)
+            var consecutiveRebuilds = 0
+            var lastRebuildMs = 0L
             for (chunk in channel) {
+                if (!isStarted) break
                 if (isDubbingMuted || currentVolume <= 0.01f) {
                     continue
                 }
@@ -135,7 +162,21 @@ class AudioPlayerManager(private val context: Context) {
                         scratchBuffer[byteIndex + 1] = ((limited shr 8) and 0xFF).toByte()
                     }
 
-                    audioTrack?.write(scratchBuffer, 0, evenSize)
+                    val track = audioTrack
+                    val written = track?.write(scratchBuffer, 0, evenSize) ?: AudioTrack.ERROR_DEAD_OBJECT
+                    if (written >= 0) {
+                        consecutiveRebuilds = 0
+                    } else if (written == AudioTrack.ERROR_DEAD_OBJECT && isStarted) {
+                        val now = System.currentTimeMillis()
+                        if (consecutiveRebuilds < MAX_CONSECUTIVE_REBUILDS &&
+                            now - lastRebuildMs >= REBUILD_COOLDOWN_MS
+                        ) {
+                            consecutiveRebuilds++
+                            lastRebuildMs = now
+                            Log.w(TAG, "AudioTrack returned ERROR_DEAD_OBJECT (e.g. Bluetooth/route change); rebuilding ($consecutiveRebuilds/$MAX_CONSECUTIVE_REBUILDS)")
+                            rebuildTrackIfAlive()?.write(scratchBuffer, 0, evenSize)
+                        }
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error writing audio chunk", e)
                 }
@@ -158,26 +199,30 @@ class AudioPlayerManager(private val context: Context) {
                 // Drain stale chunks
             }
         }
-        try {
-            audioTrack?.let { track ->
-                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                    track.pause()
-                    track.flush()
-                    track.play()
+        synchronized(trackLock) {
+            try {
+                audioTrack?.let { track ->
+                    if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                        track.pause()
+                        track.flush()
+                        track.play()
+                    }
                 }
+            } catch (e: Exception) {
+                Log.w(TAG, "Error flushing AudioTrack", e)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error flushing AudioTrack", e)
         }
     }
 
     fun setDubbingAudio(volume: Float, isMuted: Boolean) {
         currentVolume = volume.coerceIn(0f, 1f)
         isDubbingMuted = isMuted
-        try {
-            audioTrack?.setVolume(if (isMuted) 0f else 1f)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error setting dubbing mute state", e)
+        synchronized(trackLock) {
+            try {
+                audioTrack?.setVolume(if (isMuted) 0f else 1f)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error setting dubbing mute state", e)
+            }
         }
     }
 
@@ -185,8 +230,9 @@ class AudioPlayerManager(private val context: Context) {
         if (!isStarted) return
         isStarted = false
 
-        val track = audioTrack
-        audioTrack = null
+        val track = synchronized(trackLock) {
+            audioTrack.also { audioTrack = null }
+        }
         try {
             // Stop first to unblock any in-flight AudioTrack.write() on the playback thread
             track?.stop()

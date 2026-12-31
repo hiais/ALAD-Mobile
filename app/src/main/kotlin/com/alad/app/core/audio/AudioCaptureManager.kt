@@ -105,7 +105,8 @@ class AudioCaptureManager : AudioCaptureSource {
 
                     if (read > 0) {
                         consecutiveErrors = 0
-                        onAudioData(buffer.copyOf(read))
+                        // Reuse buffer directly on full-chunk reads (onAudioData consumes synchronously; avoids 25Hz GC)
+                        onAudioData(if (read == buffer.size) buffer else buffer.copyOf(read))
                     } else if (read < 0 && isRecording) {
                         consecutiveErrors++
                         Log.w(TAG, "AudioRecord read error code: $read (count=$consecutiveErrors)")

@@ -36,12 +36,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 
 class AudioDubbingForegroundService : Service() {
@@ -62,6 +65,14 @@ class AudioDubbingForegroundService : Service() {
 
         val isRunning: StateFlow<Boolean> get() = DubbingSessionRepository.isDubbingRunning
         val audioAmplitude: StateFlow<Float> get() = DubbingSessionRepository.audioAmplitude
+
+        // Process-scoped single-thread daemon teardown queue so rapid Stop -> Service recreate -> Start
+        // always serializes old AudioPolicy/Shizuku teardown before new capture startup, never throwing RejectedExecutionException.
+        private val teardownExecutor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "ALADSessionTeardown").apply { isDaemon = true }
+        }
+        @Volatile
+        private var pendingTeardownFuture: Future<*>? = null
     }
 
     private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
@@ -70,11 +81,15 @@ class AudioDubbingForegroundService : Service() {
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + coroutineExceptionHandler)
 
+    @Volatile
     private var mediaProjection: MediaProjection? = null
+    @Volatile
     private var captureSource: AudioCaptureSource? = null
     @Volatile
     private var audioPlayerManager: AudioPlayerManager? = null
+    @Volatile
     private var webSocketManager: ALADWebSocketManager? = null
+    @Volatile
     private var okHttpClient: OkHttpClient? = null
     private var settingsObservationJob: Job? = null
     private var sessionJob: Job? = null
@@ -261,6 +276,12 @@ class AudioDubbingForegroundService : Service() {
         sessionJob?.cancel()
         sessionJob = serviceScope.launch {
             try {
+                // Ensure any previous session's async teardown finishes before starting a new AudioPolicy/capture
+                try {
+                    pendingTeardownFuture?.get(1500, TimeUnit.MILLISECONDS)
+                } catch (_: Exception) {}
+                if (!isActive || captureSource !== source) return@launch
+
                 captureSessionMusicBaseline()
                 val repository = UserPreferencesRepository(applicationContext)
 
@@ -320,6 +341,7 @@ class AudioDubbingForegroundService : Service() {
                 webSocketManager = wsManager
 
                 fun ensureAudioPlayerState(mode: String) {
+                    wsManager.shouldDecodeAudio = (mode != UserPreferencesRepository.MODE_SUBTITLE_ONLY)
                     if (mode == UserPreferencesRepository.MODE_SUBTITLE_ONLY) {
                         audioPlayerManager?.stop()
                         audioPlayerManager = null
@@ -352,6 +374,17 @@ class AudioDubbingForegroundService : Service() {
                 wsManager.onInterrupted = {
                     audioPlayerManager?.flush()
                 }
+                wsManager.onFatalError = { errMsg ->
+                    if (webSocketManager === wsManager) {
+                        Log.e(TAG, "Fatal WebSocket error; stopping session: $errMsg")
+                        DubbingSessionRepository.setConnectionStatus(errMsg)
+                        Handler(Looper.getMainLooper()).post {
+                            if (webSocketManager === wsManager || captureSource === source) {
+                                stopAndExit(preserveError = true)
+                            }
+                        }
+                    }
+                }
 
                 activeDubbingMode = dubbingMode
                 DubbingSessionRepository.setDubbingMode(dubbingMode)
@@ -372,6 +405,8 @@ class AudioDubbingForegroundService : Service() {
                     modelName = modelName,
                     customPrompt = customPrompt
                 )
+
+                if (!isActive || captureSource !== source) return@launch
 
                 wsManager.connect(
                     apiKey = initialConfig.apiKey,
@@ -469,9 +504,10 @@ class AudioDubbingForegroundService : Service() {
                             )
                         }.collect { newConfig ->
                             if (newConfig != activeConfig && newConfig.apiKey.isNotEmpty()) {
+                                if (webSocketManager !== wsManager) return@collect
                                 activeConfig = newConfig
                                 audioPlayerManager?.flush()
-                                wsManager.disconnect()
+                                wsManager.disconnect(notifyStatus = false)
                                 wsManager.connect(
                                     apiKey = newConfig.apiKey,
                                     sourceLang = newConfig.sourceLang,
@@ -488,28 +524,66 @@ class AudioDubbingForegroundService : Service() {
                     }
                 }
 
+                if (!isActive || captureSource !== source) return@launch
+
+                // Conservative digital-silence gating: after 3s of pure digital zero (paused video),
+                // drop upload rate from 25Hz to 0.5Hz keepalive (~98% bandwidth/radio savings) without
+                // ever clipping quiet speech or breaking Gemini server-side turnComplete VAD.
+                var consecutiveSilentChunks = 0
+                val silenceTailChunks = 75       // 75 * 40ms = 3.0s full trailing silence for server VAD
+                val keepaliveIntervalChunks = 50 // 50 * 40ms = 2.0s keepalive interval during pause
+
                 source.start(
                     onAudioData = { pcmData ->
-                        webSocketManager?.sendAudioData(pcmData)
-                        if (DubbingSessionRepository.isAmplitudeObserved) {
-                            val currentAmp = DubbingSessionRepository.audioAmplitude.value
-                            val newAmp = AudioUtils.processPcmAmplitude(pcmData, currentAmp)
-                            DubbingSessionRepository.setAudioAmplitude(newAmp)
+                        val isSilent = AudioUtils.isDigitalSilence(pcmData)
+                        if (isSilent) {
+                            consecutiveSilentChunks++
+                            val shouldSend = consecutiveSilentChunks <= silenceTailChunks ||
+                                ((consecutiveSilentChunks - silenceTailChunks) % keepaliveIntervalChunks == 0)
+                            if (shouldSend) {
+                                webSocketManager?.sendAudioData(pcmData)
+                            }
+                            if (DubbingSessionRepository.isAmplitudeObserved &&
+                                DubbingSessionRepository.audioAmplitude.value > 0.002f
+                            ) {
+                                val decayed = AudioUtils.smoothAmplitude(
+                                    DubbingSessionRepository.audioAmplitude.value,
+                                    0f,
+                                    alpha = 0.5f
+                                )
+                                DubbingSessionRepository.setAudioAmplitude(if (decayed < 0.002f) 0f else decayed)
+                            }
+                        } else {
+                            consecutiveSilentChunks = 0
+                            webSocketManager?.sendAudioData(pcmData)
+                            if (DubbingSessionRepository.isAmplitudeObserved) {
+                                val currentAmp = DubbingSessionRepository.audioAmplitude.value
+                                val newAmp = AudioUtils.processPcmAmplitude(pcmData, currentAmp)
+                                DubbingSessionRepository.setAudioAmplitude(newAmp)
+                            }
                         }
                     },
                     onError = { errMsg ->
-                        Log.e(TAG, "Capture error (${source.backendName}): $errMsg")
-                        DubbingSessionRepository.setConnectionStatus("Error: $errMsg")
-                        Handler(Looper.getMainLooper()).post {
-                            stopAndExit(preserveError = true)
+                        if (captureSource === source) {
+                            Log.e(TAG, "Capture error (${source.backendName}): $errMsg")
+                            DubbingSessionRepository.setConnectionStatus("Error: $errMsg")
+                            Handler(Looper.getMainLooper()).post {
+                                if (captureSource === source) {
+                                    stopAndExit(preserveError = true)
+                                }
+                            }
                         }
                     }
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Error during dubbing session startup", e)
-                DubbingSessionRepository.setConnectionStatus("Error: ${e.message}")
-                Handler(Looper.getMainLooper()).post {
-                    stopAndExit(preserveError = true)
+                if (captureSource === source) {
+                    Log.e(TAG, "Error during dubbing session startup", e)
+                    DubbingSessionRepository.setConnectionStatus("Error: ${e.message}")
+                    Handler(Looper.getMainLooper()).post {
+                        if (captureSource === source) {
+                            stopAndExit(preserveError = true)
+                        }
+                    }
                 }
             }
         }
@@ -528,31 +602,35 @@ class AudioDubbingForegroundService : Service() {
         settingsObservationJob?.cancel()
         settingsObservationJob = null
 
-        captureSource?.stop()
+        // Snapshot and clear active references synchronously so UI & state reset in <1ms (ANR-free)
+        val oldSource = captureSource
         captureSource = null
-
-        audioPlayerManager?.stop()
+        val oldPlayer = audioPlayerManager
         audioPlayerManager = null
-
-        restoreSessionMusicBaseline()
-
-        webSocketManager?.disconnect()
+        val oldWs = webSocketManager
         webSocketManager = null
-
-        okHttpClient?.let { client ->
-            try {
-                client.dispatcher.executorService.shutdown()
-                client.connectionPool.evictAll()
-            } catch (_: Exception) {}
-        }
+        val oldClient = okHttpClient
         okHttpClient = null
-
-        mediaProjection?.stop()
+        val oldProjection = mediaProjection
         mediaProjection = null
         lastNotificationSnapshot = null
 
+        restoreSessionMusicBaseline()
         DubbingSessionRepository.resetSession(preserveError = preserveError)
         ALADTileService.requestTileRefresh(applicationContext)
+
+        if (oldSource != null || oldPlayer != null || oldWs != null || oldClient != null || oldProjection != null) {
+            pendingTeardownFuture = teardownExecutor.submit {
+                try { oldSource?.stop() } catch (e: Exception) { Log.w(TAG, "Error stopping captureSource", e) }
+                try { oldPlayer?.stop() } catch (e: Exception) { Log.w(TAG, "Error stopping audioPlayer", e) }
+                try { oldWs?.destroy() } catch (e: Exception) { Log.w(TAG, "Error destroying wsManager", e) }
+                try {
+                    oldClient?.dispatcher?.executorService?.shutdown()
+                    oldClient?.connectionPool?.evictAll()
+                } catch (_: Exception) {}
+                try { oldProjection?.stop() } catch (e: Exception) { Log.w(TAG, "Error stopping MediaProjection", e) }
+            }
+        }
     }
 
     private fun captureSessionMusicBaseline() {

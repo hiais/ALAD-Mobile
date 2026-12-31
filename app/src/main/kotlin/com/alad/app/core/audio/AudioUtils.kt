@@ -50,6 +50,25 @@ object AudioUtils {
     }
 
     /**
+     * Ultra-fast digital-silence check (early-exits on the first sample exceeding [peakThreshold]).
+     * Default threshold 16 / 32767 (~ -66 dBFS) only matches paused/muted digital silence
+     * and never clips quiet speech even when original media volume is attenuated.
+     */
+    fun isDigitalSilence(pcmData: ByteArray, peakThreshold: Int = 16): Boolean {
+        val sampleCount = pcmData.size / 2
+        for (i in 0 until sampleCount) {
+            val byteIndex = i * 2
+            val low = pcmData[byteIndex].toInt() and 0xFF
+            val high = pcmData[byteIndex + 1].toInt() shl 8
+            val sample = (low or high).toShort().toInt()
+            if (sample >= peakThreshold || sample <= -peakThreshold) {
+                return false
+            }
+        }
+        return true
+    }
+
+    /**
      * Complete pipeline: takes raw PCM data and the previous amplitude,
      * calculates RMS, normalizes it, and returns the smoothed amplitude.
      */

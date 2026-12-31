@@ -92,7 +92,8 @@ class ShizukuAudioCaptureSource(
                                 }
                                 offset += bytesRead
                                 if (offset == chunk.size) {
-                                    onAudioData(chunk.copyOf())
+                                    // onAudioData consumes synchronously (Base64 + RMS), avoiding 25Hz array copies
+                                    onAudioData(chunk)
                                     offset = 0
                                 }
                             }

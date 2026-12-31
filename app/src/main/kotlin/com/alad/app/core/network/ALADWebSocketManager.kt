@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -29,6 +30,9 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
     var onTurnComplete: (() -> Unit)? = null
     var onInterrupted: (() -> Unit)? = null
     var onStatusChanged: ((String) -> Unit)? = null
+    var onFatalError: ((String) -> Unit)? = null
+    @Volatile
+    var shouldDecodeAudio: Boolean = true
 
     companion object {
         private const val TAG = "ALADWebSocketManager"
@@ -262,6 +266,7 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 if (webSocket !== activeWebSocket) return
+                activeWebSocket = null
                 isSetupComplete = false
                 Log.w(TAG, "WebSocket closing: code=$code reason=$reason")
                 if (isIntentionalDisconnect) {
@@ -269,7 +274,9 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
                     return
                 }
                 if (isFatalCloseCode(code, reason)) {
-                    onStatusChanged?.invoke("Error: ${reason.ifBlank { "Closed ($code)" }}")
+                    val err = "Error: ${reason.ifBlank { "Closed ($code)" }}"
+                    onStatusChanged?.invoke(err)
+                    onFatalError?.invoke(err)
                 } else {
                     scheduleReconnect("Closed ($code)")
                 }
@@ -277,13 +284,16 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (webSocket !== activeWebSocket) return
+                activeWebSocket = null
                 isSetupComplete = false
                 val httpCode = response?.code
                 Log.e(TAG, "WebSocket failure (http=$httpCode): ${t.message}")
                 if (isIntentionalDisconnect) return
 
                 if (httpCode != null && httpCode in 400..499 && httpCode != 429) {
-                    onStatusChanged?.invoke("Error: HTTP $httpCode ${response.message}")
+                    val err = "Error: HTTP $httpCode ${response.message}"
+                    onStatusChanged?.invoke(err)
+                    onFatalError?.invoke(err)
                     return
                 }
                 scheduleReconnect(t.message ?: "Network error")
@@ -354,13 +364,15 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
                                 }
                             }
 
-                            val inlineData = part.optJSONObject("inlineData")
-                                ?: part.optJSONObject("inline_data")
-                            if (inlineData != null) {
-                                val base64Data = inlineData.optString("data", "")
-                                if (base64Data.isNotEmpty()) {
-                                    val audioBytes = Base64.decode(base64Data, Base64.DEFAULT)
-                                    onBinaryMessageReceived?.invoke(audioBytes)
+                            if (shouldDecodeAudio) {
+                                val inlineData = part.optJSONObject("inlineData")
+                                    ?: part.optJSONObject("inline_data")
+                                if (inlineData != null) {
+                                    val base64Data = inlineData.optString("data", "")
+                                    if (base64Data.isNotEmpty()) {
+                                        val audioBytes = Base64.decode(base64Data, Base64.DEFAULT)
+                                        onBinaryMessageReceived?.invoke(audioBytes)
+                                    }
                                 }
                             }
                         }
@@ -388,7 +400,13 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
                 val errMessage = json.optJSONObject("error")?.optString("message", "Unknown API error")
                     ?: "Unknown API error"
                 Log.e(TAG, "API Error: $errMessage")
-                onStatusChanged?.invoke("Error: $errMessage")
+                val errWs = activeWebSocket
+                activeWebSocket = null
+                isSetupComplete = false
+                errWs?.close(1000, "API error")
+                val err = "Error: $errMessage"
+                onStatusChanged?.invoke(err)
+                onFatalError?.invoke(err)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error parsing server message", e)
@@ -421,7 +439,9 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         }
 
         if (reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
-            onStatusChanged?.invoke("Error: Reconnect failed ($reason)")
+            val err = "Error: Reconnect failed ($reason)"
+            onStatusChanged?.invoke(err)
+            onFatalError?.invoke(err)
             return
         }
 
@@ -456,7 +476,7 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         ws.send("""{"realtimeInput":{"audio":{"mimeType":"audio/pcm;rate=16000","data":"$base64Audio"}}}""")
     }
 
-    fun disconnect() {
+    fun disconnect(notifyStatus: Boolean = true) {
         isIntentionalDisconnect = true
         isSetupComplete = false
         reconnectJob?.cancel()
@@ -468,6 +488,24 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         val oldSocket = activeWebSocket
         activeWebSocket = null
         oldSocket?.close(1000, "User requested stop")
-        onStatusChanged?.invoke("Disconnected")
+        if (notifyStatus) {
+            onStatusChanged?.invoke("Disconnected")
+        }
+    }
+
+    /**
+     * Permanently tears down the WebSocket manager on session end, cancelling the reconnect
+     * coroutine scope and releasing all callbacks so no Service/player references leak.
+     */
+    fun destroy() {
+        disconnect(notifyStatus = false)
+        onBinaryMessageReceived = null
+        onTextMessageReceived = null
+        onSourceTextReceived = null
+        onTurnComplete = null
+        onInterrupted = null
+        onStatusChanged = null
+        onFatalError = null
+        reconnectScope.cancel()
     }
 }
