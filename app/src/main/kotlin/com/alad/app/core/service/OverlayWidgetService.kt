@@ -62,6 +62,7 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.alad.app.R
 import com.alad.app.core.audio.shizuku.ShizukuHelper
+import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.ALADTheme
@@ -73,6 +74,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class OverlayWidgetService : LifecycleService() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     companion object {
         val isWidgetActive = MutableStateFlow(false)
@@ -150,12 +155,18 @@ class OverlayWidgetService : LifecycleService() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
 
+        val initiallyInForeground = DubbingSessionRepository.isAppInForeground.value
+
         // 1. Controller Pill Window Params — explicit Gravity.LEFT so RTL never reverses horizontal drag
         controllerParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             layoutFlag,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            if (initiallyInForeground) {
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            } else {
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            },
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
@@ -181,6 +192,7 @@ class OverlayWidgetService : LifecycleService() {
         // Setup Controller ComposeView (Always Cinema Dark decoupled from App Light Mode)
         controllerComposeView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            visibility = if (initiallyInForeground) View.GONE else View.VISIBLE
             setContent {
                 ALADTheme(darkTheme = true) {
                     FloatingControllerCapsule(
@@ -206,7 +218,17 @@ class OverlayWidgetService : LifecycleService() {
                                 try { windowManager.updateViewLayout(controllerComposeView, p) } catch (_: Exception) {}
                             }
                         },
-                        onClose = { stopSelf() },
+                        onClose = {
+                            lifecycleScope.launch {
+                                try {
+                                    prefsRepo.updateOverlayEnabled(false)
+                                } catch (e: Exception) {
+                                    android.util.Log.w("OverlayWidgetService", "Failed to persist overlay close", e)
+                                } finally {
+                                    stopSelf()
+                                }
+                            }
+                        },
                         onToggleMute = {
                             if (DubbingSessionRepository.dubbingMode.value == UserPreferencesRepository.MODE_SUBTITLE_ONLY) {
                                 DubbingSessionRepository.setDubbingMuted(false)

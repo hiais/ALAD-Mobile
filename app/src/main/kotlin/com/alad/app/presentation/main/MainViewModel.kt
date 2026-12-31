@@ -196,6 +196,16 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
         }
     }
 
+    fun updateOverlayEnabled(enabled: Boolean) {
+        viewModelScope.launch(exceptionHandler) {
+            try {
+                repository.updateOverlayEnabled(enabled)
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Failed to update overlay enabled state", e)
+            }
+        }
+    }
+
     fun updateStatus(status: String) {
         DubbingSessionRepository.setConnectionStatus(status)
     }

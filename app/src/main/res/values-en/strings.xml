@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ALAD</string>
+    <string name="app_name_full">ALAD Live</string>
+    <string name="system_status">System Status</string>
+    <string name="status_connected">Live Dubbing Active</string>
+    <string name="status_disconnected">Ready</string>
+    <string name="status_live_short">LIVE</string>
+    <string name="status_idle_short">Ready</string>
+    <string name="status_error_short">Error</string>
+    <string name="target_dubbing_language">Target Language &amp; Dialect</string>
+    <string name="select_language">Select Language</string>
+    <string name="search_language_hint">Search language (English / 中文 / فارسی...)</string>
+    <string name="no_results_found">No matching languages</string>
+    <string name="floating_widget">Floating Overlay</string>
+    <string name="overlay_on">ON</string>
+    <string name="overlay_off">OFF</string>
+    <string name="enable_overlay">Auto-show controller &amp; subtitles outside app</string>
+    <string name="grant_permission_widget">Tap to grant overlay permission</string>
+    <string name="overlay_enabled_toast">Overlay enabled — switches on when leaving ALAD</string>
+    <string name="btn_stop">Stop Live Dubbing</string>
+    <string name="btn_start">Start Live Dubbing</string>
+    <string name="settings">Settings</string>
+    <string name="settings_subtitle">Instant UI · Tap apply for network</string>
+    <string name="gemini_api_key">Gemini API Key</string>
+    <string name="dubbing_volume">AI Dubbing Volume: %1$d%%</string>
+    <string name="original_volume">Original Video Volume: %1$d%%</string>
+    <string name="volume_description">Adjust AI voice and original media volume independently.</string>
+    <string name="save_settings">Save Settings</string>
+    <string name="settings_saved">Saved</string>
+    <string name="done">Done</string>
+    <string name="hide">Hide</string>
+    <string name="show">Show</string>
+    <string name="get_api_key">Get Gemini API Key</string>
+    <string name="api_key_guide">Get a free Gemini API Key from Google AI Studio.</string>
+    <string name="help_title">Quick Start Guide</string>
+    <string name="help_step_1_title">1. Set Gemini API Key</string>
+    <string name="help_step_1_desc">Open Settings → Gemini Connection to enter your key and test latency.</string>
+    <string name="help_step_2_title">2. Audio-Only Privacy</string>
+    <string name="help_step_2_desc">ALAD captures internal media audio for real-time translation only — never records or uploads your screen.</string>
+    <string name="help_step_3_title">3. Watch Any App</string>
+    <string name="help_step_3_desc">Tap Start and switch to YouTube, podcasts, or courses. Shizuku enables zero-prompt capture.</string>
+    <string name="help_content">1. Set your Gemini API Key in Settings.\n2. Choose your target language and dialect.\n3. Adjust Dual Audio Mixer levels.\n4. Tap Start Live Dubbing and switch to any media app.</string>
+    <string name="close">Got it</string>
+
+    <string name="voice_persona">AI Voice</string>
+    <string name="voice_persona_desc">Choose the AI narrator voice for live speech synthesis</string>
+    <string name="voice_puck">Puck · Energetic</string>
+    <string name="voice_charon">Charon · Deep</string>
+    <string name="voice_aoede">Aoede · Warm</string>
+    <string name="voice_fenrir">Fenrir · Crisp</string>
+    <string name="voice_kore">Kore · Calm</string>
+
+    <string name="dubbing_mode">Dubbing Mode</string>
+    <string name="mode_hybrid">Voice + Sub</string>
+    <string name="mode_audio_only">Audio Only</string>
+    <string name="mode_subtitle_only">Sub Only</string>
+    <string name="live_subtitles">Live Subtitles</string>
+    <string name="subtitles_preview">Live Translation</string>
+    <string name="subtitles_waiting">Listening for speech...</string>
+
+    <string name="preset_video">Video</string>
+    <string name="preset_podcast">Podcast</string>
+    <string name="preset_study">Study</string>
+
+    <string name="audio_mixer">Dual Audio Mixer</string>
+    <string name="dubbed_voice_volume">AI Dubbing</string>
+    <string name="original_media_volume">Original Media</string>
+    <string name="muted_label">Muted</string>
+    <string name="original_zero_hint">Tip: 0% media volume may mute internal capture on some devices</string>
+    <string name="transcript_coming_soon">Transcript · Soon</string>
+    <string name="target_dialect">Regional Accent / Dialect</string>
+    <string name="select_dialect">Select Dialect (Optional)</string>
+    <string name="standard_dialect">Standard</string>
+    <string name="dual_subtitles">Dual Live Subtitles</string>
+    <string name="dual_subtitles_desc">Show original speech above translated subtitles</string>
+    <string name="mute_dubbing">Mute AI Voice</string>
+    <string name="mute_original">Mute Original Media</string>
+    <string name="api_key_required_toast">Please set your Gemini API Key in Settings first</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_mode">Appearance</string>
+    <string name="appearance_overlay_note">Floating subtitles stay Cinema Dark</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="app_language">App Language</string>
+    <string name="app_language_desc">Display language for app interface</string>
+    <string name="app_language_sheet_desc">Applies immediately · independent of dubbing language</string>
+    <string name="language_system">Follow System</string>
+
+    <!-- Settings Rows & Sheets -->
+    <string name="conn_and_model_title">Gemini Connection &amp; Model</string>
+    <string name="conn_and_model_desc">API Key · Model dropdown · Optional WSS proxy</string>
+    <string name="model_and_endpoint">Model &amp; Proxy Endpoint</string>
+    <string name="model_and_endpoint_desc">Switch Gemini Live model or custom proxy gateway</string>
+    <string name="model_name_label">Gemini Live Model</string>
+    <string name="model_preset_translate">Gemini 3.5 Live Translate (Recommended)</string>
+    <string name="model_preset_flash">Gemini 2.5 Flash Live (General Audio)</string>
+    <string name="model_preset_custom">Custom Model ID...</string>
+    <string name="custom_model_input_label">Custom Model ID</string>
+    <string name="custom_ws_url_label">Custom WebSocket Proxy (Optional)</string>
+    <string name="apply_and_test_connection">Apply &amp; Test Connection</string>
+    <string name="testing_connection">Testing handshake...</string>
+    <string name="connection_ok_ms">Connected · %1$dms</string>
+    <string name="connection_not_set">Not set</string>
+    <string name="connection_configured">Configured</string>
+
+    <string name="prompt_glossary_title">Translation Prompt / Glossary</string>
+    <string name="prompt_glossary_empty">Default translation style</string>
+    <string name="custom_prompt_label">Custom Prompt / Glossary (Optional)</string>
+    <string name="custom_prompt_hint">e.g. Keep technical terms in English</string>
+    <string name="prompt_templates_label">Quick Templates</string>
+    <string name="badge_experimental">Beta</string>
+    <string name="badge_coming_soon">Soon</string>
+    <string name="clear_text">Clear</string>
+
+    <string name="capture_backend_title">Audio Capture Backend</string>
+    <string name="capture_mode_auto">Auto (Shizuku first, fallback to Screen Capture)</string>
+    <string name="capture_mode_media_projection">Standard Screen Capture (MediaProjection)</string>
+    <string name="authorize_shizuku">Authorize</string>
+
+    <string name="subtitle_style_title">Floating Subtitle Style</string>
+    <string name="subtitle_style_desc">Live preview · Size / Opacity / Width</string>
+    <string name="subtitle_font_size">Font Size</string>
+    <string name="subtitle_bg_opacity">Background Opacity (0% = Outline)</string>
+    <string name="subtitle_box_width">Box Width</string>
+    <string name="preview_bright_scene">Bright</string>
+    <string name="preview_dark_scene">Dark</string>
+
+    <string name="labs_title">Flagship Labs</string>
+    <string name="labs_desc">VAD silence sleep · Podcast focus · Transcript export</string>
+    <string name="labs_vad_title">Silence Sleep (VAD)</string>
+    <string name="labs_vad_desc">Pause audio upload when video pauses to save API quota</string>
+    <string name="labs_podcast_title">No-Pause Podcast Focus</string>
+    <string name="labs_podcast_desc">Prevent Spotify / podcast apps from auto-pausing</string>
+    <string name="labs_transcript_title">Session Transcript &amp; SRT Export</string>
+    <string name="labs_transcript_desc">Save full bilingual timeline for review and export</string>
+
+    <!-- Overlay Hints -->
+    <string name="overlay_locked_hint">Subtitles locked (click-through enabled)</string>
+    <string name="overlay_unlocked_hint">Subtitles unlocked (drag to reposition)</string>
+    <string name="overlay_drag_tip">Drag · Tap lock to click through</string>
+    <string name="overlay_switched_to_hybrid">Subtitles enabled · switched to Voice + Sub</string>
+    <string name="overlay_voice_switched_to_hybrid">AI voice enabled · switched to Voice + Sub</string>
+
+    <!-- Notification, Quick Settings Tile & Permission Toasts -->
+    <string name="notif_channel_name">Live Dubbing Service</string>
+    <string name="notif_channel_desc">Persistent status and quick controls while live dubbing is active</string>
+    <string name="notif_title">ALAD Live</string>
+    <string name="notif_status_initializing">Initializing (%1$s)…</string>
+    <string name="notif_status_connected">Live · %1$s</string>
+    <string name="notif_status_connected_muted">Live · AI Muted · %1$s</string>
+    <string name="notif_status_subtitle_only">Subtitles Only · %1$s</string>
+    <string name="notif_status_reconnecting">Reconnecting…</string>
+    <string name="notif_action_mute">Mute AI</string>
+    <string name="notif_action_unmute">Unmute AI</string>
+    <string name="notif_action_disconnect">Stop</string>
+    <string name="qs_tile_label">ALAD Live</string>
+    <string name="qs_tile_subtitle_active">Live</string>
+    <string name="qs_tile_subtitle_idle">Tap to start</string>
+    <string name="toast_screen_capture_denied">Screen capture permission denied</string>
+    <string name="toast_audio_permission_required">Audio permission is required for live dubbing</string>
+    <string name="toast_shizuku_fallback">Shizuku denied, falling back to Screen Capture</string>
+</resources>

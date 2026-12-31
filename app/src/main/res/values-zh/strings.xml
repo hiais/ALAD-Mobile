@@ -84,6 +84,10 @@
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
+    <string name="app_language">界面语言</string>
+    <string name="app_language_desc">切换应用界面显示语言</string>
+    <string name="app_language_sheet_desc">切换后即时生效 · 与同传目标语言相互独立</string>
+    <string name="language_system">跟随系统</string>
 
     <!-- Settings Rows & Sheets -->
     <string name="conn_and_model_title">Gemini 连接与模型</string>

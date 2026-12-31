@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ALAD</string>
+    <string name="app_name_full">ALAD ライブ通訳</string>
+    <string name="system_status">システム状態</string>
+    <string name="status_connected">ライブ吹き替え稼働中</string>
+    <string name="status_disconnected">待機中</string>
+    <string name="status_live_short">稼働中</string>
+    <string name="status_idle_short">待機中</string>
+    <string name="status_error_short">エラー</string>
+    <string name="target_dubbing_language">翻訳先の言語 · 方言</string>
+    <string name="select_language">言語を選択</string>
+    <string name="search_language_hint">言語を検索 (日本語 / English / 中文...)</string>
+    <string name="no_results_found">一致する言語がありません</string>
+    <string name="floating_widget">フローティング表示</string>
+    <string name="overlay_on">ON</string>
+    <string name="overlay_off">OFF</string>
+    <string name="enable_overlay">アプリ外でコントローラーと字幕を自動表示</string>
+    <string name="grant_permission_widget">タップしてオーバーレイ権限を許可</string>
+    <string name="overlay_enabled_toast">フローティング表示を有効化：他のアプリへ切り替えると自動表示されます</string>
+    <string name="btn_stop">ライブ吹き替えを停止</string>
+    <string name="btn_start">ライブ吹き替えを開始</string>
+    <string name="settings">設定</string>
+    <string name="settings_subtitle">外観は即時反映 · ネットワーク項目はテスト後に適用</string>
+    <string name="gemini_api_key">Gemini API キー</string>
+    <string name="dubbing_volume">AI 吹き替え音量: %1$d%%</string>
+    <string name="original_volume">元動画の音量: %1$d%%</string>
+    <string name="volume_description">AI 音声と元メディアの音量を個別に調整します。</string>
+    <string name="save_settings">設定を保存</string>
+    <string name="settings_saved">保存しました</string>
+    <string name="done">完了</string>
+    <string name="hide">非表示</string>
+    <string name="show">表示</string>
+    <string name="get_api_key">Gemini API キーを取得</string>
+    <string name="api_key_guide">Google AI Studio で無料の Gemini API キーを取得できます。</string>
+    <string name="help_title">クイックスタートガイド</string>
+    <string name="help_step_1_title">1. Gemini API キーを設定</string>
+    <string name="help_step_1_desc">「設定 → Gemini 接続とモデル」でキーを入力し、接続テストを実行します。</string>
+    <string name="help_step_2_title">2. 音声のみのプライバシー保護</string>
+    <string name="help_step_2_desc">ALAD はリアルタイム翻訳のために内部メディア音声のみを取得し、画面を録画・送信しません。</string>
+    <string name="help_step_3_title">3. あらゆるアプリで視聴</string>
+    <string name="help_step_3_desc">開始をタップして YouTube やポッドキャストへ切替。Shizuku 連携で確認ダイアログなしに取得できます。</string>
+    <string name="help_content">1. 設定で Gemini API キーを入力します。\n2. 翻訳先の言語と方言を選択します。\n3. デュアルオーディオミキサーで音量を調整します。\n4. 開始をタップして任意のメディアアプリを開きます。</string>
+    <string name="close">了解</string>
+
+    <string name="voice_persona">AI ボイス</string>
+    <string name="voice_persona_desc">ライブ音声合成のナレーター声質を選択</string>
+    <string name="voice_puck">Puck · 明るい</string>
+    <string name="voice_charon">Charon · 深み</string>
+    <string name="voice_aoede">Aoede · 温かみ</string>
+    <string name="voice_fenrir">Fenrir · 明瞭</string>
+    <string name="voice_kore">Kore · 穏やか</string>
+
+    <string name="dubbing_mode">吹き替えモード</string>
+    <string name="mode_hybrid">音声 + 字幕</string>
+    <string name="mode_audio_only">音声のみ</string>
+    <string name="mode_subtitle_only">字幕のみ</string>
+    <string name="live_subtitles">ライブ字幕</string>
+    <string name="subtitles_preview">ライブ翻訳</string>
+    <string name="subtitles_waiting">音声入力を待機中...</string>
+
+    <string name="preset_video">動画</string>
+    <string name="preset_podcast">ポッドキャスト</string>
+    <string name="preset_study">語学学習</string>
+
+    <string name="audio_mixer">デュアルオーディオミキサー</string>
+    <string name="dubbed_voice_volume">AI 吹き替え</string>
+    <string name="original_media_volume">元メディア</string>
+    <string name="muted_label">ミュート</string>
+    <string name="original_zero_hint" formatted="false">ヒント：一部端末では元音量 0% で内部録音が無音になるため 15% 推奨</string>
+    <string name="transcript_coming_soon">書き起こし · 近日公開</string>
+    <string name="target_dialect">地域アクセント / 方言</string>
+    <string name="select_dialect">方言を選択（任意）</string>
+    <string name="standard_dialect">標準</string>
+    <string name="dual_subtitles">二言語ライブ字幕</string>
+    <string name="dual_subtitles_desc">翻訳字幕の上に原文の文字起こしを表示</string>
+    <string name="mute_dubbing">AI 音声をミュート</string>
+    <string name="mute_original">元メディアをミュート</string>
+    <string name="api_key_required_toast">先に設定で Gemini API キーを入力してください</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_mode">外観モード</string>
+    <string name="appearance_overlay_note">フローティング字幕は常にダーク表示</string>
+    <string name="theme_system">システム</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="app_language">アプリの表示言語</string>
+    <string name="app_language_desc">アプリ画面の表示言語を切り替え</string>
+    <string name="app_language_sheet_desc">即時反映 · 翻訳先の言語とは独立しています</string>
+    <string name="language_system">システムに従う</string>
+
+    <!-- Settings Rows & Sheets -->
+    <string name="conn_and_model_title">Gemini 接続とモデル</string>
+    <string name="conn_and_model_desc">API キー · モデル選択 · 任意 WSS プロキシ</string>
+    <string name="model_and_endpoint">モデルとプロキシ</string>
+    <string name="model_and_endpoint_desc">Gemini Live モデルまたはカスタムプロキシを切り替え</string>
+    <string name="model_name_label">Gemini Live モデル</string>
+    <string name="model_preset_translate">Gemini 3.5 Live Translate（推奨）</string>
+    <string name="model_preset_flash">Gemini 2.5 Flash Live（汎用音声）</string>
+    <string name="model_preset_custom">カスタムモデル ID...</string>
+    <string name="custom_model_input_label">カスタムモデル ID</string>
+    <string name="custom_ws_url_label">カスタム WebSocket プロキシ（任意）</string>
+    <string name="apply_and_test_connection">適用して接続テスト</string>
+    <string name="testing_connection">接続をテスト中...</string>
+    <string name="connection_ok_ms">接続済み · %1$dms</string>
+    <string name="connection_not_set">未設定</string>
+    <string name="connection_configured">設定済み</string>
+
+    <string name="prompt_glossary_title">翻訳プロンプト / 用語集</string>
+    <string name="prompt_glossary_empty">デフォルトの翻訳スタイル</string>
+    <string name="custom_prompt_label">カスタムプロンプト / 用語集（任意）</string>
+    <string name="custom_prompt_hint">例：英語の技術用語はそのまま残す</string>
+    <string name="prompt_templates_label">クイックテンプレート</string>
+    <string name="badge_experimental">実験</string>
+    <string name="badge_coming_soon">近日</string>
+    <string name="clear_text">クリア</string>
+
+    <string name="capture_backend_title">音声キャプチャ方式</string>
+    <string name="capture_mode_auto">自動（Shizuku 優先、失敗時は画面キャプチャ）</string>
+    <string name="capture_mode_media_projection">標準画面キャプチャ（MediaProjection）</string>
+    <string name="authorize_shizuku">権限を許可</string>
+
+    <string name="subtitle_style_title">フローティング字幕スタイル</string>
+    <string name="subtitle_style_desc">リアルタイムプレビュー · サイズ / 透明度 / 幅</string>
+    <string name="subtitle_font_size">フォントサイズ</string>
+    <string name="subtitle_bg_opacity">背景の不透明度（0% = 縁取り）</string>
+    <string name="subtitle_box_width">字幕ボックス幅</string>
+    <string name="preview_bright_scene">明るい場面</string>
+    <string name="preview_dark_scene">暗い場面</string>
+
+    <string name="labs_title">フラッグシップラボ</string>
+    <string name="labs_desc">無音スリープ · ポッドキャスト保護 · SRT 書き出し</string>
+    <string name="labs_vad_title">無音スリープ（VAD）</string>
+    <string name="labs_vad_desc">動画一時停止中に音声送信を止め、API 使用量を節約</string>
+    <string name="labs_podcast_title">ポッドキャスト自動停止を防止</string>
+    <string name="labs_podcast_desc">Spotify やポッドキャストアプリの自動一時停止を防ぎます</string>
+    <string name="labs_transcript_title">二言語書き起こし &amp; SRT 出力</string>
+    <string name="labs_transcript_desc">セッション全体のタイムラインを保存し復習・出力</string>
+
+    <!-- Overlay Hints -->
+    <string name="overlay_locked_hint">字幕をロックしました（背面タップ透過）</string>
+    <string name="overlay_unlocked_hint">字幕のロックを解除（ドラッグで移動可）</string>
+    <string name="overlay_drag_tip">ドラッグで移動 · ロックで操作透過</string>
+    <string name="overlay_switched_to_hybrid">字幕を有効化し「音声 + 字幕」へ切り替えました</string>
+    <string name="overlay_voice_switched_to_hybrid">AI 音声を有効化し「音声 + 字幕」へ切り替えました</string>
+
+    <!-- Notification, Quick Settings Tile & Permission Toasts -->
+    <string name="notif_channel_name">ライブ吹き替えサービス</string>
+    <string name="notif_channel_desc">ライブ吹き替え中のステータス表示とクイック操作</string>
+    <string name="notif_title">ALAD ライブ</string>
+    <string name="notif_status_initializing">初期化中 (%1$s)…</string>
+    <string name="notif_status_connected">稼働中 · %1$s</string>
+    <string name="notif_status_connected_muted">稼働中 · AI ミュート · %1$s</string>
+    <string name="notif_status_subtitle_only">字幕のみ · %1$s</string>
+    <string name="notif_status_reconnecting">再接続中…</string>
+    <string name="notif_action_mute">AI ミュート</string>
+    <string name="notif_action_unmute">AI ミュート解除</string>
+    <string name="notif_action_disconnect">停止</string>
+    <string name="qs_tile_label">ALAD ライブ</string>
+    <string name="qs_tile_subtitle_active">稼働中</string>
+    <string name="qs_tile_subtitle_idle">タップして開始</string>
+    <string name="toast_screen_capture_denied">画面キャプチャ権限が拒否されました</string>
+    <string name="toast_audio_permission_required">ライブ吹き替えには音声録音権限が必要です</string>
+    <string name="toast_shizuku_fallback">Shizuku が拒否されたため標準キャプチャへ切り替えます</string>
+</resources>

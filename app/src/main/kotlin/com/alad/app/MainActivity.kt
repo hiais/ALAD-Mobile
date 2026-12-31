@@ -9,6 +9,8 @@ import android.graphics.Color as AndroidColor
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -32,7 +34,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.alad.app.core.audio.shizuku.ShizukuHelper
+import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.service.AudioDubbingForegroundService
+import com.alad.app.core.service.OverlayWidgetService
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.presentation.main.MainScreen
@@ -50,6 +54,11 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_SETTINGS = "EXTRA_OPEN_SETTINGS"
+        private const val STATE_CURRENT_SCREEN = "STATE_CURRENT_SCREEN"
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
     }
 
     private lateinit var repository: UserPreferencesRepository
@@ -104,6 +113,9 @@ class MainActivity : ComponentActivity() {
 
         repository = UserPreferencesRepository(applicationContext)
         mainViewModel = ViewModelProvider(this, MainViewModelFactory(repository))[MainViewModel::class.java]
+        savedInstanceState?.getString(STATE_CURRENT_SCREEN)?.let { saved ->
+            currentScreenState.value = saved
+        }
         if (intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true) {
             currentScreenState.value = "SETTINGS"
             intent.removeExtra(EXTRA_OPEN_SETTINGS)
@@ -175,6 +187,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_CURRENT_SCREEN, currentScreenState.value)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -187,6 +204,25 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         DubbingSessionRepository.setAppInForeground(true)
+        restoreOverlayIfEnabled()
+    }
+
+    private fun restoreOverlayIfEnabled() {
+        lifecycleScope.launch {
+            try {
+                if (repository.overlayEnabledFlow.first() &&
+                    !isFinishing &&
+                    !isDestroyed &&
+                    lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) &&
+                    Settings.canDrawOverlays(this@MainActivity) &&
+                    !OverlayWidgetService.isWidgetActive.value
+                ) {
+                    startService(Intent(this@MainActivity, OverlayWidgetService::class.java))
+                }
+            } catch (e: Exception) {
+                Log.w("MainActivity", "Failed to restore OverlayWidgetService", e)
+            }
+        }
     }
 
     override fun onPause() {

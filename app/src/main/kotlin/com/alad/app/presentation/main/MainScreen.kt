@@ -119,6 +119,7 @@ fun MainScreen(
             }
             canDrawOverlay = granted
             if (granted && !OverlayWidgetService.isWidgetActive.value) {
+                viewModel.updateOverlayEnabled(true)
                 context.startService(Intent(context, OverlayWidgetService::class.java))
                 Toast.makeText(
                     context,
@@ -695,8 +696,10 @@ fun MainScreen(
                                             } else {
                                                 val intent = Intent(context, OverlayWidgetService::class.java)
                                                 if (isWidgetActive) {
+                                                    viewModel.updateOverlayEnabled(false)
                                                     context.stopService(intent)
                                                 } else {
+                                                    viewModel.updateOverlayEnabled(true)
                                                     context.startService(intent)
                                                     Toast.makeText(
                                                         context,

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ALAD</string>
+    <string name="app_name_full">ALAD المباشر</string>
+    <string name="system_status">حالة النظام</string>
+    <string name="status_connected">الدبلجة المباشرة نشطة</string>
+    <string name="status_disconnected">جاهز</string>
+    <string name="status_live_short">مباشر</string>
+    <string name="status_idle_short">جاهز</string>
+    <string name="status_error_short">خطأ</string>
+    <string name="target_dubbing_language">اللغة واللهجة المستهدفة</string>
+    <string name="select_language">اختر اللغة</string>
+    <string name="search_language_hint">ابحث عن اللغة (العربية / English / 中文...)</string>
+    <string name="no_results_found">لا توجد لغات مطابقة</string>
+    <string name="floating_widget">النافذة العائمة</string>
+    <string name="overlay_on">مفعّل</string>
+    <string name="overlay_off">متوقف</string>
+    <string name="enable_overlay">إظهار أداة التحكم والترجمة تلقائياً خارج التطبيق</string>
+    <string name="grant_permission_widget">اضغط لمنح إذن الظهور فوق التطبيقات</string>
+    <string name="overlay_enabled_toast">تم تفعيل النافذة العائمة — تظهر تلقائياً عند مغادرة ALAD</string>
+    <string name="btn_stop">إيقاف الدبلجة المباشرة</string>
+    <string name="btn_start">بدء الدبلجة المباشرة</string>
+    <string name="settings">الإعدادات</string>
+    <string name="settings_subtitle">المظهر فوري · الشبكة بعد الاختبار</string>
+    <string name="gemini_api_key">مفتاح Gemini API</string>
+    <string name="dubbing_volume">صوت دبلجة الذكاء الاصطناعي: %1$d%%</string>
+    <string name="original_volume">صوت الفيديو الأصلي: %1$d%%</string>
+    <string name="volume_description">اضبط صوت الذكاء الاصطناعي والصوت الأصلي بشكل مستقل.</string>
+    <string name="save_settings">حفظ الإعدادات</string>
+    <string name="settings_saved">تم الحفظ</string>
+    <string name="done">تم</string>
+    <string name="hide">إخفاء</string>
+    <string name="show">إظهار</string>
+    <string name="get_api_key">الحصول على مفتاح Gemini API</string>
+    <string name="api_key_guide">احصل على مفتاح Gemini API مجاني من Google AI Studio.</string>
+    <string name="help_title">دليل البدء السريع</string>
+    <string name="help_step_1_title">١. أدخل مفتاح Gemini API</string>
+    <string name="help_step_1_desc">افتح الإعدادات ← اتصال Gemini لإدخال مفتاحك واختبار سرعة الاتصال.</string>
+    <string name="help_step_2_title">٢. خصوصية الصوت فقط</string>
+    <string name="help_step_2_desc">يلتقط ALAD الصوت الداخلي للوسائط للترجمة الفورية فقط، ولا يسجّل أو يرفع شاشتك أبداً.</string>
+    <string name="help_step_3_title">٣. شاهد أي تطبيق</string>
+    <string name="help_step_3_desc">اضغط بدء وانتقل إلى يوتيوب أو البودكاست. يتيح Shizuku الالتقاط دون نافذة تأكيد.</string>
+    <string name="help_content">١. أدخل مفتاح Gemini API في الإعدادات.\n٢. اختر اللغة واللهجة المستهدفة.\n٣. اضبط مستويات مازج الصوت المزدوج.\n٤. اضغط بدء الدبلجة المباشرة وانتقل إلى أي تطبيق وسائط.</string>
+    <string name="close">حسناً</string>
+
+    <string name="voice_persona">صوت الذكاء الاصطناعي</string>
+    <string name="voice_persona_desc">اختر نبرة الراوي للتركيب الصوتي المباشر</string>
+    <string name="voice_puck">Puck · حيوي</string>
+    <string name="voice_charon">Charon · عميق</string>
+    <string name="voice_aoede">Aoede · دافئ</string>
+    <string name="voice_fenrir">Fenrir · واضح</string>
+    <string name="voice_kore">Kore · هادئ</string>
+
+    <string name="dubbing_mode">وضع الدبلجة</string>
+    <string name="mode_hybrid">صوت + ترجمة</string>
+    <string name="mode_audio_only">صوت فقط</string>
+    <string name="mode_subtitle_only">ترجمة فقط</string>
+    <string name="live_subtitles">ترجمة مباشرة</string>
+    <string name="subtitles_preview">الترجمة الفورية</string>
+    <string name="subtitles_waiting">جارٍ الاستماع للكلام...</string>
+
+    <string name="preset_video">فيديو</string>
+    <string name="preset_podcast">بودكاست</string>
+    <string name="preset_study">دراسة</string>
+
+    <string name="audio_mixer">مازج الصوت المزدوج</string>
+    <string name="dubbed_voice_volume">دبلجة AI</string>
+    <string name="original_media_volume">الصوت الأصلي</string>
+    <string name="muted_label">صامت</string>
+    <string name="original_zero_hint">تلميح: ضبط الصوت الأصلي على 0% قد يكتم الالتقاط الداخلي في بعض الأجهزة</string>
+    <string name="transcript_coming_soon">النص الكامل · قريباً</string>
+    <string name="target_dialect">اللهجة الإقليمية</string>
+    <string name="select_dialect">اختر اللهجة (اختياري)</string>
+    <string name="standard_dialect">فصحى</string>
+    <string name="dual_subtitles">ترجمة ثنائية اللغة مباشرة</string>
+    <string name="dual_subtitles_desc">إظهار النص الأصلي فوق الترجمة الفورية</string>
+    <string name="mute_dubbing">كتم صوت الدبلجة</string>
+    <string name="mute_original">كتم الصوت الأصلي</string>
+    <string name="api_key_required_toast">يرجى إدخال مفتاح Gemini API في الإعدادات أولاً</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_mode">المظهر</string>
+    <string name="appearance_overlay_note">تبقى الترجمة العائمة داكنة سينمائية</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="app_language">لغة التطبيق</string>
+    <string name="app_language_desc">تغيير لغة عرض واجهة التطبيق</string>
+    <string name="app_language_sheet_desc">تُطبّق فوراً · مستقلة عن لغة الدبلجة</string>
+    <string name="language_system">تلقائي حسب النظام</string>
+
+    <!-- Settings Rows & Sheets -->
+    <string name="conn_and_model_title">اتصال ونموذج Gemini</string>
+    <string name="conn_and_model_desc">مفتاح API · النموذج · وكيل WSS اختياري</string>
+    <string name="model_and_endpoint">النموذج وبوابة الوكيل</string>
+    <string name="model_and_endpoint_desc">تبديل نموذج Gemini Live أو وكيل مخصص</string>
+    <string name="model_name_label">نموذج Gemini Live</string>
+    <string name="model_preset_translate">Gemini 3.5 Live Translate (موصى به)</string>
+    <string name="model_preset_flash">Gemini 2.5 Flash Live (صوت عام)</string>
+    <string name="model_preset_custom">معرّف نموذج مخصص...</string>
+    <string name="custom_model_input_label">معرّف النموذج المخصص</string>
+    <string name="custom_ws_url_label">وكيل WebSocket مخصص (اختياري)</string>
+    <string name="apply_and_test_connection">تطبيق واختبار الاتصال</string>
+    <string name="testing_connection">جارٍ اختبار الاتصال...</string>
+    <string name="connection_ok_ms">متصل · %1$dms</string>
+    <string name="connection_not_set">غير مضبوط</string>
+    <string name="connection_configured">مضبوط</string>
+
+    <string name="prompt_glossary_title">توجيهات ومعجم الترجمة</string>
+    <string name="prompt_glossary_empty">أسلوب الترجمة الافتراضي</string>
+    <string name="custom_prompt_label">توجيهات / معجم مخصص (اختياري)</string>
+    <string name="custom_prompt_hint">مثال: أبقِ المصطلحات التقنية بالإنجليزية</string>
+    <string name="prompt_templates_label">قوالب سريعة</string>
+    <string name="badge_experimental">تجريبي</string>
+    <string name="badge_coming_soon">قريباً</string>
+    <string name="clear_text">مسح</string>
+
+    <string name="capture_backend_title">محرك التقاط الصوت الداخلي</string>
+    <string name="capture_mode_auto">تلقائي (Shizuku أولاً، ثم التقاط الشاشة)</string>
+    <string name="capture_mode_media_projection">التقاط قياسي (MediaProjection)</string>
+    <string name="authorize_shizuku">منح الإذن</string>
+
+    <string name="subtitle_style_title">نمط الترجمة العائمة</string>
+    <string name="subtitle_style_desc">معاينة حية · الحجم / الشفافية / العرض</string>
+    <string name="subtitle_font_size">حجم الخط</string>
+    <string name="subtitle_bg_opacity">شفافية الخلفية (0% = تحديد النص)</string>
+    <string name="subtitle_box_width">عرض مربع الترجمة</string>
+    <string name="preview_bright_scene">مشهد ساطع</string>
+    <string name="preview_dark_scene">مشهد داكن</string>
+
+    <string name="labs_title">مختبر الميزات</string>
+    <string name="labs_desc">سكون الصمت · حماية البودكاست · تصدير SRT</string>
+    <string name="labs_vad_title">سكون الصمت (VAD)</string>
+    <string name="labs_vad_desc">إيقاف إرسال الصوت عند توقف الفيديو لتوفير حصة API</string>
+    <string name="labs_podcast_title">عدم إيقاف تطبيقات البودكاست</string>
+    <string name="labs_podcast_desc">منع التوقف التلقائي لتطبيقات Spotify والبودكاست</string>
+    <string name="labs_transcript_title">سجل الترجمة الثنائية وتصدير SRT</string>
+    <string name="labs_transcript_desc">حفظ الخط الزمني الثنائي للجلسة للمراجعة والتصدير</string>
+
+    <!-- Overlay Hints -->
+    <string name="overlay_locked_hint">تم قفل الترجمة (تمرير اللمس مفعّل)</string>
+    <string name="overlay_unlocked_hint">تم فتح القفل (اسحب لتغيير الموضع)</string>
+    <string name="overlay_drag_tip">اسحب للتحريك · اقفل لتمرير اللمس</string>
+    <string name="overlay_switched_to_hybrid">تم تفعيل الترجمة · التبديل إلى صوت + ترجمة</string>
+    <string name="overlay_voice_switched_to_hybrid">تم تفعيل صوت الدبلجة · التبديل إلى صوت + ترجمة</string>
+
+    <!-- Notification, Quick Settings Tile & Permission Toasts -->
+    <string name="notif_channel_name">خدمة الدبلجة المباشرة</string>
+    <string name="notif_channel_desc">حالة مستمرة وعناصر تحكم سريعة أثناء الدبلجة</string>
+    <string name="notif_title">ALAD المباشر</string>
+    <string name="notif_status_initializing">جارٍ التهيئة (%1$s)…</string>
+    <string name="notif_status_connected">مباشر · %1$s</string>
+    <string name="notif_status_connected_muted">مباشر · الصوت مكتوم · %1$s</string>
+    <string name="notif_status_subtitle_only">ترجمة فقط · %1$s</string>
+    <string name="notif_status_reconnecting">جارٍ إعادة الاتصال…</string>
+    <string name="notif_action_mute">كتم AI</string>
+    <string name="notif_action_unmute">تشغيل AI</string>
+    <string name="notif_action_disconnect">إيقاف</string>
+    <string name="qs_tile_label">ALAD المباشر</string>
+    <string name="qs_tile_subtitle_active">مباشر</string>
+    <string name="qs_tile_subtitle_idle">اضغط للبدء</string>
+    <string name="toast_screen_capture_denied">تم رفض إذن التقاط الشاشة</string>
+    <string name="toast_audio_permission_required">إذن الصوت مطلوب للدبلجة المباشرة</string>
+    <string name="toast_shizuku_fallback">تم رفض Shizuku، التبديل إلى الالتقاط القياسي</string>
+</resources>

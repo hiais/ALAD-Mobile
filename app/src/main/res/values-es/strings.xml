@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ALAD</string>
+    <string name="app_name_full">ALAD Live</string>
+    <string name="system_status">Estado del sistema</string>
+    <string name="status_connected">Doblaje en vivo activo</string>
+    <string name="status_disconnected">Listo</string>
+    <string name="status_live_short">EN VIVO</string>
+    <string name="status_idle_short">Listo</string>
+    <string name="status_error_short">Error</string>
+    <string name="target_dubbing_language">Idioma y dialecto de destino</string>
+    <string name="select_language">Seleccionar idioma</string>
+    <string name="search_language_hint">Buscar idioma (Español / English / 中文...)</string>
+    <string name="no_results_found">No se encontraron idiomas</string>
+    <string name="floating_widget">Superposición flotante</string>
+    <string name="overlay_on">ON</string>
+    <string name="overlay_off">OFF</string>
+    <string name="enable_overlay">Mostrar controles y subtítulos fuera de la app</string>
+    <string name="grant_permission_widget">Toca para conceder permiso de superposición</string>
+    <string name="overlay_enabled_toast">Superposición activada — aparece al salir de ALAD</string>
+    <string name="btn_stop">Detener doblaje en vivo</string>
+    <string name="btn_start">Iniciar doblaje en vivo</string>
+    <string name="settings">Ajustes</string>
+    <string name="settings_subtitle">Interfaz instantánea · Red tras probar</string>
+    <string name="gemini_api_key">Clave API de Gemini</string>
+    <string name="dubbing_volume">Volumen de voz IA: %1$d%%</string>
+    <string name="original_volume">Volumen original: %1$d%%</string>
+    <string name="volume_description">Ajusta la voz IA y el audio original de forma independiente.</string>
+    <string name="save_settings">Guardar ajustes</string>
+    <string name="settings_saved">Guardado</string>
+    <string name="done">Listo</string>
+    <string name="hide">Ocultar</string>
+    <string name="show">Mostrar</string>
+    <string name="get_api_key">Obtener clave API de Gemini</string>
+    <string name="api_key_guide">Obtén una clave API gratuita de Gemini en Google AI Studio.</string>
+    <string name="help_title">Guía de inicio rápido</string>
+    <string name="help_step_1_title">1. Configura tu clave API</string>
+    <string name="help_step_1_desc">Ve a Ajustes → Conexión Gemini para introducir tu clave y probar la latencia.</string>
+    <string name="help_step_2_title">2. Privacidad solo de audio</string>
+    <string name="help_step_2_desc">ALAD captura solo el audio interno para traducir en tiempo real y nunca graba ni sube tu pantalla.</string>
+    <string name="help_step_3_title">3. Úsalo en cualquier app</string>
+    <string name="help_step_3_desc">Toca Iniciar y cambia a YouTube, pódcasts o cursos. Shizuku permite capturar sin avisos.</string>
+    <string name="help_content">1. Configura tu clave API de Gemini en Ajustes.\n2. Elige tu idioma y dialecto de destino.\n3. Ajusta el mezclador de audio dual.\n4. Toca Iniciar doblaje en vivo y cambia a cualquier app multimedia.</string>
+    <string name="close">Entendido</string>
+
+    <string name="voice_persona">Voz IA</string>
+    <string name="voice_persona_desc">Elige la voz del narrador IA para la síntesis en vivo</string>
+    <string name="voice_puck">Puck · Enérgica</string>
+    <string name="voice_charon">Charon · Profunda</string>
+    <string name="voice_aoede">Aoede · Cálida</string>
+    <string name="voice_fenrir">Fenrir · Clara</string>
+    <string name="voice_kore">Kore · Serena</string>
+
+    <string name="dubbing_mode">Modo de doblaje</string>
+    <string name="mode_hybrid">Voz + Sub</string>
+    <string name="mode_audio_only">Solo audio</string>
+    <string name="mode_subtitle_only">Solo sub</string>
+    <string name="live_subtitles">Subtítulos en vivo</string>
+    <string name="subtitles_preview">Traducción en vivo</string>
+    <string name="subtitles_waiting">Escuchando voz...</string>
+
+    <string name="preset_video">Video</string>
+    <string name="preset_podcast">Pódcast</string>
+    <string name="preset_study">Estudio</string>
+
+    <string name="audio_mixer">Mezclador dual de audio</string>
+    <string name="dubbed_voice_volume">Voz IA</string>
+    <string name="original_media_volume">Audio original</string>
+    <string name="muted_label">Silenciado</string>
+    <string name="original_zero_hint">Consejo: 0% de volumen original puede silenciar la captura interna en algunos dispositivos</string>
+    <string name="transcript_coming_soon">Transcripción · Pronto</string>
+    <string name="target_dialect">Acento regional / Dialecto</string>
+    <string name="select_dialect">Seleccionar dialecto (Opcional)</string>
+    <string name="standard_dialect">Estándar</string>
+    <string name="dual_subtitles">Subtítulos bilingües en vivo</string>
+    <string name="dual_subtitles_desc">Mostrar el discurso original encima de la traducción</string>
+    <string name="mute_dubbing">Silenciar voz IA</string>
+    <string name="mute_original">Silenciar audio original</string>
+    <string name="api_key_required_toast">Configura primero tu clave API de Gemini en Ajustes</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_mode">Apariencia</string>
+    <string name="appearance_overlay_note">Los subtítulos flotantes siguen en modo cine oscuro</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="app_language">Idioma de la app</string>
+    <string name="app_language_desc">Idioma de la interfaz de la aplicación</string>
+    <string name="app_language_sheet_desc">Se aplica al instante · independiente del idioma de doblaje</string>
+    <string name="language_system">Seguir al sistema</string>
+
+    <!-- Settings Rows & Sheets -->
+    <string name="conn_and_model_title">Conexión y modelo Gemini</string>
+    <string name="conn_and_model_desc">Clave API · Modelo · Proxy WSS opcional</string>
+    <string name="model_and_endpoint">Modelo y proxy</string>
+    <string name="model_and_endpoint_desc">Cambiar modelo Gemini Live o pasarela proxy personalizada</string>
+    <string name="model_name_label">Modelo Gemini Live</string>
+    <string name="model_preset_translate">Gemini 3.5 Live Translate (Recomendado)</string>
+    <string name="model_preset_flash">Gemini 2.5 Flash Live (Audio general)</string>
+    <string name="model_preset_custom">ID de modelo personalizado...</string>
+    <string name="custom_model_input_label">ID de modelo personalizado</string>
+    <string name="custom_ws_url_label">Proxy WebSocket personalizado (Opcional)</string>
+    <string name="apply_and_test_connection">Aplicar y probar conexión</string>
+    <string name="testing_connection">Probando conexión...</string>
+    <string name="connection_ok_ms">Conectado · %1$dms</string>
+    <string name="connection_not_set">Sin configurar</string>
+    <string name="connection_configured">Configurado</string>
+
+    <string name="prompt_glossary_title">Prompt / Glosario de traducción</string>
+    <string name="prompt_glossary_empty">Estilo de traducción predeterminado</string>
+    <string name="custom_prompt_label">Prompt / Glosario personalizado (Opcional)</string>
+    <string name="custom_prompt_hint">Ej.: Mantener los términos técnicos en inglés</string>
+    <string name="prompt_templates_label">Plantillas rápidas</string>
+    <string name="badge_experimental">Beta</string>
+    <string name="badge_coming_soon">Pronto</string>
+    <string name="clear_text">Limpiar</string>
+
+    <string name="capture_backend_title">Motor de captura de audio</string>
+    <string name="capture_mode_auto">Automático (Shizuku primero, luego captura estándar)</string>
+    <string name="capture_mode_media_projection">Captura estándar (MediaProjection)</string>
+    <string name="authorize_shizuku">Autorizar</string>
+
+    <string name="subtitle_style_title">Estilo de subtítulos flotantes</string>
+    <string name="subtitle_style_desc">Vista previa · Tamaño / Opacidad / Ancho</string>
+    <string name="subtitle_font_size">Tamaño de fuente</string>
+    <string name="subtitle_bg_opacity">Opacidad del fondo (0% = Contorno)</string>
+    <string name="subtitle_box_width">Ancho del cuadro</string>
+    <string name="preview_bright_scene">Claro</string>
+    <string name="preview_dark_scene">Oscuro</string>
+
+    <string name="labs_title">Laboratorio</string>
+    <string name="labs_desc">Reposo en silencio · Enfoque pódcast · Exportar SRT</string>
+    <string name="labs_vad_title">Reposo en silencio (VAD)</string>
+    <string name="labs_vad_desc">Pausa el envío de audio cuando el video se detiene para ahorrar cuota</string>
+    <string name="labs_podcast_title">No pausar apps de pódcast</string>
+    <string name="labs_podcast_desc">Evita que Spotify o apps de pódcast se pausen automáticamente</string>
+    <string name="labs_transcript_title">Transcripción bilingüe y exportación SRT</string>
+    <string name="labs_transcript_desc">Guarda la línea de tiempo bilingüe completa para revisar y exportar</string>
+
+    <!-- Overlay Hints -->
+    <string name="overlay_locked_hint">Subtítulos bloqueados (toques atraviesan)</string>
+    <string name="overlay_unlocked_hint">Subtítulos desbloqueados (arrastra para mover)</string>
+    <string name="overlay_drag_tip">Arrastra · Bloquea para tocar detrás</string>
+    <string name="overlay_switched_to_hybrid">Subtítulos activados · cambiado a Voz + Sub</string>
+    <string name="overlay_voice_switched_to_hybrid">Voz IA activada · cambiado a Voz + Sub</string>
+
+    <!-- Notification, Quick Settings Tile & Permission Toasts -->
+    <string name="notif_channel_name">Servicio de doblaje en vivo</string>
+    <string name="notif_channel_desc">Estado persistente y controles rápidos durante el doblaje</string>
+    <string name="notif_title">ALAD Live</string>
+    <string name="notif_status_initializing">Inicializando (%1$s)…</string>
+    <string name="notif_status_connected">En vivo · %1$s</string>
+    <string name="notif_status_connected_muted">En vivo · IA silenciada · %1$s</string>
+    <string name="notif_status_subtitle_only">Solo subtítulos · %1$s</string>
+    <string name="notif_status_reconnecting">Reconectando…</string>
+    <string name="notif_action_mute">Silenciar IA</string>
+    <string name="notif_action_unmute">Activar IA</string>
+    <string name="notif_action_disconnect">Detener</string>
+    <string name="qs_tile_label">ALAD Live</string>
+    <string name="qs_tile_subtitle_active">En vivo</string>
+    <string name="qs_tile_subtitle_idle">Toca para iniciar</string>
+    <string name="toast_screen_capture_denied">Permiso de captura de pantalla denegado</string>
+    <string name="toast_audio_permission_required">Se requiere permiso de audio para el doblaje en vivo</string>
+    <string name="toast_shizuku_fallback">Shizuku denegado, cambiando a captura estándar</string>
+</resources>

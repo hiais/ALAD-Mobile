@@ -84,6 +84,10 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="app_language">App Language</string>
+    <string name="app_language_desc">Display language for app interface</string>
+    <string name="app_language_sheet_desc">Applies immediately · independent of dubbing language</string>
+    <string name="language_system">Follow System</string>
 
     <!-- Settings Rows & Sheets -->
     <string name="conn_and_model_title">Gemini Connection &amp; Model</string>

@@ -17,6 +17,7 @@ import com.alad.app.MainActivity
 import com.alad.app.R
 import com.alad.app.TransparentCaptureActivity
 import com.alad.app.core.audio.shizuku.ShizukuHelper
+import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -30,6 +31,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class ALADTileService : TileService() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     companion object {
         private const val TAG = "ALADTileService"
@@ -92,7 +97,8 @@ class ALADTileService : TileService() {
             if (apiKey.isEmpty()) {
                 Toast.makeText(
                     applicationContext,
-                    getString(R.string.api_key_required_toast),
+                    AppLocaleManager.localizedContext(this@ALADTileService)
+                        .getString(R.string.api_key_required_toast),
                     Toast.LENGTH_LONG
                 ).show()
                 val settingsIntent = Intent(this@ALADTileService, MainActivity::class.java).apply {
@@ -104,6 +110,7 @@ class ALADTileService : TileService() {
 
             val captureMode = prefs.captureModeFlow.first()
             val dubbingMode = prefs.dubbingModeFlow.first()
+            val overlayEnabled = prefs.overlayEnabledFlow.first()
 
             if (captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO) {
                 var shizukuReady = ShizukuHelper.hasPermission()
@@ -113,7 +120,7 @@ class ALADTileService : TileService() {
                     shizukuReady = ShizukuHelper.hasPermission()
                 }
                 if (shizukuReady) {
-                    val shouldAutoStartOverlay = dubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY &&
+                    val shouldAutoStartOverlay = (overlayEnabled || dubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY) &&
                         Settings.canDrawOverlays(applicationContext) &&
                         !OverlayWidgetService.isWidgetActive.value
                     val startIntent = Intent(this@ALADTileService, AudioDubbingForegroundService::class.java).apply {
@@ -156,10 +163,11 @@ class ALADTileService : TileService() {
 
     private fun syncTileState(isRunning: Boolean) {
         val tile = qsTile ?: return
+        val locCtx = AppLocaleManager.localizedContext(this)
         tile.state = if (isRunning) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.label = getString(R.string.qs_tile_label)
+        tile.label = locCtx.getString(R.string.qs_tile_label)
         tile.icon = Icon.createWithResource(this, R.drawable.ic_stat_alad)
-        tile.subtitle = getString(
+        tile.subtitle = locCtx.getString(
             if (isRunning) R.string.qs_tile_subtitle_active else R.string.qs_tile_subtitle_idle
         )
         tile.updateTile()

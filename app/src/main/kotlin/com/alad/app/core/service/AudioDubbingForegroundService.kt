@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -25,6 +26,7 @@ import com.alad.app.core.audio.AudioCaptureSource
 import com.alad.app.core.audio.AudioPlayerManager
 import com.alad.app.core.audio.AudioUtils
 import com.alad.app.core.audio.shizuku.ShizukuAudioCaptureSource
+import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.network.ALADWebSocketManager
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
@@ -51,6 +53,7 @@ class AudioDubbingForegroundService : Service() {
         const val ACTION_START = "ACTION_START"
         const val ACTION_START_SHIZUKU = "ACTION_START_SHIZUKU"
         const val ACTION_TOGGLE_MUTE = "ACTION_TOGGLE_MUTE"
+        const val ACTION_REFRESH_LOCALE = "ACTION_REFRESH_LOCALE"
         const val ACTION_STOP = "ACTION_STOP"
         const val EXTRA_RESULT_CODE = "EXTRA_RESULT_CODE"
         const val EXTRA_RESULT_DATA = "EXTRA_RESULT_DATA"
@@ -107,9 +110,18 @@ class AudioDubbingForegroundService : Service() {
         val customPrompt: String
     )
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
+
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        refreshLocalizedNotification()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -164,6 +176,13 @@ class AudioDubbingForegroundService : Service() {
                         backend = DubbingSessionRepository.activeCaptureBackend.value.ifBlank { activeBackendLabel }
                     )
                 )
+            }
+            ACTION_REFRESH_LOCALE -> {
+                if (DubbingSessionRepository.isDubbingRunning.value || lastNotificationSnapshot != null) {
+                    refreshLocalizedNotification()
+                } else {
+                    stopSelf()
+                }
             }
             ACTION_STOP -> {
                 stopAndExit(preserveError = false)
@@ -262,9 +281,28 @@ class AudioDubbingForegroundService : Service() {
                 val voicePersona = repository.voicePersonaFlow.first()
                 val dubbingMode = repository.dubbingModeFlow.first()
                 val showDualSubtitles = repository.showDualSubtitlesFlow.first()
+                val overlayEnabled = repository.overlayEnabledFlow.first()
                 val customWsUrl = repository.wsUrlFlow.first()
                 val modelName = repository.modelNameFlow.first()
                 val customPrompt = repository.customPromptFlow.first()
+
+                if (overlayEnabled &&
+                    Settings.canDrawOverlays(applicationContext) &&
+                    !OverlayWidgetService.isWidgetActive.value
+                ) {
+                    Handler(Looper.getMainLooper()).post {
+                        if (!DubbingSessionRepository.isDubbingRunning.value ||
+                            OverlayWidgetService.isWidgetActive.value
+                        ) {
+                            return@post
+                        }
+                        try {
+                            startService(Intent(applicationContext, OverlayWidgetService::class.java))
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Failed to restore overlay on dubbing session start", e)
+                        }
+                    }
+                }
 
                 DubbingSessionRepository.setDubbingVolume(volumeRatio)
                 DubbingSessionRepository.setDubbingMuted(isDubbingMuted)
@@ -594,8 +632,9 @@ class AudioDubbingForegroundService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = getString(R.string.notif_channel_name)
-            val descriptionText = getString(R.string.notif_channel_desc)
+            val locCtx = AppLocaleManager.localizedContext(this)
+            val name = locCtx.getString(R.string.notif_channel_name)
+            val descriptionText = locCtx.getString(R.string.notif_channel_desc)
             val importance = NotificationManager.IMPORTANCE_LOW
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
@@ -604,6 +643,18 @@ class AudioDubbingForegroundService : Service() {
             val notificationManager =
                 getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.createNotificationChannel(channel)
+        }
+    }
+
+    private fun refreshLocalizedNotification() {
+        createNotificationChannel()
+        val snapshot = lastNotificationSnapshot ?: return
+        try {
+            val notificationManager =
+                getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.notify(NOTIFICATION_ID, createNotification(snapshot))
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to refresh localized notification", e)
         }
     }
 
@@ -619,25 +670,26 @@ class AudioDubbingForegroundService : Service() {
         }
     }
 
-    private fun formatNotificationText(snapshot: NotificationSnapshot): String {
+    private fun formatNotificationText(locCtx: Context, snapshot: NotificationSnapshot): String {
         val status = snapshot.status
         val backend = snapshot.backend
         return when {
             status.startsWith("Error:", ignoreCase = true) -> status
             status.contains("Reconnect", ignoreCase = true) ->
-                getString(R.string.notif_status_reconnecting)
+                locCtx.getString(R.string.notif_status_reconnecting)
             status.startsWith("Initializing", ignoreCase = true) ->
-                getString(R.string.notif_status_initializing, backend)
+                locCtx.getString(R.string.notif_status_initializing, backend)
             snapshot.mode == UserPreferencesRepository.MODE_SUBTITLE_ONLY ->
-                getString(R.string.notif_status_subtitle_only, backend)
+                locCtx.getString(R.string.notif_status_subtitle_only, backend)
             snapshot.isMuted ->
-                getString(R.string.notif_status_connected_muted, backend)
+                locCtx.getString(R.string.notif_status_connected_muted, backend)
             else ->
-                getString(R.string.notif_status_connected, backend)
+                locCtx.getString(R.string.notif_status_connected, backend)
         }
     }
 
     private fun createNotification(snapshot: NotificationSnapshot): Notification {
+        val locCtx = AppLocaleManager.localizedContext(this)
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
@@ -653,8 +705,8 @@ class AudioDubbingForegroundService : Service() {
         )
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.notif_title))
-            .setContentText(formatNotificationText(snapshot))
+            .setContentTitle(locCtx.getString(R.string.notif_title))
+            .setContentText(formatNotificationText(locCtx, snapshot))
             .setSmallIcon(R.drawable.ic_stat_alad)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -675,7 +727,7 @@ class AudioDubbingForegroundService : Service() {
             } else {
                 android.R.drawable.ic_lock_silent_mode
             }
-            val muteLabel = getString(
+            val muteLabel = locCtx.getString(
                 if (snapshot.isMuted) R.string.notif_action_unmute else R.string.notif_action_mute
             )
             builder.addAction(muteIcon, muteLabel, toggleMutePendingIntent)
@@ -683,7 +735,7 @@ class AudioDubbingForegroundService : Service() {
 
         builder.addAction(
             android.R.drawable.ic_menu_close_clear_cancel,
-            getString(R.string.notif_action_disconnect),
+            locCtx.getString(R.string.notif_action_disconnect),
             stopPendingIntent
         )
 

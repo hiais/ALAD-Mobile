@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -40,13 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alad.app.R
 import com.alad.app.core.audio.shizuku.ShizukuHelper
+import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.network.ALADWebSocketManager
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.*
 import rikka.shizuku.Shizuku
 
 private enum class ActiveSettingsSheet {
-    NONE, CONNECTION, PROMPT, CAPTURE, SUBTITLE_STYLE, LABS
+    NONE, LANGUAGE, CONNECTION, PROMPT, CAPTURE, SUBTITLE_STYLE, LABS
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,9 +71,13 @@ fun SettingsScreen(
 
     val colors = ALADThemeTokens.colors
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     val haptic = LocalHapticFeedback.current
 
     var activeSheet by remember { mutableStateOf(ActiveSettingsSheet.NONE) }
+    var selectedLanguageTag by remember(configuration) {
+        mutableStateOf(AppLocaleManager.getSelectedTag(context))
+    }
     var shizukuStatus by remember { mutableStateOf(ShizukuHelper.statusLabel()) }
     var shizukuHasPermission by remember { mutableStateOf(ShizukuHelper.hasPermission()) }
 
@@ -118,6 +124,19 @@ fun SettingsScreen(
 
     // Active ModalBottomSheets
     when (activeSheet) {
+        ActiveSettingsSheet.LANGUAGE -> {
+            AppLanguageSheet(
+                selectedTag = selectedLanguageTag,
+                onSelectLanguage = { tag ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    activeSheet = ActiveSettingsSheet.NONE
+                    if (AppLocaleManager.setAppLanguage(context, tag)) {
+                        selectedLanguageTag = tag
+                    }
+                },
+                onDismiss = { activeSheet = ActiveSettingsSheet.NONE }
+            )
+        }
         ActiveSettingsSheet.CONNECTION -> {
             ConnectionAndModelSheet(
                 initialApiKey = apiKey,
@@ -235,79 +254,93 @@ fun SettingsScreen(
                         .padding(horizontal = 18.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Card 1: Appearance Mode (System / Light / Dark — single signature Acoustic Slate & Glacier palette)
+                    // Card 1: General — Appearance Mode & App Language
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.appearance_mode),
-                                    color = colors.textPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = stringResource(R.string.appearance_overlay_note),
-                                    color = colors.textMuted,
-                                    fontSize = 11.sp
-                                )
-                            }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.appearance_mode),
+                                        color = colors.textPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.appearance_overlay_note),
+                                        color = colors.textMuted,
+                                        fontSize = 11.sp
+                                    )
+                                }
 
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(colors.subtleFill)
-                                    .padding(3.dp),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                val options = listOf(
-                                    UserPreferencesRepository.THEME_SYSTEM to stringResource(R.string.theme_system),
-                                    UserPreferencesRepository.THEME_LIGHT to stringResource(R.string.theme_light),
-                                    UserPreferencesRepository.THEME_DARK to stringResource(R.string.theme_dark)
-                                )
-                                options.forEach { (key, label) ->
-                                    val selected = themeMode == key
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(if (selected) colors.sheetSurface else Color.Transparent)
-                                            .then(
-                                                if (selected) {
-                                                    Modifier.border(
-                                                        BorderStroke(1.dp, colors.glassBorder),
-                                                        RoundedCornerShape(10.dp)
-                                                    )
-                                                } else {
-                                                    Modifier
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(13.dp))
+                                        .background(colors.subtleFill)
+                                        .padding(3.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    val options = listOf(
+                                        UserPreferencesRepository.THEME_SYSTEM to stringResource(R.string.theme_system),
+                                        UserPreferencesRepository.THEME_LIGHT to stringResource(R.string.theme_light),
+                                        UserPreferencesRepository.THEME_DARK to stringResource(R.string.theme_dark)
+                                    )
+                                    options.forEach { (key, label) ->
+                                        val selected = themeMode == key
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (selected) colors.sheetSurface else Color.Transparent)
+                                                .then(
+                                                    if (selected) {
+                                                        Modifier.border(
+                                                            BorderStroke(1.dp, colors.glassBorder),
+                                                            RoundedCornerShape(10.dp)
+                                                        )
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                )
+                                                .clickable(role = Role.RadioButton) {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    viewModel.updateThemeMode(key)
                                                 }
+                                                .padding(vertical = 8.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                color = if (selected) colors.textPrimary else colors.textSecondary,
+                                                fontSize = 12.5.sp,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                             )
-                                            .clickable(role = Role.RadioButton) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                viewModel.updateThemeMode(key)
-                                            }
-                                            .padding(vertical = 8.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            color = if (selected) colors.textPrimary else colors.textSecondary,
-                                            fontSize = 12.5.sp,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                                        )
+                                        }
                                     }
                                 }
                             }
+
+                            HorizontalDivider(color = colors.divider, thickness = 1.dp)
+
+                            val currentLangLabel = AppLocaleManager.nativeNameForTag(selectedLanguageTag)
+                                ?: stringResource(R.string.language_system)
+                            SettingsActionRow(
+                                title = stringResource(R.string.app_language),
+                                subtitle = stringResource(R.string.app_language_desc),
+                                badgeText = currentLangLabel,
+                                badgeColor = colors.textSecondary,
+                                onClick = { activeSheet = ActiveSettingsSheet.LANGUAGE }
+                            )
                         }
                     }
 
@@ -1280,5 +1313,109 @@ private fun LabsRoadmapItem(
             fontSize = 12.sp,
             lineHeight = 17.sp
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppLanguageSheet(
+    selectedTag: String,
+    onSelectLanguage: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ALADThemeTokens.colors
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.sheetSurface,
+        scrimColor = colors.scrim,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Language,
+                    contentDescription = null,
+                    tint = colors.mixerDubbing,
+                    modifier = Modifier.size(20.dp)
+                )
+                Column {
+                    Text(
+                        text = stringResource(R.string.app_language),
+                        color = colors.textPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.app_language_sheet_desc),
+                        color = colors.textMuted,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val options = buildList {
+                    add(AppLocaleManager.TAG_SYSTEM to stringResource(R.string.language_system))
+                    AppLocaleManager.supportedAppLanguages.forEach { option ->
+                        add(option.tag to option.nativeName)
+                    }
+                }
+
+                options.forEach { (tag, label) ->
+                    val isSelected = selectedTag == tag
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(
+                                if (isSelected) colors.mixerDubbing.copy(alpha = 0.14f) else colors.subtleFill
+                            )
+                            .border(
+                                BorderStroke(1.dp, if (isSelected) colors.mixerDubbing else colors.glassBorder),
+                                RoundedCornerShape(14.dp)
+                            )
+                            .clickable(role = Role.RadioButton) { onSelectLanguage(tag) }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = label,
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = colors.mixerDubbing,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+        }
     }
 }

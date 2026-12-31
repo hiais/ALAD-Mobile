@@ -84,6 +84,10 @@
     <string name="theme_system">خودکار سیستم</string>
     <string name="theme_light">روشن</string>
     <string name="theme_dark">تاریک</string>
+    <string name="app_language">زبان برنامه</string>
+    <string name="app_language_desc">تغییر زبان نمایش رابط کاربری</string>
+    <string name="app_language_sheet_desc">فوری اعمال می‌شود · مستقل از زبان دوبله</string>
+    <string name="language_system">مطابق سیستم</string>
 
     <!-- Settings Rows & Sheets -->
     <string name="conn_and_model_title">اتصال و مدل جمینای</string>
