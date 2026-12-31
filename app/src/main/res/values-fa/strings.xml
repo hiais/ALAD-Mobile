@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD (دوبله زنده صوتی با هوش مصنوعی)</string>
+    <string name="app_name_full">ALAD</string>
     <string name="system_status">وضعیت سیستم</string>
     <string name="status_connected">دوبله زنده فعال است</string>
     <string name="status_disconnected">آماده</string>
@@ -137,4 +137,23 @@
     <string name="overlay_locked_hint">زیرنویس قفل شد (لمس از زیرنویس عبور می‌کند)</string>
     <string name="overlay_unlocked_hint">قفل زیرنویس باز شد (قابل جابه‌جایی)</string>
     <string name="overlay_drag_tip">بکشید · برای عبور لمس قفل کنید</string>
+
+    <!-- Notification, Quick Settings Tile & Permission Toasts -->
+    <string name="notif_channel_name">سرویس دوبله زنده</string>
+    <string name="notif_channel_desc">وضعیت و کنترل‌های سریع هنگام فعال بودن دوبله زنده</string>
+    <string name="notif_title">دوبله زنده ALAD</string>
+    <string name="notif_status_initializing">در حال آماده‌سازی (%1$s)…</string>
+    <string name="notif_status_connected">زنده · %1$s</string>
+    <string name="notif_status_connected_muted">زنده · صدا بی‌صدا · %1$s</string>
+    <string name="notif_status_subtitle_only">فقط زیرنویس · %1$s</string>
+    <string name="notif_status_reconnecting">در حال اتصال مجدد…</string>
+    <string name="notif_action_mute">بی‌صدا</string>
+    <string name="notif_action_unmute">پخش صدا</string>
+    <string name="notif_action_disconnect">توقف</string>
+    <string name="qs_tile_label">دوبله ALAD</string>
+    <string name="qs_tile_subtitle_active">فعال</string>
+    <string name="qs_tile_subtitle_idle">شروع</string>
+    <string name="toast_screen_capture_denied">مجوز ضبط صدای داخلی رد شد</string>
+    <string name="toast_audio_permission_required">برای دوبله زنده مجوز دسترسی به صدا لازم است</string>
+    <string name="toast_shizuku_fallback">مجوز Shizuku رد شد، استفاده از ضبط استاندارد</string>
 </resources>

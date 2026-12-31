@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD (Live Audio Dubbing Mobile)</string>
+    <string name="app_name_full">ALAD Live</string>
     <string name="system_status">System Status</string>
     <string name="status_connected">Live Dubbing Active</string>
     <string name="status_disconnected">Ready</string>
@@ -137,4 +137,23 @@
     <string name="overlay_locked_hint">Subtitles locked (click-through enabled)</string>
     <string name="overlay_unlocked_hint">Subtitles unlocked (drag to reposition)</string>
     <string name="overlay_drag_tip">Drag · Tap lock to click through</string>
+
+    <!-- Notification, Quick Settings Tile & Permission Toasts -->
+    <string name="notif_channel_name">Live Dubbing Service</string>
+    <string name="notif_channel_desc">Persistent status and quick controls while live dubbing is active</string>
+    <string name="notif_title">ALAD Live</string>
+    <string name="notif_status_initializing">Initializing (%1$s)…</string>
+    <string name="notif_status_connected">Live · %1$s</string>
+    <string name="notif_status_connected_muted">Live · AI Muted · %1$s</string>
+    <string name="notif_status_subtitle_only">Subtitles Only · %1$s</string>
+    <string name="notif_status_reconnecting">Reconnecting…</string>
+    <string name="notif_action_mute">Mute AI</string>
+    <string name="notif_action_unmute">Unmute AI</string>
+    <string name="notif_action_disconnect">Stop</string>
+    <string name="qs_tile_label">ALAD Live</string>
+    <string name="qs_tile_subtitle_active">Live</string>
+    <string name="qs_tile_subtitle_idle">Tap to start</string>
+    <string name="toast_screen_capture_denied">Screen capture permission denied</string>
+    <string name="toast_audio_permission_required">Audio permission is required for live dubbing</string>
+    <string name="toast_shizuku_fallback">Shizuku denied, falling back to Screen Capture</string>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ALAD</string>
-    <string name="app_name_full">ALAD 实时 AI 配音同传</string>
+    <string name="app_name_full">ALAD 同传</string>
     <string name="system_status">系统状态</string>
     <string name="status_connected">实时同传运行中</string>
     <string name="status_disconnected">就绪</string>
@@ -137,4 +137,23 @@
     <string name="overlay_locked_hint">字幕已锁定穿透：可直接操作后方视频</string>
     <string name="overlay_unlocked_hint">字幕已解锁：可拖拽调整位置</string>
     <string name="overlay_drag_tip">拖拽调位 · 点锁穿透视频</string>
+
+    <!-- Notification, Quick Settings Tile & Permission Toasts -->
+    <string name="notif_channel_name">实时同传服务</string>
+    <string name="notif_channel_desc">实时同传运行时的状态显示与快捷控制</string>
+    <string name="notif_title">ALAD 实时同传</string>
+    <string name="notif_status_initializing">正在初始化（%1$s）…</string>
+    <string name="notif_status_connected">同传中 · %1$s</string>
+    <string name="notif_status_connected_muted">同传中 · 配音已静音 · %1$s</string>
+    <string name="notif_status_subtitle_only">仅字幕模式 · %1$s</string>
+    <string name="notif_status_reconnecting">正在重连…</string>
+    <string name="notif_action_mute">静音配音</string>
+    <string name="notif_action_unmute">恢复配音</string>
+    <string name="notif_action_disconnect">停止</string>
+    <string name="qs_tile_label">ALAD 同传</string>
+    <string name="qs_tile_subtitle_active">同传中</string>
+    <string name="qs_tile_subtitle_idle">点击开始</string>
+    <string name="toast_screen_capture_denied">已取消录屏内录授权</string>
+    <string name="toast_audio_permission_required">需要录音权限才能进行音频内录同传</string>
+    <string name="toast_shizuku_fallback">Shizuku 授权未通过，将使用标准录屏模式</string>
 </resources>

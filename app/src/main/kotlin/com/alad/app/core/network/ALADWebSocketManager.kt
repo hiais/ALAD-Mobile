@@ -21,7 +21,7 @@ import org.json.JSONObject
 
 class ALADWebSocketManager(private val client: OkHttpClient) {
     @Volatile
-    private var webSocket: WebSocket? = null
+    private var activeWebSocket: WebSocket? = null
 
     var onBinaryMessageReceived: ((ByteArray) -> Unit)? = null
     var onTextMessageReceived: ((String) -> Unit)? = null
@@ -219,8 +219,8 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
     }
 
     private fun openSocket(params: ConnectionParams, handle: String?) {
-        val oldSocket = webSocket
-        webSocket = null
+        val oldSocket = activeWebSocket
+        activeWebSocket = null
         oldSocket?.close(1000, "Reconnecting")
 
         val finalUrl = buildWebSocketUrl(params.customWsUrl, params.apiKey)
@@ -232,9 +232,9 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         isSetupComplete = false
         usedResumptionOnCurrentSocket = !handle.isNullOrBlank()
 
-        webSocket = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(ws: WebSocket, response: Response) {
-                if (ws !== webSocket) return
+        activeWebSocket = client.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (webSocket !== activeWebSocket) return
                 Log.d(TAG, "WebSocket opened (resume=${usedResumptionOnCurrentSocket})")
                 onStatusChanged?.invoke("Connected")
                 val payload = buildSetupPayload(
@@ -247,21 +247,21 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
                     resumptionHandle = handle
                 )
                 Log.d(TAG, "Sending setup for model=${params.modelName}, target=${params.targetLang}")
-                ws.send(payload.toString())
+                webSocket.send(payload.toString())
             }
 
-            override fun onMessage(ws: WebSocket, text: String) {
-                if (ws !== webSocket) return
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                if (webSocket !== activeWebSocket) return
                 handleServerMessage(text)
             }
 
-            override fun onMessage(ws: WebSocket, bytes: ByteString) {
-                if (ws !== webSocket) return
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                if (webSocket !== activeWebSocket) return
                 handleServerMessage(bytes.utf8())
             }
 
-            override fun onClosing(ws: WebSocket, code: Int, reason: String) {
-                if (ws !== webSocket) return
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                if (webSocket !== activeWebSocket) return
                 isSetupComplete = false
                 Log.w(TAG, "WebSocket closing: code=$code reason=$reason")
                 if (isIntentionalDisconnect) {
@@ -275,8 +275,8 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
                 }
             }
 
-            override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
-                if (ws !== webSocket) return
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (webSocket !== activeWebSocket) return
                 isSetupComplete = false
                 val httpCode = response?.code
                 Log.e(TAG, "WebSocket failure (http=$httpCode): ${t.message}")
@@ -451,7 +451,7 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
     }
 
     private fun sendAudioNow(base64Audio: String) {
-        val ws = webSocket ?: return
+        val ws = activeWebSocket ?: return
         val inputPayload = JSONObject().apply {
             put("realtimeInput", JSONObject().apply {
                 put("audio", JSONObject().apply {
@@ -472,8 +472,8 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         synchronized(pendingAudioLock) {
             pendingAudio.clear()
         }
-        val oldSocket = webSocket
-        webSocket = null
+        val oldSocket = activeWebSocket
+        activeWebSocket = null
         oldSocket?.close(1000, "User requested stop")
         onStatusChanged?.invoke("Disconnected")
     }

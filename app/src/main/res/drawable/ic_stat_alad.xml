@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Secondary acoustic wave -->
+    <path
+        android:pathData="M2.5,14.8 C7.3,9.8 10.3,9.8 12.6,13.4 C15.2,17.0 18.2,14.6 21.5,11.0"
+        android:strokeWidth="1.5"
+        android:strokeColor="#B3FFFFFF"
+        android:strokeLineCap="round" />
+
+    <!-- Primary acoustic wave -->
+    <path
+        android:pathData="M2.5,12 C6.6,5.2 10.0,5.2 12.0,12 C14.0,18.8 17.4,18.8 21.5,12"
+        android:strokeWidth="2.3"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+</vector>

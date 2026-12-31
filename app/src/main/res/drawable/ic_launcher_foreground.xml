@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft ambient glow behind the dual waveforms (strictly inside 66dp safe zone) -->
+    <path
+        android:pathData="M28,60.6 C41.52,46.96 49.84,46.96 56.08,56.64 C63.36,66.32 71.68,60.16 80,50.48"
+        android:strokeWidth="9.5"
+        android:strokeColor="#2AA78BFA"
+        android:strokeLineCap="round" />
+
+    <path
+        android:pathData="M28,54 C39.44,35.52 48.8,35.52 54,54 C59.2,72.48 68.56,72.48 80,54"
+        android:strokeWidth="11.5"
+        android:strokeColor="#3338BDF8"
+        android:strokeLineCap="round" />
+
+    <!-- Secondary lavender acoustic wave (original audio track) -->
+    <path
+        android:pathData="M28,60.6 C41.52,46.96 49.84,46.96 56.08,56.64 C63.36,66.32 71.68,60.16 80,50.48"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="28"
+                android:startY="56"
+                android:endX="80"
+                android:endY="54"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#D9A78BFA" />
+                <item android:offset="1.0" android:color="#E6818CF8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Primary cyan-to-indigo acoustic wave (AI dubbed voice track) -->
+    <path
+        android:pathData="M28,54 C39.44,35.52 48.8,35.52 54,54 C59.2,72.48 68.56,72.48 80,54"
+        android:strokeWidth="5.8"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="28"
+                android:startY="54"
+                android:endX="80"
+                android:endY="54"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF22D3EE" />
+                <item android:offset="0.52" android:color="#FF38BDF8" />
+                <item android:offset="1.0" android:color="#FF6366F1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

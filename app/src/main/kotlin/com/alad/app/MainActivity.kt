@@ -48,9 +48,14 @@ import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        const val EXTRA_OPEN_SETTINGS = "EXTRA_OPEN_SETTINGS"
+    }
+
     private lateinit var repository: UserPreferencesRepository
     private lateinit var mainViewModel: MainViewModel
     private var pendingStartAfterShizukuGrant = false
+    private val currentScreenState = mutableStateOf("MAIN")
 
     private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == ShizukuHelper.PERMISSION_REQUEST_CODE && pendingStartAfterShizukuGrant) {
@@ -58,7 +63,7 @@ class MainActivity : ComponentActivity() {
             if (grantResult == PackageManager.PERMISSION_GRANTED) {
                 startShizukuDubbingService()
             } else {
-                Toast.makeText(this, "Shizuku denied, falling back to MediaProjection", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.toast_shizuku_fallback), Toast.LENGTH_SHORT).show()
                 checkAudioPermissionsAndLaunchCapture()
             }
         }
@@ -70,7 +75,7 @@ class MainActivity : ComponentActivity() {
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             startMediaProjectionDubbingService(result.resultCode, result.data!!)
         } else {
-            Toast.makeText(this, "Screen capture permission denied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_screen_capture_denied), Toast.LENGTH_SHORT).show()
             mainViewModel.updateStatus("Disconnected")
         }
     }
@@ -83,7 +88,7 @@ class MainActivity : ComponentActivity() {
         if (audioGranted) {
             launchScreenCapture()
         } else {
-            Toast.makeText(this, "Audio permission is required", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_audio_permission_required), Toast.LENGTH_SHORT).show()
             mainViewModel.updateStatus("Disconnected")
         }
     }
@@ -99,6 +104,10 @@ class MainActivity : ComponentActivity() {
 
         repository = UserPreferencesRepository(applicationContext)
         mainViewModel = ViewModelProvider(this, MainViewModelFactory(repository))[MainViewModel::class.java]
+        if (intent?.getBooleanExtra(EXTRA_OPEN_SETTINGS, false) == true) {
+            currentScreenState.value = "SETTINGS"
+            intent.removeExtra(EXTRA_OPEN_SETTINGS)
+        }
 
         try {
             Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
@@ -134,7 +143,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    var currentScreen by remember { mutableStateOf("MAIN") }
+                    var currentScreen by currentScreenState
 
                     BackHandler(enabled = currentScreen == "SETTINGS") {
                         currentScreen = "MAIN"
@@ -163,6 +172,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
+            currentScreenState.value = "SETTINGS"
+            intent.removeExtra(EXTRA_OPEN_SETTINGS)
         }
     }
 

@@ -209,6 +209,26 @@ class OverlayWidgetService : LifecycleService() {
                                 startService(intent)
                             } else {
                                 lifecycleScope.launch {
+                                    val apiKey = prefsRepo.apiKeyFlow.first().trim()
+                                    if (apiKey.isEmpty()) {
+                                        Toast.makeText(
+                                            this@OverlayWidgetService,
+                                            getString(R.string.api_key_required_toast),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        val settingsIntent = Intent(
+                                            this@OverlayWidgetService,
+                                            com.alad.app.MainActivity::class.java
+                                        ).apply {
+                                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                                Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                            putExtra(com.alad.app.MainActivity.EXTRA_OPEN_SETTINGS, true)
+                                        }
+                                        startActivity(settingsIntent)
+                                        return@launch
+                                    }
+
                                     val captureMode = prefsRepo.captureModeFlow.first()
                                     if (captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO && ShizukuHelper.hasPermission()) {
                                         val intent = Intent(this@OverlayWidgetService, AudioDubbingForegroundService::class.java).apply {

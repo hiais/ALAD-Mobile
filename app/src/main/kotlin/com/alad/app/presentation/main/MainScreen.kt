@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.*
 import androidx.compose.animation.fadeIn
@@ -44,7 +46,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +60,8 @@ import com.alad.app.R
 import com.alad.app.core.service.OverlayWidgetService
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -86,6 +93,41 @@ fun MainScreen(
     val colors = ALADThemeTokens.colors
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
+    var canDrawOverlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                canDrawOverlay = Settings.canDrawOverlays(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val overlayPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        coroutineScope.launch {
+            var granted = Settings.canDrawOverlays(context)
+            if (!granted) {
+                // Handle OEM AppOps propagation delay (ColorOS / HyperOS / One UI)
+                delay(350)
+                granted = Settings.canDrawOverlays(context)
+            }
+            canDrawOverlay = granted
+            if (granted && !OverlayWidgetService.isWidgetActive.value) {
+                context.startService(Intent(context, OverlayWidgetService::class.java))
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.overlay_enabled_toast),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     var showHelpDialog by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
@@ -627,7 +669,6 @@ fun MainScreen(
                                 }
 
                                 // Floating Overlay Quick Toggle Chip
-                                val canDrawOverlay = Settings.canDrawOverlays(context)
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
@@ -650,7 +691,7 @@ fun MainScreen(
                                                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                                     Uri.parse("package:${context.packageName}")
                                                 )
-                                                context.startActivity(intent)
+                                                overlayPermissionLauncher.launch(intent)
                                             } else {
                                                 val intent = Intent(context, OverlayWidgetService::class.java)
                                                 if (isWidgetActive) {
