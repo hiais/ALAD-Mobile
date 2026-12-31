@@ -28,6 +28,7 @@ import kotlin.math.tanh
  *   reclaims focus on video change, and causes podcast apps to auto-pause.
  */
 class AudioPlayerManager(private val context: Context) {
+    @Volatile
     private var audioTrack: AudioTrack? = null
 
     private var playerDispatcher: ExecutorCoroutineDispatcher? = null
@@ -184,6 +185,15 @@ class AudioPlayerManager(private val context: Context) {
         if (!isStarted) return
         isStarted = false
 
+        val track = audioTrack
+        audioTrack = null
+        try {
+            // Stop first to unblock any in-flight AudioTrack.write() on the playback thread
+            track?.stop()
+        } catch (e: Exception) {
+            Log.w(TAG, "Error stopping audioTrack", e)
+        }
+
         playbackJob?.cancel()
         playbackJob = null
         audioChannel?.close()
@@ -196,11 +206,9 @@ class AudioPlayerManager(private val context: Context) {
         playerDispatcher = null
 
         try {
-            audioTrack?.stop()
-            audioTrack?.release()
+            track?.release()
         } catch (e: Exception) {
-            Log.w(TAG, "Error stopping audioTrack", e)
+            Log.w(TAG, "Error releasing audioTrack", e)
         }
-        audioTrack = null
     }
 }

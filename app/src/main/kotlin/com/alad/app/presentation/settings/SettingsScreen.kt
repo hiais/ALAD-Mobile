@@ -73,17 +73,13 @@ fun SettingsScreen(
         mutableStateOf(AppLocaleManager.getSelectedTag(context))
     }
     // Use cached snapshot on first frame (0 main-thread Binder IPCs during slide-in transition)
-    val initialShizuku = remember { ShizukuHelper.cachedStatusSnapshot() }
-    var shizukuStatus by remember { mutableStateOf(initialShizuku.first) }
-    var shizukuHasPermission by remember { mutableStateOf(initialShizuku.second) }
+    var shizukuSnapshot by remember { mutableStateOf(ShizukuHelper.cachedStatusSnapshot()) }
 
     fun refreshShizukuAsync() {
         coroutineScope.launch {
-            val (label, granted) = withContext(Dispatchers.IO) {
+            shizukuSnapshot = withContext(Dispatchers.IO) {
                 ShizukuHelper.refreshStatusSnapshot()
             }
-            shizukuStatus = label
-            shizukuHasPermission = granted
         }
     }
 
@@ -174,8 +170,9 @@ fun SettingsScreen(
         ActiveSettingsSheet.CAPTURE -> {
             CaptureBackendSheet(
                 captureMode = captureMode,
-                shizukuStatus = shizukuStatus,
-                shizukuHasPermission = shizukuHasPermission,
+                shizukuStatus = shizukuSnapshot.label,
+                shizukuAvailable = shizukuSnapshot.isAvailable,
+                shizukuHasPermission = shizukuSnapshot.hasPermission,
                 onSelectMode = { mode ->
                     haptic.tick()
                     viewModel.updateCaptureMode(mode)
@@ -343,9 +340,9 @@ fun SettingsScreen(
                             // Row 3: Audio Capture Backend (cleanly separated from glossary)
                             SettingsActionRow(
                                 title = stringResource(R.string.capture_backend_title),
-                                subtitle = shizukuStatus,
+                                subtitle = shizukuSnapshot.label,
                                 badgeText = if (captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO) "Shizuku" else "MediaProj",
-                                badgeColor = if (shizukuHasPermission) colors.mixerDubbing else colors.textMuted,
+                                badgeColor = if (shizukuSnapshot.hasPermission) colors.mixerDubbing else colors.textMuted,
                                 onClick = {
                                     refreshShizukuAsync()
                                     activeSheet = ActiveSettingsSheet.CAPTURE
@@ -852,6 +849,7 @@ private fun PromptGlossarySheet(
 private fun CaptureBackendSheet(
     captureMode: String,
     shizukuStatus: String,
+    shizukuAvailable: Boolean,
     shizukuHasPermission: Boolean,
     onSelectMode: (String) -> Unit,
     onAuthorizeShizuku: () -> Unit,
@@ -889,7 +887,7 @@ private fun CaptureBackendSheet(
                         fontSize = 12.sp
                     )
                 }
-                if (ShizukuHelper.isAvailable() && !shizukuHasPermission) {
+                if (shizukuAvailable && !shizukuHasPermission) {
                     TextButton(onClick = onAuthorizeShizuku) {
                         Text(
                             text = stringResource(R.string.authorize_shizuku),
@@ -1055,7 +1053,7 @@ private fun SubtitleStyleSheet(
                                 Modifier
                             }
                         )
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

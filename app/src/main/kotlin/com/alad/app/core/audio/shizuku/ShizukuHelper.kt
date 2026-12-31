@@ -3,14 +3,21 @@ package com.alad.app.core.audio.shizuku
 import android.content.pm.PackageManager
 import rikka.shizuku.Shizuku
 
+data class ShizukuStatusSnapshot(
+    val label: String,
+    val isAvailable: Boolean,
+    val hasPermission: Boolean
+)
+
 object ShizukuHelper {
     const val PERMISSION_REQUEST_CODE = 10042
 
     @Volatile
-    private var cachedHasPermission: Boolean = false
-
-    @Volatile
-    private var cachedStatusLabel: String = "Shizuku Not Running"
+    private var cachedSnapshot: ShizukuStatusSnapshot = ShizukuStatusSnapshot(
+        label = "Shizuku Not Running",
+        isAvailable = false,
+        hasPermission = false
+    )
 
     fun isAvailable(): Boolean {
         return try {
@@ -20,23 +27,7 @@ object ShizukuHelper {
         }
     }
 
-    fun hasPermission(): Boolean {
-        if (!isAvailable()) {
-            cachedHasPermission = false
-            return false
-        }
-        val granted = try {
-            if (Shizuku.isPreV11()) {
-                false
-            } else {
-                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-            }
-        } catch (_: Throwable) {
-            false
-        }
-        cachedHasPermission = granted
-        return granted
-    }
+    fun hasPermission(): Boolean = refreshStatusSnapshot().hasPermission
 
     fun requestPermission(requestCode: Int = PERMISSION_REQUEST_CODE): Boolean {
         if (!isAvailable()) return false
@@ -52,12 +43,12 @@ object ShizukuHelper {
     /**
      * Returns the last-known Shizuku status without performing any synchronous Binder IPC.
      */
-    fun cachedStatusSnapshot(): Pair<String, Boolean> = cachedStatusLabel to cachedHasPermission
+    fun cachedStatusSnapshot(): ShizukuStatusSnapshot = cachedSnapshot
 
     /**
      * Queries Shizuku binder once (call off main thread) and refreshes the cached snapshot.
      */
-    fun refreshStatusSnapshot(): Pair<String, Boolean> {
+    fun refreshStatusSnapshot(): ShizukuStatusSnapshot {
         val available = isAvailable()
         val granted = if (available) {
             try {
@@ -74,10 +65,14 @@ object ShizukuHelper {
             available -> "Shizuku Needs Permission"
             else -> "Shizuku Not Running"
         }
-        cachedHasPermission = granted
-        cachedStatusLabel = label
-        return label to granted
+        val snapshot = ShizukuStatusSnapshot(
+            label = label,
+            isAvailable = available,
+            hasPermission = granted
+        )
+        cachedSnapshot = snapshot
+        return snapshot
     }
 
-    fun statusLabel(): String = refreshStatusSnapshot().first
+    fun statusLabel(): String = refreshStatusSnapshot().label
 }

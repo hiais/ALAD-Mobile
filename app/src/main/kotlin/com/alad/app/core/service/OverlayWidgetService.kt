@@ -56,7 +56,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
@@ -82,8 +81,10 @@ import com.alad.app.ui.theme.CinemaSubtitleText
 import com.alad.app.ui.theme.OverlayCinemaColors
 import com.alad.app.ui.theme.cinemaSourceFontSp
 import com.alad.app.ui.theme.rememberALADHaptic
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -111,14 +112,12 @@ class OverlayWidgetService : LifecycleService() {
     // Subpixel float accumulators so slow dragging never stutters from Int truncation
     private var ctrlAccX = 24f
     private var ctrlAccY = 220f
-    private var subAccX = 0f
     private var subAccY = 90f
-    private var portraitSubX = 0
     private var portraitSubY = 100
-    private var landscapeSubX = 0
-    private var landscapeSubY = 32
+    private var landscapeSubY = 28
     private var snapAnimator: ValueAnimator? = null
     private var activeToast: Toast? = null
+    private val overlayViewportDp = MutableStateFlow(360 to 780)
 
     private fun showShortToast(resId: Int) {
         activeToast?.cancel()
@@ -128,32 +127,58 @@ class OverlayWidgetService : LifecycleService() {
     private val savedStateRegistryOwner by lazy { ServiceSavedStateRegistryOwner(this) }
     private val viewModelStoreOwner by lazy { ServiceViewModelStoreOwner() }
 
-    private fun screenMetrics(): Pair<Int, Int> {
-        val dm = resources.displayMetrics
-        return dm.widthPixels.coerceAtLeast(320) to dm.heightPixels.coerceAtLeast(320)
+    private fun screenMetrics(config: Configuration = resources.configuration): Pair<Int, Int> {
+        var w: Int
+        var h: Int
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && ::windowManager.isInitialized) {
+            val bounds = windowManager.currentWindowMetrics.bounds
+            w = bounds.width()
+            h = bounds.height()
+        } else {
+            val dm = resources.displayMetrics
+            w = dm.widthPixels
+            h = dm.heightPixels
+        }
+        w = w.coerceAtLeast(320)
+        h = h.coerceAtLeast(320)
+        if (config.orientation == Configuration.ORIENTATION_LANDSCAPE && w < h) {
+            val tmp = w; w = h; h = tmp
+        } else if (config.orientation == Configuration.ORIENTATION_PORTRAIT && w > h) {
+            val tmp = w; w = h; h = tmp
+        }
+        return w to h
+    }
+
+    private fun screenMetricsDp(config: Configuration = resources.configuration): Pair<Int, Int> {
+        val (pxW, pxH) = screenMetrics(config)
+        val density = resources.displayMetrics.density.coerceAtLeast(1f)
+        return (pxW / density).roundToInt().coerceAtLeast(320) to
+            (pxH / density).roundToInt().coerceAtLeast(320)
     }
 
     private fun isLandscapeOrientation(): Boolean {
-        val orientation = resources.configuration.orientation
-        if (orientation == Configuration.ORIENTATION_LANDSCAPE) return true
-        if (orientation == Configuration.ORIENTATION_PORTRAIT) return false
-        val (sw, sh) = screenMetrics()
-        return sw > sh
+        val (w, h) = overlayViewportDp.value
+        return w > h
     }
 
-    private fun clampControllerParams(p: WindowManager.LayoutParams) {
-        val (sw, sh) = screenMetrics()
+    private fun clampControllerParams(
+        p: WindowManager.LayoutParams,
+        config: Configuration = resources.configuration
+    ) {
+        val (sw, sh) = screenMetrics(config)
         val marginX = (sw * 0.82f).toInt().coerceAtLeast(48)
         val marginY = (sh * 0.86f).toInt().coerceAtLeast(80)
         p.x = p.x.coerceIn(0, marginX)
         p.y = p.y.coerceIn(0, marginY)
     }
 
-    private fun clampSubtitleParams(p: WindowManager.LayoutParams) {
-        val (sw, sh) = screenMetrics()
-        val maxOffsetX = (sw * 0.30f).toInt()
+    private fun clampSubtitleParams(
+        p: WindowManager.LayoutParams,
+        config: Configuration = resources.configuration
+    ) {
+        val (_, sh) = screenMetrics(config)
         val maxOffsetY = (sh * 0.72f).toInt().coerceAtLeast(60)
-        p.x = p.x.coerceIn(-maxOffsetX, maxOffsetX)
+        p.x = 0
         p.y = p.y.coerceIn(16, maxOffsetY)
     }
 
@@ -204,9 +229,10 @@ class OverlayWidgetService : LifecycleService() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         snapAnimator?.cancel()
+        overlayViewportDp.value = screenMetricsDp(newConfig)
         if (isControllerViewAttached) {
             controllerParams?.let { p ->
-                clampControllerParams(p)
+                clampControllerParams(p, newConfig)
                 ctrlAccX = p.x.toFloat()
                 ctrlAccY = p.y.toFloat()
                 try { windowManager.updateViewLayout(controllerComposeView, p) } catch (_: Exception) {}
@@ -214,16 +240,9 @@ class OverlayWidgetService : LifecycleService() {
         }
         if (isSubtitleViewAttached) {
             subtitleParams?.let { p ->
-                val isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
-                if (isLandscape) {
-                    p.x = landscapeSubX
-                    p.y = landscapeSubY
-                } else {
-                    p.x = portraitSubX
-                    p.y = portraitSubY
-                }
-                clampSubtitleParams(p)
-                subAccX = p.x.toFloat()
+                p.x = 0
+                p.y = if (isLandscapeOrientation()) landscapeSubY else portraitSubY
+                clampSubtitleParams(p, newConfig)
                 subAccY = p.y.toFloat()
                 try { windowManager.updateViewLayout(subtitleComposeView, p) } catch (_: Exception) {}
             }
@@ -245,6 +264,7 @@ class OverlayWidgetService : LifecycleService() {
         }
         isWidgetActive.value = true
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        overlayViewportDp.value = screenMetricsDp()
 
         val layoutFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -283,6 +303,8 @@ class OverlayWidgetService : LifecycleService() {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             x = 0
             y = 90
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
         val prefsRepo = UserPreferencesRepository(applicationContext)
@@ -486,23 +508,20 @@ class OverlayWidgetService : LifecycleService() {
             setContent {
                 ALADTheme(darkTheme = true) {
                     FloatingCinemaSubtitles(
+                        viewportDpFlow = overlayViewportDp,
                         onDragStart = {
                             subtitleParams?.let { p ->
-                                subAccX = p.x.toFloat()
                                 subAccY = p.y.toFloat()
                             }
                         },
-                        onDrag = { dx, dy ->
+                        onDrag = { _, dy ->
                             subtitleParams?.let { p ->
-                                val (sw, sh) = screenMetrics()
-                                val maxOffsetX = sw * 0.30f
+                                val (_, sh) = screenMetrics()
                                 val maxOffsetY = (sh * 0.72f).coerceAtLeast(60f)
-                                subAccX = (subAccX + dx).coerceIn(-maxOffsetX, maxOffsetX)
                                 subAccY = (subAccY - dy).coerceIn(16f, maxOffsetY)
-                                val newX = subAccX.roundToInt()
                                 val newY = subAccY.roundToInt()
-                                if (newX != p.x || newY != p.y) {
-                                    p.x = newX
+                                if (p.x != 0 || newY != p.y) {
+                                    p.x = 0
                                     p.y = newY
                                     clampSubtitleParams(p)
                                     try { windowManager.updateViewLayout(subtitleComposeView, p) } catch (_: Exception) {}
@@ -511,21 +530,19 @@ class OverlayWidgetService : LifecycleService() {
                         },
                         onDragEnd = {
                             subtitleParams?.let { p ->
-                                subAccX = p.x.toFloat()
+                                p.x = 0
                                 subAccY = p.y.toFloat()
                                 val landscape = isLandscapeOrientation()
                                 if (landscape) {
-                                    landscapeSubX = p.x
                                     landscapeSubY = p.y
                                 } else {
-                                    portraitSubX = p.x
                                     portraitSubY = p.y
                                 }
                                 lifecycleScope.launch {
                                     if (landscape) {
-                                        prefsRepo.updateOverlaySubtitleLandPos(p.x, p.y)
+                                        prefsRepo.updateOverlaySubtitleLandPos(0, p.y)
                                     } else {
-                                        prefsRepo.updateOverlaySubtitlePos(p.x, p.y)
+                                        prefsRepo.updateOverlaySubtitlePos(0, p.y)
                                     }
                                 }
                             }
@@ -568,21 +585,13 @@ class OverlayWidgetService : LifecycleService() {
                     windowManager.updateViewLayout(controllerComposeView, p)
                 }
 
-                portraitSubX = prefsRepo.overlaySubXFlow.first()
                 portraitSubY = prefsRepo.overlaySubYFlow.first()
-                landscapeSubX = prefsRepo.overlaySubLandXFlow.first()
                 landscapeSubY = prefsRepo.overlaySubLandYFlow.first()
                 if (isSubtitleViewAttached) {
                     subtitleParams?.let { p ->
-                        if (isLandscapeOrientation()) {
-                            p.x = landscapeSubX
-                            p.y = landscapeSubY
-                        } else {
-                            p.x = portraitSubX
-                            p.y = portraitSubY
-                        }
+                        p.x = 0
+                        p.y = if (isLandscapeOrientation()) landscapeSubY else portraitSubY
                         clampSubtitleParams(p)
-                        subAccX = p.x.toFloat()
                         subAccY = p.y.toFloat()
                         windowManager.updateViewLayout(subtitleComposeView, p)
                     }
@@ -603,6 +612,8 @@ class OverlayWidgetService : LifecycleService() {
                 prefsRepo.dubbingModeFlow.collect { mode ->
                     DubbingSessionRepository.setDubbingMode(mode)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 android.util.Log.w("OverlayWidgetService", "Failed to observe dubbingModeFlow", e)
             }
@@ -612,6 +623,8 @@ class OverlayWidgetService : LifecycleService() {
                 prefsRepo.showDualSubtitlesFlow.collect { showDual ->
                     DubbingSessionRepository.setShowDualSubtitles(showDual)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 android.util.Log.w("OverlayWidgetService", "Failed to observe showDualSubtitlesFlow", e)
             }
@@ -709,6 +722,7 @@ fun FloatingControllerCapsule(
     onToggle: (Boolean) -> Unit
 ) {
     val isRunning by DubbingSessionRepository.isDubbingRunning.collectAsState()
+    val inForeground by DubbingSessionRepository.isAppInForeground.collectAsState()
     val isSubtitleVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
     val showDualSubtitles by DubbingSessionRepository.showDualSubtitles.collectAsState()
     val dubbingMode by DubbingSessionRepository.dubbingMode.collectAsState()
@@ -724,20 +738,23 @@ fun FloatingControllerCapsule(
     var interactionTick by remember { mutableIntStateOf(0) }
 
     // Tell capture hot-path whether equalizer bars are visibly rendering amplitude
-    LaunchedEffect(isRunning, isTucked) {
-        DubbingSessionRepository.setOverlayCapsuleExpanded(isRunning && !isTucked)
+    LaunchedEffect(isRunning, isTucked, inForeground) {
+        DubbingSessionRepository.setOverlayCapsuleExpanded(isRunning && !isTucked && !inForeground)
     }
     DisposableEffect(Unit) {
         onDispose { DubbingSessionRepository.setOverlayCapsuleExpanded(false) }
     }
 
-    // Auto-tuck to edge after 5.5s idle while dubbing so video viewing stays distraction-free
-    LaunchedEffect(isRunning, isTucked, interactionTick) {
-        if (isRunning && !isTucked) {
+    // Auto-tuck to edge after 5.5s idle ONLY while overlay is actually visible outside the app
+    LaunchedEffect(isRunning, isTucked, inForeground, interactionTick) {
+        if (isRunning && !isTucked && !inForeground) {
             delay(5500L)
             onSnapToEdge { isTucked = true }
         }
     }
+
+    // Suspend hidden overlay UI composition while app is in foreground (stops hidden 60Hz halo/equalizer animations)
+    if (inForeground) return
 
     if (isTucked) {
         // Minimal translucent glowing edge handle (tap to expand smoothly)
@@ -1065,6 +1082,30 @@ private fun CapsuleActionIcon(
 
 @Composable
 fun FloatingCinemaSubtitles(
+    viewportDpFlow: StateFlow<Pair<Int, Int>>,
+    onDragStart: () -> Unit,
+    onDrag: (Float, Float) -> Unit,
+    onDragEnd: () -> Unit
+) {
+    // Gate composition before subscribing to high-frequency subtitle deltas when the overlay window is GONE
+    val isRunning by DubbingSessionRepository.isDubbingRunning.collectAsState()
+    val isVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
+    val inForeground by DubbingSessionRepository.isAppInForeground.collectAsState()
+    val dubbingMode by DubbingSessionRepository.dubbingMode.collectAsState()
+    if (!isRunning || !isVisible || inForeground || dubbingMode == UserPreferencesRepository.MODE_AUDIO_ONLY) {
+        return
+    }
+    FloatingCinemaSubtitlesContent(
+        viewportDpFlow = viewportDpFlow,
+        onDragStart = onDragStart,
+        onDrag = onDrag,
+        onDragEnd = onDragEnd
+    )
+}
+
+@Composable
+private fun FloatingCinemaSubtitlesContent(
+    viewportDpFlow: StateFlow<Pair<Int, Int>>,
     onDragStart: () -> Unit,
     onDrag: (Float, Float) -> Unit,
     onDragEnd: () -> Unit
@@ -1077,14 +1118,16 @@ fun FloatingCinemaSubtitles(
     val subtitleFontSize by DubbingSessionRepository.subtitleFontSize.collectAsState()
     val subtitleBgAlpha by DubbingSessionRepository.subtitleBgAlpha.collectAsState()
     val subtitleWidthDp by DubbingSessionRepository.subtitleWidthDp.collectAsState()
+    val viewportDp by viewportDpFlow.collectAsState()
 
-    val config = LocalConfiguration.current
-    val isLandscape = config.screenWidthDp > config.screenHeightDp
-    val maxScreenWidth = (config.screenWidthDp * 0.90f).coerceAtLeast(240f)
+    val screenWidthDp = viewportDp.first
+    val screenHeightDp = viewportDp.second
+    val isLandscape = screenWidthDp > screenHeightDp
+    val maxScreenWidth = (screenWidthDp * 0.92f).coerceAtLeast(240f)
     val effectiveWidth = if (isLandscape) {
         val widthRatio = ((subtitleWidthDp - 240f) / 180f).coerceIn(0f, 1f)
-        val landscapeRatio = 0.58f + widthRatio * 0.24f
-        (config.screenWidthDp * landscapeRatio).coerceIn(360f, 720f).coerceAtMost(maxScreenWidth).dp
+        val landscapeRatio = 0.74f + widthRatio * 0.14f
+        (screenWidthDp * landscapeRatio).coerceIn(460f, 780f).coerceAtMost(maxScreenWidth).dp
     } else {
         subtitleWidthDp.toFloat().coerceAtMost(maxScreenWidth).dp
     }
@@ -1097,17 +1140,21 @@ fun FloatingCinemaSubtitles(
     val hasAnyText = hasSourceText || hasTargetText
     val shouldRenderCard = hasAnyText || isErrorOrReconnecting || !isLocked
 
-    val borderMod = if (subtitleBgAlpha >= 0.15f) {
-        Modifier.border(
+    val effectiveBgAlpha = if (!isLocked) subtitleBgAlpha.coerceAtLeast(0.45f) else subtitleBgAlpha
+    val borderMod = when {
+        !isLocked -> Modifier.border(
+            BorderStroke(1.dp, OverlayCinemaColors.AccentCyan.copy(alpha = 0.65f)),
+            shape = RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP)
+        )
+        subtitleBgAlpha >= 0.15f -> Modifier.border(
             BorderStroke(1.dp, OverlayCinemaColors.SubtitleBorder),
             shape = RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP)
         )
-    } else {
-        Modifier
+        else -> Modifier
     }
 
     val dragMod = if (!isLocked) {
-        Modifier.pointerInput(Unit) {
+        Modifier.pointerInput(isLocked) {
             detectDragGestures(
                 onDragStart = { onDragStart() },
                 onDragEnd = { onDragEnd() },
@@ -1128,13 +1175,12 @@ fun FloatingCinemaSubtitles(
     ) {
         Box(
             modifier = Modifier
-                .padding(horizontal = 12.dp)
                 .width(effectiveWidth)
                 .clip(RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP))
-                .background(OverlayCinemaColors.SubtitleBgBase.copy(alpha = subtitleBgAlpha))
+                .background(OverlayCinemaColors.SubtitleBgBase.copy(alpha = effectiveBgAlpha))
                 .then(borderMod)
                 .then(dragMod)
-                .padding(horizontal = 14.dp, vertical = 9.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // Subtle drag bar shown ONLY when unlocked (zero permanent header clutter!)
@@ -1228,7 +1274,7 @@ fun FloatingCinemaSubtitles(
                                         .fillMaxWidth()
                                         .heightIn(max = sourceMaxHeight)
                                         .topFadeEdge(enabled = showSourceTopFade, fadePx = topFadePx)
-                                        .verticalScroll(sourceScroll)
+                                        .verticalScroll(sourceScroll, enabled = false)
                                 ) {
                                     CinemaSubtitleText(
                                         text = liveSourceSubtitleText,
@@ -1251,7 +1297,7 @@ fun FloatingCinemaSubtitles(
                                         .fillMaxWidth()
                                         .heightIn(max = targetMaxHeight)
                                         .topFadeEdge(enabled = showTargetTopFade, fadePx = topFadePx)
-                                        .verticalScroll(targetScroll)
+                                        .verticalScroll(targetScroll, enabled = false)
                                 ) {
                                     CinemaSubtitleText(
                                         text = liveSubtitleText,
