@@ -1,5 +1,6 @@
 package com.alad.app.core.service
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
@@ -136,6 +137,7 @@ class ALADTileService : TileService() {
         }
     }
 
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun launchActivityAndCollapse(intent: Intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -157,11 +159,9 @@ class ALADTileService : TileService() {
         tile.state = if (isRunning) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = getString(R.string.qs_tile_label)
         tile.icon = Icon.createWithResource(this, R.drawable.ic_stat_alad)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = getString(
-                if (isRunning) R.string.qs_tile_subtitle_active else R.string.qs_tile_subtitle_idle
-            )
-        }
+        tile.subtitle = getString(
+            if (isRunning) R.string.qs_tile_subtitle_active else R.string.qs_tile_subtitle_idle
+        )
         tile.updateTile()
     }
 }

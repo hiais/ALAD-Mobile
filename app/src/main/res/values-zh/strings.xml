@@ -137,6 +137,8 @@
     <string name="overlay_locked_hint">字幕已锁定穿透：可直接操作后方视频</string>
     <string name="overlay_unlocked_hint">字幕已解锁：可拖拽调整位置</string>
     <string name="overlay_drag_tip">拖拽调位 · 点锁穿透视频</string>
+    <string name="overlay_switched_to_hybrid">已开启字幕，同步切换为「语音+字幕」模式</string>
+    <string name="overlay_voice_switched_to_hybrid">已开启配音，同步切换为「语音+字幕」模式</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">实时同传服务</string>

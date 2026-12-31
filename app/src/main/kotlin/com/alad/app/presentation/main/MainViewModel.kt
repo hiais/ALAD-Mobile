@@ -171,6 +171,12 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
     }
 
     fun updateDubbingMode(mode: String) {
+        DubbingSessionRepository.setDubbingMode(mode)
+        if (mode != UserPreferencesRepository.MODE_AUDIO_ONLY &&
+            !DubbingSessionRepository.isSubtitleOverlayVisible.value
+        ) {
+            DubbingSessionRepository.setSubtitleOverlayVisibility(true)
+        }
         viewModelScope.launch(exceptionHandler) {
             try {
                 repository.updateDubbingMode(mode)

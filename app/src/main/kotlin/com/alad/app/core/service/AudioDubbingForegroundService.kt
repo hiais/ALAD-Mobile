@@ -69,6 +69,7 @@ class AudioDubbingForegroundService : Service() {
 
     private var mediaProjection: MediaProjection? = null
     private var captureSource: AudioCaptureSource? = null
+    @Volatile
     private var audioPlayerManager: AudioPlayerManager? = null
     private var webSocketManager: ALADWebSocketManager? = null
     private var okHttpClient: OkHttpClient? = null

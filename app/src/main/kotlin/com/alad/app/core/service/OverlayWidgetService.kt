@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -83,6 +84,7 @@ class OverlayWidgetService : LifecycleService() {
 
     private var controllerParams: WindowManager.LayoutParams? = null
     private var subtitleParams: WindowManager.LayoutParams? = null
+    private var isControllerViewAttached = false
     private var isSubtitleViewAttached = false
 
     private val savedStateRegistryOwner by lazy { ServiceSavedStateRegistryOwner(this) }
@@ -111,9 +113,11 @@ class OverlayWidgetService : LifecycleService() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        controllerParams?.let { p ->
-            clampControllerParams(p)
-            try { windowManager.updateViewLayout(controllerComposeView, p) } catch (_: Exception) {}
+        if (isControllerViewAttached) {
+            controllerParams?.let { p ->
+                clampControllerParams(p)
+                try { windowManager.updateViewLayout(controllerComposeView, p) } catch (_: Exception) {}
+            }
         }
         if (isSubtitleViewAttached) {
             subtitleParams?.let { p ->
@@ -123,8 +127,19 @@ class OverlayWidgetService : LifecycleService() {
         }
     }
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+        return START_NOT_STICKY
+    }
+
     override fun onCreate() {
         super.onCreate()
+        if (!Settings.canDrawOverlays(this)) {
+            android.util.Log.w("OverlayWidgetService", "Overlay permission missing; stopping service")
+            isWidgetActive.value = false
+            stopSelf()
+            return
+        }
         isWidgetActive.value = true
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
@@ -192,6 +207,55 @@ class OverlayWidgetService : LifecycleService() {
                             }
                         },
                         onClose = { stopSelf() },
+                        onToggleMute = {
+                            if (DubbingSessionRepository.dubbingMode.value == UserPreferencesRepository.MODE_SUBTITLE_ONLY) {
+                                DubbingSessionRepository.setDubbingMuted(false)
+                                DubbingSessionRepository.setDubbingMode(UserPreferencesRepository.MODE_HYBRID)
+                                lifecycleScope.launch {
+                                    try {
+                                        prefsRepo.updateDubbingMuted(false)
+                                        prefsRepo.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
+                                    } catch (e: Exception) {
+                                        android.util.Log.w("OverlayWidgetService", "Failed to switch mode to HYBRID on unmute", e)
+                                    }
+                                }
+                                Toast.makeText(
+                                    this@OverlayWidgetService,
+                                    getString(R.string.overlay_voice_switched_to_hybrid),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                DubbingSessionRepository.toggleDubbingMute()
+                                val nowMuted = DubbingSessionRepository.isDubbingMuted.value
+                                lifecycleScope.launch {
+                                    try {
+                                        prefsRepo.updateDubbingMuted(nowMuted)
+                                    } catch (e: Exception) {
+                                        android.util.Log.w("OverlayWidgetService", "Failed to persist dubbing mute", e)
+                                    }
+                                }
+                            }
+                        },
+                        onToggleSubtitle = {
+                            if (DubbingSessionRepository.dubbingMode.value == UserPreferencesRepository.MODE_AUDIO_ONLY) {
+                                DubbingSessionRepository.setDubbingMode(UserPreferencesRepository.MODE_HYBRID)
+                                DubbingSessionRepository.setSubtitleOverlayVisibility(true)
+                                lifecycleScope.launch {
+                                    try {
+                                        prefsRepo.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
+                                    } catch (e: Exception) {
+                                        android.util.Log.w("OverlayWidgetService", "Failed to switch mode to HYBRID", e)
+                                    }
+                                }
+                                Toast.makeText(
+                                    this@OverlayWidgetService,
+                                    getString(R.string.overlay_switched_to_hybrid),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                DubbingSessionRepository.toggleSubtitleOverlayVisibility()
+                            }
+                        },
                         onToggleLock = {
                             DubbingSessionRepository.toggleSubtitleLocked()
                             val locked = DubbingSessionRepository.isSubtitleLocked.value
@@ -282,7 +346,15 @@ class OverlayWidgetService : LifecycleService() {
         subtitleComposeView.setViewTreeSavedStateRegistryOwner(savedStateRegistryOwner)
         subtitleComposeView.setViewTreeViewModelStoreOwner(viewModelStoreOwner)
 
-        windowManager.addView(controllerComposeView, controllerParams)
+        try {
+            windowManager.addView(controllerComposeView, controllerParams)
+            isControllerViewAttached = true
+        } catch (e: Exception) {
+            android.util.Log.e("OverlayWidgetService", "Error attaching controller overlay view", e)
+            isWidgetActive.value = false
+            stopSelf()
+            return
+        }
         try {
             windowManager.addView(subtitleComposeView, subtitleParams)
             isSubtitleViewAttached = true
@@ -313,12 +385,22 @@ class OverlayWidgetService : LifecycleService() {
                     }
                 }
 
-                DubbingSessionRepository.setDubbingMode(prefsRepo.dubbingModeFlow.first())
                 DubbingSessionRepository.setSubtitleFontSize(prefsRepo.subtitleFontSizeFlow.first())
                 DubbingSessionRepository.setSubtitleBgAlpha(prefsRepo.subtitleBgAlphaFlow.first())
                 DubbingSessionRepository.setSubtitleWidthDp(prefsRepo.subtitleWidthDpFlow.first())
             } catch (e: Exception) {
                 android.util.Log.w("OverlayWidgetService", "Failed to restore overlay preferences", e)
+            }
+        }
+
+        // Keep session dubbing mode synced with persisted preferences even when dubbing service is idle
+        lifecycleScope.launch {
+            try {
+                prefsRepo.dubbingModeFlow.collect { mode ->
+                    DubbingSessionRepository.setDubbingMode(mode)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("OverlayWidgetService", "Failed to observe dubbingModeFlow", e)
             }
         }
 
@@ -383,8 +465,9 @@ class OverlayWidgetService : LifecycleService() {
     override fun onDestroy() {
         super.onDestroy()
         isWidgetActive.value = false
-        if (::controllerComposeView.isInitialized) {
+        if (isControllerViewAttached && ::controllerComposeView.isInitialized) {
             try { windowManager.removeView(controllerComposeView) } catch (_: Exception) {}
+            isControllerViewAttached = false
         }
         if (isSubtitleViewAttached && ::subtitleComposeView.isInitialized) {
             try { windowManager.removeView(subtitleComposeView) } catch (_: Exception) {}
@@ -399,14 +482,21 @@ fun FloatingControllerCapsule(
     onDragEnd: () -> Unit,
     onSnapToEdge: () -> Unit,
     onClose: () -> Unit,
+    onToggleMute: () -> Unit,
+    onToggleSubtitle: () -> Unit,
     onToggleLock: () -> Unit,
     onToggle: (Boolean) -> Unit
 ) {
     val isRunning by DubbingSessionRepository.isDubbingRunning.collectAsState()
     val isSubtitleVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
+    val dubbingMode by DubbingSessionRepository.dubbingMode.collectAsState()
     val isSubtitleLocked by DubbingSessionRepository.isSubtitleLocked.collectAsState()
     val amplitude by DubbingSessionRepository.audioAmplitude.collectAsState()
     val isDubbingMuted by DubbingSessionRepository.isDubbingMuted.collectAsState()
+    val isDubbingEffectivelyMuted = isDubbingMuted ||
+        dubbingMode == UserPreferencesRepository.MODE_SUBTITLE_ONLY
+    val isSubtitleEffectivelyVisible = isSubtitleVisible &&
+        dubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY
 
     val haptic = LocalHapticFeedback.current
     var isTucked by remember { mutableStateOf(false) }
@@ -587,27 +677,27 @@ fun FloatingControllerCapsule(
 
             // Mute AI Voice
             CapsuleActionIcon(
-                icon = if (isDubbingMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                icon = if (isDubbingEffectivelyMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = stringResource(R.string.mute_dubbing),
-                tint = if (isDubbingMuted) OverlayCinemaColors.StopRedEnd else Color.White.copy(alpha = 0.9f),
-                bg = if (isDubbingMuted) OverlayCinemaColors.StopRedEnd.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.09f),
+                tint = if (isDubbingEffectivelyMuted) OverlayCinemaColors.StopRedEnd else Color.White.copy(alpha = 0.9f),
+                bg = if (isDubbingEffectivelyMuted) OverlayCinemaColors.StopRedEnd.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.09f),
                 onClick = {
                     interactionTick++
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    DubbingSessionRepository.toggleDubbingMute()
+                    onToggleMute()
                 }
             )
 
             // Subtitle Visibility Toggle
             CapsuleActionIcon(
-                icon = if (isSubtitleVisible) Icons.Default.Subtitles else Icons.Default.VisibilityOff,
+                icon = if (isSubtitleEffectivelyVisible) Icons.Default.Subtitles else Icons.Default.VisibilityOff,
                 contentDescription = stringResource(R.string.live_subtitles),
-                tint = if (isSubtitleVisible) OverlayCinemaColors.AccentCyan else Color.White.copy(alpha = 0.55f),
-                bg = if (isSubtitleVisible) OverlayCinemaColors.AccentCyan.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.09f),
+                tint = if (isSubtitleEffectivelyVisible) OverlayCinemaColors.AccentCyan else Color.White.copy(alpha = 0.55f),
+                bg = if (isSubtitleEffectivelyVisible) OverlayCinemaColors.AccentCyan.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.09f),
                 onClick = {
                     interactionTick++
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    DubbingSessionRepository.toggleSubtitleOverlayVisibility()
+                    onToggleSubtitle()
                 }
             )
 

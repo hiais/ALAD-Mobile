@@ -137,6 +137,8 @@
     <string name="overlay_locked_hint">Subtitles locked (click-through enabled)</string>
     <string name="overlay_unlocked_hint">Subtitles unlocked (drag to reposition)</string>
     <string name="overlay_drag_tip">Drag · Tap lock to click through</string>
+    <string name="overlay_switched_to_hybrid">Subtitles enabled · switched to Voice + Sub</string>
+    <string name="overlay_voice_switched_to_hybrid">AI voice enabled · switched to Voice + Sub</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">Live Dubbing Service</string>

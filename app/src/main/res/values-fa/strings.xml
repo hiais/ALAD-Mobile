@@ -137,6 +137,8 @@
     <string name="overlay_locked_hint">زیرنویس قفل شد (لمس از زیرنویس عبور می‌کند)</string>
     <string name="overlay_unlocked_hint">قفل زیرنویس باز شد (قابل جابه‌جایی)</string>
     <string name="overlay_drag_tip">بکشید · برای عبور لمس قفل کنید</string>
+    <string name="overlay_switched_to_hybrid">زیرنویس فعال شد · تغییر به حالت صدا + زیرنویس</string>
+    <string name="overlay_voice_switched_to_hybrid">دوبله فعال شد · تغییر به حالت صدا + زیرنویس</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">سرویس دوبله زنده</string>
