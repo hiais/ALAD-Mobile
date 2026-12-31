@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -70,6 +71,13 @@ class AudioDubbingForegroundService : Service() {
     private var sessionJob: Job? = null
     @Volatile
     private var activeDubbingMode: String = UserPreferencesRepository.MODE_HYBRID
+
+    // Session-scoped STREAM_MUSIC volume baseline (captured once on session start, restored once on stop)
+    // Decoupled from AudioPlayerManager lifecycle so switching HYBRID <-> SUBTITLE_ONLY never blasts volume.
+    private var sessionInitialMusicVolume: Int = -1
+    private var sessionMaxMusicVolume: Int = 15
+    private var lastAppliedMusicVolume: Int = -1
+    private var lastAppliedOriginalRatio: Float = 0.30f
 
     private data class ConnectionConfig(
         val apiKey: String,
@@ -173,6 +181,7 @@ class AudioDubbingForegroundService : Service() {
         sessionJob?.cancel()
         sessionJob = serviceScope.launch {
             try {
+                captureSessionMusicBaseline()
                 val repository = UserPreferencesRepository(applicationContext)
 
                 val apiKey = repository.apiKeyFlow.first().trim()
@@ -222,15 +231,12 @@ class AudioDubbingForegroundService : Service() {
                             DubbingSessionRepository.dubbingVolume.value,
                             DubbingSessionRepository.isDubbingMuted.value
                         )
-                        player.setOriginalMediaAudio(
-                            DubbingSessionRepository.originalVolumeRatio.value,
-                            DubbingSessionRepository.isOriginalMuted.value
-                        )
                         audioPlayerManager = player
                     }
                 }
 
                 ensureAudioPlayerState(dubbingMode)
+                applyOriginalMediaVolume(originalVolume, isOriginalMuted)
 
                 wsManager.onStatusChanged = { status ->
                     DubbingSessionRepository.setConnectionStatus(status)
@@ -249,6 +255,7 @@ class AudioDubbingForegroundService : Service() {
                 }
 
                 activeDubbingMode = dubbingMode
+                DubbingSessionRepository.setDubbingMode(dubbingMode)
 
                 wsManager.onBinaryMessageReceived = { audioChunk ->
                     if (activeDubbingMode != UserPreferencesRepository.MODE_SUBTITLE_ONLY) {
@@ -296,7 +303,7 @@ class AudioDubbingForegroundService : Service() {
                             DubbingSessionRepository.originalVolumeRatio,
                             DubbingSessionRepository.isOriginalMuted
                         ) { ratio, muted -> Pair(ratio, muted) }.collect { (ratio, muted) ->
-                            audioPlayerManager?.setOriginalMediaAudio(ratio, muted)
+                            applyOriginalMediaVolume(ratio, muted)
                         }
                     }
 
@@ -304,6 +311,7 @@ class AudioDubbingForegroundService : Service() {
                     launch {
                         repository.dubbingModeFlow.collect { newMode ->
                             activeDubbingMode = newMode
+                            DubbingSessionRepository.setDubbingMode(newMode)
                             ensureAudioPlayerState(newMode)
                         }
                     }
@@ -404,6 +412,8 @@ class AudioDubbingForegroundService : Service() {
         audioPlayerManager?.stop()
         audioPlayerManager = null
 
+        restoreSessionMusicBaseline()
+
         webSocketManager?.disconnect()
         webSocketManager = null
 
@@ -419,6 +429,73 @@ class AudioDubbingForegroundService : Service() {
         mediaProjection = null
 
         DubbingSessionRepository.resetSession(preserveError = preserveError)
+    }
+
+    private fun captureSessionMusicBaseline() {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            sessionMaxMusicVolume = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val currentVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            sessionInitialMusicVolume = if (currentVol > 0) {
+                currentVol
+            } else {
+                (sessionMaxMusicVolume * 0.5f).toInt().coerceAtLeast(1)
+            }
+            lastAppliedMusicVolume = currentVol
+            Log.d(TAG, "Captured STREAM_MUSIC baseline: $sessionInitialMusicVolume / $sessionMaxMusicVolume")
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to capture STREAM_MUSIC baseline", e)
+        }
+    }
+
+    private fun applyOriginalMediaVolume(ratio: Float, isMuted: Boolean) {
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            if (sessionInitialMusicVolume <= 0) {
+                captureSessionMusicBaseline()
+            }
+            val currentSysVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            // If the user adjusted hardware volume buttons externally, adapt the baseline instead of yanking volume back
+            if (lastAppliedMusicVolume >= 0 && currentSysVol != lastAppliedMusicVolume && lastAppliedOriginalRatio >= 0.08f) {
+                val inferredBaseline = (currentSysVol / lastAppliedOriginalRatio).toInt()
+                    .coerceIn(1, sessionMaxMusicVolume)
+                Log.d(TAG, "Hardware volume changed externally ($lastAppliedMusicVolume -> $currentSysVol); updated baseline $sessionInitialMusicVolume -> $inferredBaseline")
+                sessionInitialMusicVolume = inferredBaseline
+            }
+
+            val clampedRatio = ratio.coerceIn(0f, 1f)
+            val targetVol = if (isMuted) {
+                0
+            } else {
+                (sessionInitialMusicVolume * clampedRatio).toInt().coerceIn(0, sessionMaxMusicVolume)
+            }
+            lastAppliedOriginalRatio = if (isMuted) 0f else clampedRatio
+            if (targetVol != currentSysVol) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
+                Log.d(TAG, "Applied STREAM_MUSIC: $currentSysVol -> $targetVol (ratio=$clampedRatio muted=$isMuted base=$sessionInitialMusicVolume)")
+            }
+            lastAppliedMusicVolume = targetVol
+        } catch (e: Exception) {
+            Log.w(TAG, "Error adjusting STREAM_MUSIC volume", e)
+        }
+    }
+
+    private fun restoreSessionMusicBaseline() {
+        if (sessionInitialMusicVolume < 0) return
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val currentSysVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            // Only restore if we were the ones holding ducked volume (avoid fighting manual hardware volume changes if already restored)
+            if (currentSysVol != sessionInitialMusicVolume) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, sessionInitialMusicVolume, 0)
+                Log.d(TAG, "Restored STREAM_MUSIC baseline: $currentSysVol -> $sessionInitialMusicVolume")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to restore STREAM_MUSIC baseline", e)
+        } finally {
+            sessionInitialMusicVolume = -1
+            lastAppliedMusicVolume = -1
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

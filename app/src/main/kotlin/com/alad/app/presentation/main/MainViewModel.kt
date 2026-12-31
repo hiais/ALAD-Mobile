@@ -126,6 +126,17 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
         }
     }
 
+    fun setDubbingMuted(muted: Boolean) {
+        DubbingSessionRepository.setDubbingMuted(muted)
+        viewModelScope.launch(exceptionHandler) {
+            try {
+                repository.updateDubbingMuted(muted)
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Failed to save dubbing mute", e)
+            }
+        }
+    }
+
     fun setOriginalVolumeRatio(ratio: Float) {
         DubbingSessionRepository.setOriginalVolumeRatio(ratio)
         viewModelScope.launch(exceptionHandler) {
@@ -142,6 +153,17 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
         viewModelScope.launch(exceptionHandler) {
             try {
                 repository.updateOriginalMuted(DubbingSessionRepository.isOriginalMuted.value)
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Failed to save original mute", e)
+            }
+        }
+    }
+
+    fun setOriginalMuted(muted: Boolean) {
+        DubbingSessionRepository.setOriginalMuted(muted)
+        viewModelScope.launch(exceptionHandler) {
+            try {
+                repository.updateOriginalMuted(muted)
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Failed to save original mute", e)
             }

@@ -4,55 +4,137 @@
     <string name="app_name_full">ALAD (دوبله زنده صوتی با هوش مصنوعی)</string>
     <string name="system_status">وضعیت سیستم</string>
     <string name="status_connected">دوبله زنده فعال است</string>
-    <string name="status_disconnected">آماده به کار (قطع)</string>
-    <string name="target_dubbing_language">زبان دوبله مقصد</string>
+    <string name="status_disconnected">آماده</string>
+    <string name="status_live_short">زنده</string>
+    <string name="status_idle_short">آماده</string>
+    <string name="status_error_short">خطا</string>
+    <string name="target_dubbing_language">زبان و لهجه مقصد</string>
     <string name="select_language">انتخاب زبان</string>
+    <string name="search_language_hint">جستجوی زبان (فارسی / English / 中文...)</string>
     <string name="no_results_found">نتیجه‌ای یافت نشد</string>
     <string name="floating_widget">ویجت شناور</string>
-    <string name="enable_overlay">جهت کنترل برنامه در پس‌زمینه فعال کنید</string>
-    <string name="grant_permission_widget">برای استفاده از ویجت اجازه دسترسی بدهید</string>
-    <string name="btn_stop">پایان دوبله</string>
-    <string name="btn_start">شروع دوبله</string>
+    <string name="overlay_on">روشن</string>
+    <string name="overlay_off">خاموش</string>
+    <string name="enable_overlay">نمایش خودکار کنترلر و زیرنویس بیرون از برنامه</string>
+    <string name="grant_permission_widget">اعطای مجوز نمایش روی برنامه‌ها</string>
+    <string name="overlay_enabled_toast">ویجت شناور فعال شد و هنگام خروج از برنامه نمایش داده می‌شود</string>
+    <string name="btn_stop">توقف دوبله زنده</string>
+    <string name="btn_start">شروع دوبله زنده</string>
     <string name="settings">تنظیمات</string>
+    <string name="settings_subtitle">ظاهر آنی · شبکه پس از تست اعمال می‌شود</string>
     <string name="gemini_api_key">کلید API جمینای</string>
     <string name="dubbing_volume">صدای هوش مصنوعی: %1$d%%</string>
     <string name="original_volume">صدای اصلی ویدیو: %1$d%%</string>
-    <string name="volume_description">میزان صدای گوینده هوش مصنوعی و صدای ویدیوی اصلی را مستقل تنظیم کنید.</string>
+    <string name="volume_description">تنظیم مستقل صدای دوبله هوش مصنوعی و صدای رسانه اصلی.</string>
     <string name="save_settings">ذخیره تنظیمات</string>
-    <string name="settings_saved">تنظیمات ذخیره شد</string>
+    <string name="settings_saved">ذخیره شد</string>
+    <string name="done">تأیید</string>
     <string name="hide">مخفی</string>
     <string name="show">نمایش</string>
     <string name="get_api_key">دریافت کلید API جمینای</string>
-    <string name="api_key_guide">برای استفاده از برنامه، باید یک کلید API رایگان از Google AI Studio دریافت کنید.</string>
-    <string name="help_title">راهنمای استفاده از ALAD</string>
-    <string name="help_content">۱. به تنظیمات بروید و کلید API خود را وارد کنید.\n۲. زبان و لهجه مدنظر را انتخاب کنید.\n۳. میزان صدای دوبله و صدای ویدیوی اصلی را در میکسر صدا تنظیم کنید.\n۴. روی «شروع دوبله» کلیک کنید تا ترجمه همزمان آغاز شود.\n۵. در صورت بروز خطا در نصب روی گوشی‌های سامسونگ (One UI 6+)، قابلیت Auto Blocker را موقتاً در تنظیمات امنیت گوشی خاموش کنید.</string>
-    <string name="close">بستن</string>
+    <string name="api_key_guide">کلید API رایگان خود را از Google AI Studio دریافت کنید.</string>
+    <string name="help_title">راهنمای سریع ALAD</string>
+    <string name="help_step_1_title">۱. وارد کردن کلید API جمینای</string>
+    <string name="help_step_1_desc">در تنظیمات ← اتصال جمینای کلید خود را وارد و اتصال را تست کنید.</string>
+    <string name="help_step_2_title">۲. حریم خصوصی ضبط صوت</string>
+    <string name="help_step_2_desc">ALAD فقط صدای داخلی رسانه را برای ترجمه زنده می‌گیرد و هرگز صفحه شما را ضبط نمی‌کند.</string>
+    <string name="help_step_3_title">۳. تماشای هر برنامه</string>
+    <string name="help_step_3_desc">دکمه شروع را بزنید و وارد یوتیوب یا پادکست شوید. با Shizuku بدون پنجره ضبط اجرا می‌شود.</string>
+    <string name="help_content">۱. کلید API جمینای را در تنظیمات وارد کنید.\n۲. زبان و لهجه مقصد را انتخاب کنید.\n۳. صدای دوبله و رسانه اصلی را تنظیم کنید.\n۴. روی شروع دوبله زنده بزنید.</string>
+    <string name="close">متوجه شدم</string>
 
-    <string name="voice_persona">صدای گوینده هوش مصنوعی</string>
-    <string name="voice_persona_desc">لحن و کاراکتر صدای گوینده جمینای را انتخاب کنید</string>
-    <string name="voice_puck">پاک (Puck - پرانرژی و دوستانه)</string>
-    <string name="voice_charon">کارون (Charon - بم و عمیق)</string>
-    <string name="voice_aoede">آئوده (Aoede - آرام و ملایم)</string>
-    <string name="voice_fenrir">فنریر (Fenrir - رسمی و رسا)</string>
-    <string name="voice_kore">کوره (Kore - لطیف و دلنشین)</string>
+    <string name="voice_persona">صدای هوش مصنوعی</string>
+    <string name="voice_persona_desc">انتخاب صدای گوینده برای دوبله همزمان</string>
+    <string name="voice_puck">Puck · پرانرژی</string>
+    <string name="voice_charon">Charon · عمیق</string>
+    <string name="voice_aoede">Aoede · گرم</string>
+    <string name="voice_fenrir">Fenrir · رسا</string>
+    <string name="voice_kore">Kore · آرام</string>
 
-    <string name="dubbing_mode">حالت ترجمه و دوبله</string>
-    <string name="mode_hybrid">صدا + زیرنویس زنده</string>
-    <string name="mode_audio_only">فقط دوبله صوتی</string>
-    <string name="mode_subtitle_only">فقط زیرنویس زنده (بی‌صدا)</string>
-    <string name="live_subtitles">زیرنویس همزمان</string>
-    <string name="subtitles_preview">رونوشت ترجمه همزمان</string>
+    <string name="dubbing_mode">حالت دوبله</string>
+    <string name="mode_hybrid">صدا + زیرنویس</string>
+    <string name="mode_audio_only">فقط صدا</string>
+    <string name="mode_subtitle_only">فقط زیرنویس</string>
+    <string name="live_subtitles">زیرنویس زنده</string>
+    <string name="subtitles_preview">رونوشت زنده</string>
     <string name="subtitles_waiting">در انتظار دریافت گفتار...</string>
 
-    <!-- New v1.3.0 features -->
+    <string name="preset_video">ویدیو</string>
+    <string name="preset_podcast">پادکست</string>
+    <string name="preset_study">آموزش</string>
+
     <string name="audio_mixer">میکسر دوگانه صدا</string>
-    <string name="dubbed_voice_volume">صدای دوبله هوش مصنوعی</string>
-    <string name="original_media_volume">صدای اصلی ویدیو</string>
+    <string name="dubbed_voice_volume">دوبله هوش مصنوعی</string>
+    <string name="original_media_volume">صدای اصلی</string>
+    <string name="muted_label">بی‌صدا</string>
+    <string name="original_zero_hint">نکته: صفر کردن صدای اصلی ممکن است در برخی گوشی‌ها ضبط داخلی را قطع کند</string>
+    <string name="transcript_coming_soon">آرشیو متن · به‌زودی</string>
     <string name="target_dialect">لهجه و گویش محلی</string>
     <string name="select_dialect">انتخاب لهجه (اختیاری)</string>
-    <string name="standard_dialect">معیار / پیش‌فرض</string>
+    <string name="standard_dialect">معیار</string>
     <string name="dual_subtitles">زیرنویس دوزبانه زنده</string>
-    <string name="dual_subtitles_desc">نمایش متن گفتار اصلی به همراه ترجمه همزمان</string>
-    <string name="mute_dubbing">بی‌صدا کردن هوش مصنوعی</string>
+    <string name="dual_subtitles_desc">نمایش متن اصلی در بالای ترجمه همزمان</string>
+    <string name="mute_dubbing">بی‌صدا کردن دوبله</string>
     <string name="mute_original">بی‌صدا کردن صدای اصلی</string>
+    <string name="api_key_required_toast">لطفاً ابتدا کلید API جمینای را در تنظیمات وارد کنید</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_mode">پوسته نمایش</string>
+    <string name="appearance_overlay_note">زیرنویس شناور همیشه تاریک سینمایی است</string>
+    <string name="theme_system">خودکار سیستم</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تاریک</string>
+
+    <!-- Settings Rows & Sheets -->
+    <string name="conn_and_model_title">اتصال و مدل جمینای</string>
+    <string name="conn_and_model_desc">کلید API · انتخاب مدل · پروکسی WSS</string>
+    <string name="model_and_endpoint">مدل و آدرس پروکسی</string>
+    <string name="model_and_endpoint_desc">تغییر مدل Gemini Live یا درگاه پروکسی دلخواه</string>
+    <string name="model_name_label">مدل Gemini Live</string>
+    <string name="model_preset_translate">Gemini 3.5 Live Translate (پیشنهادی)</string>
+    <string name="model_preset_flash">Gemini 2.5 Flash Live (صوتی عمومی)</string>
+    <string name="model_preset_custom">مدل سفارشی...</string>
+    <string name="custom_model_input_label">شناسه مدل سفارشی</string>
+    <string name="custom_ws_url_label">آدرس پروکسی WebSocket دلخواه (اختیاری)</string>
+    <string name="apply_and_test_connection">اعمال و تست اتصال</string>
+    <string name="testing_connection">در حال تست اتصال...</string>
+    <string name="connection_ok_ms">متصل · %1$dms</string>
+    <string name="connection_not_set">تنظیم نشده</string>
+    <string name="connection_configured">تنظیم شده</string>
+
+    <string name="prompt_glossary_title">دستورالعمل و واژه‌نامه ترجمه</string>
+    <string name="prompt_glossary_empty">پیش‌فرض سیستم</string>
+    <string name="custom_prompt_label">دستورالعمل / واژه‌نامه دلخواه (اختیاری)</string>
+    <string name="custom_prompt_hint">مثلاً: اصطلاحات فنی انگلیسی را ترجمه نکن</string>
+    <string name="prompt_templates_label">الگوهای سریع</string>
+    <string name="badge_experimental">آزمایشی</string>
+    <string name="badge_coming_soon">به‌زودی</string>
+    <string name="clear_text">پاک کردن</string>
+
+    <string name="capture_backend_title">موتور ضبط صدای داخلی</string>
+    <string name="capture_mode_auto">خودکار (اولویت Shizuku، جایگزین ضبط صفحه)</string>
+    <string name="capture_mode_media_projection">ضبط استاندارد سیستم (MediaProjection)</string>
+    <string name="authorize_shizuku">اعطای مجوز</string>
+
+    <string name="subtitle_style_title">ظاهر زیرنویس شناور</string>
+    <string name="subtitle_style_desc">پیش‌نمایش زنده · اندازه / شفافیت / عرض</string>
+    <string name="subtitle_font_size">اندازه فونت</string>
+    <string name="subtitle_bg_opacity">شفافیت پس‌زمینه (۰٪ = کادر متن)</string>
+    <string name="subtitle_box_width">عرض کادر زیرنویس</string>
+    <string name="preview_bright_scene">صحنه روشن</string>
+    <string name="preview_dark_scene">صحنه تاریک</string>
+
+    <string name="labs_title">آزمایشگاه امکانات</string>
+    <string name="labs_desc">خواب هوشمند سکوت · محافظ پادکست · خروجی SRT</string>
+    <string name="labs_vad_title">خواب هوشمند سکوت (VAD)</string>
+    <string name="labs_vad_desc">توقف ارسال صدا هنگام توقف ویدیو برای حفظ سهمیه API</string>
+    <string name="labs_podcast_title">عدم توقف برنامه‌های پادکست</string>
+    <string name="labs_podcast_desc">جلوگیری از توقف خودکار Spotify و پادکست‌ها</string>
+    <string name="labs_transcript_title">آرشیو متن دوزبانه و خروجی SRT</string>
+    <string name="labs_transcript_desc">ذخیره کامل ترجمه جلسه برای مرور و خروجی</string>
+
+    <!-- Overlay Hints -->
+    <string name="overlay_locked_hint">زیرنویس قفل شد (لمس از زیرنویس عبور می‌کند)</string>
+    <string name="overlay_unlocked_hint">قفل زیرنویس باز شد (قابل جابه‌جایی)</string>
+    <string name="overlay_drag_tip">بکشید · برای عبور لمس قفل کنید</string>
 </resources>

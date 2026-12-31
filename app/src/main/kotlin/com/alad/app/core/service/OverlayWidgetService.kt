@@ -2,28 +2,32 @@ package com.alad.app.core.service
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import androidx.compose.animation.*
+import android.widget.Toast
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -40,13 +44,13 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -59,7 +63,9 @@ import com.alad.app.R
 import com.alad.app.core.audio.shizuku.ShizukuHelper
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
-import com.alad.app.ui.theme.*
+import com.alad.app.ui.theme.ALADTheme
+import com.alad.app.ui.theme.OverlayCinemaColors
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -82,6 +88,41 @@ class OverlayWidgetService : LifecycleService() {
     private val savedStateRegistryOwner by lazy { ServiceSavedStateRegistryOwner(this) }
     private val viewModelStoreOwner by lazy { ServiceViewModelStoreOwner() }
 
+    private fun screenMetrics(): Pair<Int, Int> {
+        val dm = resources.displayMetrics
+        return dm.widthPixels.coerceAtLeast(320) to dm.heightPixels.coerceAtLeast(320)
+    }
+
+    private fun clampControllerParams(p: WindowManager.LayoutParams) {
+        val (sw, sh) = screenMetrics()
+        val marginX = (sw * 0.82f).toInt().coerceAtLeast(48)
+        val marginY = (sh * 0.86f).toInt().coerceAtLeast(80)
+        p.x = p.x.coerceIn(0, marginX)
+        p.y = p.y.coerceIn(0, marginY)
+    }
+
+    private fun clampSubtitleParams(p: WindowManager.LayoutParams) {
+        val (sw, sh) = screenMetrics()
+        val maxOffsetX = (sw * 0.30f).toInt()
+        val maxOffsetY = (sh * 0.72f).toInt().coerceAtLeast(60)
+        p.x = p.x.coerceIn(-maxOffsetX, maxOffsetX)
+        p.y = p.y.coerceIn(16, maxOffsetY)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        controllerParams?.let { p ->
+            clampControllerParams(p)
+            try { windowManager.updateViewLayout(controllerComposeView, p) } catch (_: Exception) {}
+        }
+        if (isSubtitleViewAttached) {
+            subtitleParams?.let { p ->
+                clampSubtitleParams(p)
+                try { windowManager.updateViewLayout(subtitleComposeView, p) } catch (_: Exception) {}
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         isWidgetActive.value = true
@@ -94,7 +135,7 @@ class OverlayWidgetService : LifecycleService() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
 
-        // 1. Controller Pill Window Params (Top-left draggable)
+        // 1. Controller Pill Window Params — explicit Gravity.LEFT so RTL never reverses horizontal drag
         controllerParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -102,12 +143,12 @@ class OverlayWidgetService : LifecycleService() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
+            gravity = Gravity.TOP or Gravity.LEFT
             x = 24
             y = 220
         }
 
-        // 2. Subtitle Window Params (Bottom-center draggable)
+        // 2. Subtitle Window Params (Bottom-center draggable, touch-through when locked)
         subtitleParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -117,22 +158,23 @@ class OverlayWidgetService : LifecycleService() {
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             x = 0
-            y = 100
+            y = 90
         }
 
         val prefsRepo = UserPreferencesRepository(applicationContext)
 
-        // Setup Controller ComposeView
+        // Setup Controller ComposeView (Always Cinema Dark decoupled from App Light Mode)
         controllerComposeView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                ALADTheme {
+                ALADTheme(darkTheme = true) {
                     FloatingControllerCapsule(
                         onDrag = { dx, dy ->
                             controllerParams?.let { p ->
-                                p.x = (p.x + dx.toInt()).coerceAtLeast(0)
-                                p.y = (p.y + dy.toInt()).coerceAtLeast(0)
-                                windowManager.updateViewLayout(controllerComposeView, p)
+                                p.x += dx.toInt()
+                                p.y += dy.toInt()
+                                clampControllerParams(p)
+                                try { windowManager.updateViewLayout(controllerComposeView, p) } catch (_: Exception) {}
                             }
                         },
                         onDragEnd = {
@@ -142,7 +184,23 @@ class OverlayWidgetService : LifecycleService() {
                                 }
                             }
                         },
+                        onSnapToEdge = {
+                            controllerParams?.let { p ->
+                                p.x = 0
+                                clampControllerParams(p)
+                                try { windowManager.updateViewLayout(controllerComposeView, p) } catch (_: Exception) {}
+                            }
+                        },
                         onClose = { stopSelf() },
+                        onToggleLock = {
+                            DubbingSessionRepository.toggleSubtitleLocked()
+                            val locked = DubbingSessionRepository.isSubtitleLocked.value
+                            Toast.makeText(
+                                this@OverlayWidgetService,
+                                getString(if (locked) R.string.overlay_locked_hint else R.string.overlay_unlocked_hint),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
                         onToggle = { isCurrentlyRunning ->
                             if (isCurrentlyRunning) {
                                 val intent = Intent(this@OverlayWidgetService, AudioDubbingForegroundService::class.java).apply {
@@ -174,18 +232,19 @@ class OverlayWidgetService : LifecycleService() {
         controllerComposeView.setViewTreeSavedStateRegistryOwner(savedStateRegistryOwner)
         controllerComposeView.setViewTreeViewModelStoreOwner(viewModelStoreOwner)
 
-        // Setup Subtitle ComposeView
+        // Setup Subtitle ComposeView (Always Cinema Dark decoupled from App Light Mode)
         subtitleComposeView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             visibility = View.GONE
             setContent {
-                ALADTheme {
+                ALADTheme(darkTheme = true) {
                     FloatingCinemaSubtitles(
                         onDrag = { dx, dy ->
                             subtitleParams?.let { p ->
-                                p.x = (p.x + dx.toInt())
-                                p.y = (p.y - dy.toInt()).coerceAtLeast(20)
-                                windowManager.updateViewLayout(subtitleComposeView, p)
+                                p.x += dx.toInt()
+                                p.y -= dy.toInt()
+                                clampSubtitleParams(p)
+                                try { windowManager.updateViewLayout(subtitleComposeView, p) } catch (_: Exception) {}
                             }
                         },
                         onDragEnd = {
@@ -194,9 +253,6 @@ class OverlayWidgetService : LifecycleService() {
                                     prefsRepo.updateOverlaySubtitlePos(p.x, p.y)
                                 }
                             }
-                        },
-                        onDismiss = {
-                            DubbingSessionRepository.setSubtitleOverlayVisibility(false)
                         }
                     )
                 }
@@ -206,7 +262,6 @@ class OverlayWidgetService : LifecycleService() {
         subtitleComposeView.setViewTreeSavedStateRegistryOwner(savedStateRegistryOwner)
         subtitleComposeView.setViewTreeViewModelStoreOwner(viewModelStoreOwner)
 
-        // Attach controller and subtitle view to WindowManager
         windowManager.addView(controllerComposeView, controllerParams)
         try {
             windowManager.addView(subtitleComposeView, subtitleParams)
@@ -215,14 +270,15 @@ class OverlayWidgetService : LifecycleService() {
             android.util.Log.e("OverlayWidgetService", "Error initially attaching subtitle view", e)
         }
 
-        // Restore persisted overlay positions and live subtitle style preferences
+        // Restore persisted positions (clamped safely to current screen bounds) & live subtitle styling
         lifecycleScope.launch {
             try {
                 val ctrlX = prefsRepo.overlayCtrlXFlow.first()
                 val ctrlY = prefsRepo.overlayCtrlYFlow.first()
                 controllerParams?.let { p ->
-                    p.x = ctrlX.coerceAtLeast(0)
-                    p.y = ctrlY.coerceAtLeast(0)
+                    p.x = ctrlX
+                    p.y = ctrlY
+                    clampControllerParams(p)
                     windowManager.updateViewLayout(controllerComposeView, p)
                 }
 
@@ -231,11 +287,13 @@ class OverlayWidgetService : LifecycleService() {
                 if (isSubtitleViewAttached) {
                     subtitleParams?.let { p ->
                         p.x = subX
-                        p.y = subY.coerceAtLeast(20)
+                        p.y = subY
+                        clampSubtitleParams(p)
                         windowManager.updateViewLayout(subtitleComposeView, p)
                     }
                 }
 
+                DubbingSessionRepository.setDubbingMode(prefsRepo.dubbingModeFlow.first())
                 DubbingSessionRepository.setSubtitleFontSize(prefsRepo.subtitleFontSizeFlow.first())
                 DubbingSessionRepository.setSubtitleBgAlpha(prefsRepo.subtitleBgAlphaFlow.first())
                 DubbingSessionRepository.setSubtitleWidthDp(prefsRepo.subtitleWidthDpFlow.first())
@@ -244,7 +302,7 @@ class OverlayWidgetService : LifecycleService() {
             }
         }
 
-        // Auto-hide floating controller when ALAD itself is in foreground to avoid overlapping in-app UI
+        // Auto-hide floating controller when ALAD itself is in foreground
         lifecycleScope.launch {
             DubbingSessionRepository.isAppInForeground.collect { inForeground ->
                 controllerParams?.let { params ->
@@ -264,19 +322,29 @@ class OverlayWidgetService : LifecycleService() {
             }
         }
 
-        // Dynamically toggle subtitle visibility and touchability based on session state + app foreground state
+        // Dynamically toggle subtitle visibility & click-through lock; hide subtitles in AUDIO_ONLY mode
         lifecycleScope.launch {
             combine(
                 DubbingSessionRepository.isDubbingRunning,
                 DubbingSessionRepository.isSubtitleOverlayVisible,
-                DubbingSessionRepository.isAppInForeground
-            ) { isRunning, isVisible, inForeground ->
-                isRunning && isVisible && !inForeground
-            }.collect { shouldShowSubtitles ->
+                DubbingSessionRepository.isAppInForeground,
+                DubbingSessionRepository.isSubtitleLocked,
+                DubbingSessionRepository.dubbingMode
+            ) { isRunning, isVisible, inForeground, isLocked, mode ->
+                val shouldShow = isRunning &&
+                    isVisible &&
+                    !inForeground &&
+                    mode != UserPreferencesRepository.MODE_AUDIO_ONLY
+                Pair(shouldShow, isLocked)
+            }.collect { (shouldShow, isLocked) ->
                 if (!isSubtitleViewAttached) return@collect
                 subtitleParams?.let { params ->
-                    if (shouldShowSubtitles) {
-                        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    if (shouldShow) {
+                        params.flags = if (isLocked) {
+                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        } else {
+                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        }
                         subtitleComposeView.visibility = View.VISIBLE
                     } else {
                         params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -309,16 +377,31 @@ class OverlayWidgetService : LifecycleService() {
 fun FloatingControllerCapsule(
     onDrag: (Float, Float) -> Unit,
     onDragEnd: () -> Unit,
+    onSnapToEdge: () -> Unit,
     onClose: () -> Unit,
+    onToggleLock: () -> Unit,
     onToggle: (Boolean) -> Unit
 ) {
     val isRunning by DubbingSessionRepository.isDubbingRunning.collectAsState()
     val isSubtitleVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
+    val isSubtitleLocked by DubbingSessionRepository.isSubtitleLocked.collectAsState()
     val amplitude by DubbingSessionRepository.audioAmplitude.collectAsState()
+    val isDubbingMuted by DubbingSessionRepository.isDubbingMuted.collectAsState()
 
     val haptic = LocalHapticFeedback.current
+    var isTucked by remember { mutableStateOf(false) }
+    var interactionTick by remember { mutableIntStateOf(0) }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+    // Auto-tuck to edge after 5s idle while dubbing so video viewing stays distraction-free
+    LaunchedEffect(isRunning, isTucked, interactionTick) {
+        if (isRunning && !isTucked) {
+            delay(5500L)
+            isTucked = true
+            onSnapToEdge()
+        }
+    }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "capsule_pulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 1f,
         targetValue = if (isRunning) 1.25f else 1f,
@@ -329,33 +412,60 @@ fun FloatingControllerCapsule(
         label = "pulseScale"
     )
 
+    if (isTucked) {
+        // Minimal translucent glowing edge handle (tap to expand smoothly)
+        Box(
+            modifier = Modifier
+                .width(14.dp)
+                .height(54.dp)
+                .clip(RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp))
+                .background(
+                    if (isRunning) OverlayCinemaColors.AccentCyan.copy(alpha = 0.72f)
+                    else Color(0xAA1E293B)
+                )
+                .border(
+                    BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                    RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
+                )
+                .clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    isTucked = false
+                    interactionTick++
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(20.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.85f))
+            )
+        }
+        return
+    }
+
     Row(
         modifier = Modifier
             .wrapContentSize()
             .clip(CircleShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(
-                        Color(0xEE090E1A),
-                        Color(0xF504060C)
-                    )
+                    listOf(OverlayCinemaColors.CapsuleBgTop, OverlayCinemaColors.CapsuleBgBottom)
                 )
             )
             .border(
                 BorderStroke(
                     1.dp,
-                    if (isRunning) {
-                        Brush.linearGradient(listOf(NeonRose, NeonCoral))
-                    } else {
-                        Brush.linearGradient(listOf(NeonCyan.copy(alpha = 0.6f), NeonBlue.copy(alpha = 0.3f)))
-                    }
+                    if (isRunning) OverlayCinemaColors.CapsuleBorderLive else OverlayCinemaColors.CapsuleBorderIdle
                 ),
                 shape = CircleShape
             )
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+            .padding(horizontal = 6.dp, vertical = 5.dp)
             .pointerInput(isRunning) {
                 detectTapGestures(
                     onDoubleTap = {
+                        interactionTick++
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onToggle(isRunning)
                     }
@@ -363,6 +473,7 @@ fun FloatingControllerCapsule(
             }
             .pointerInput(Unit) {
                 detectDragGestures(
+                    onDragStart = { interactionTick++ },
                     onDragEnd = { onDragEnd() },
                     onDragCancel = { onDragEnd() }
                 ) { change, dragAmount ->
@@ -370,33 +481,38 @@ fun FloatingControllerCapsule(
                     onDrag(dragAmount.x, dragAmount.y)
                 }
             },
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        // 1. Play / Stop Button with Pulsing Halo
+        // 1. Play / Stop Button with preserved pulsing halo
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(34.dp)
+            modifier = Modifier.size(38.dp)
         ) {
             if (isRunning) {
                 Box(
                     modifier = Modifier
-                        .size((32 * pulseScale).dp)
+                        .size((34 * pulseScale).dp)
                         .clip(CircleShape)
-                        .background(NeonCoral.copy(alpha = 0.25f))
+                        .background(OverlayCinemaColors.StopRedEnd.copy(alpha = 0.26f))
                 )
             }
-
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(
                         Brush.linearGradient(
-                            if (isRunning) listOf(NeonRose, NeonCoral) else listOf(NeonCyan, NeonBlue)
+                            if (isRunning) {
+                                listOf(OverlayCinemaColors.StopRedStart, OverlayCinemaColors.StopRedEnd)
+                            } else {
+                                listOf(Color(0xFF0284C7), Color(0xFF4F46E5))
+                            }
                         )
                     )
                     .clickable {
+                        interactionTick++
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onToggle(isRunning)
                     }
@@ -404,146 +520,165 @@ fun FloatingControllerCapsule(
                 if (isRunning) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
-                            .background(Color.White, shape = RoundedCornerShape(2.dp))
+                            .size(11.dp)
+                            .background(Color.White, shape = RoundedCornerShape(2.5.dp))
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Start Dubbing",
+                        contentDescription = stringResource(R.string.btn_start),
                         tint = Color.White,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
         }
 
-        // 2. If Running: Live Equalizer + Subtitle Toggle
+        // 2. When running: preserved Real-RMS 3-Bar Equalizer + Mute + Subtitle + Click-Through Lock
         if (isRunning) {
-            Spacer(modifier = Modifier.width(5.dp))
-
-            // 3-Bar Dynamic Equalizer
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-                modifier = Modifier.padding(horizontal = 2.dp)
+                modifier = Modifier.padding(horizontal = 3.dp)
             ) {
                 val ampFactor = (amplitude * 1.5f).coerceIn(0.2f, 1f)
                 Box(
                     modifier = Modifier
-                        .width(2.5.dp)
+                        .width(3.dp)
                         .height((6 + 10 * ampFactor * pulseScale).dp)
-                        .clip(RoundedCornerShape(1.dp))
-                        .background(NeonCyan)
+                        .clip(RoundedCornerShape(1.5.dp))
+                        .background(OverlayCinemaColors.AccentCyan)
                 )
                 Box(
                     modifier = Modifier
-                        .width(2.5.dp)
+                        .width(3.dp)
                         .height((8 + 12 * ampFactor * (2f - pulseScale)).dp)
-                        .clip(RoundedCornerShape(1.dp))
-                        .background(NeonPurple)
+                        .clip(RoundedCornerShape(1.5.dp))
+                        .background(OverlayCinemaColors.AccentPurple)
                 )
                 Box(
                     modifier = Modifier
-                        .width(2.5.dp)
+                        .width(3.dp)
                         .height((5 + 8 * ampFactor * pulseScale).dp)
-                        .clip(RoundedCornerShape(1.dp))
-                        .background(NeonCyan)
+                        .clip(RoundedCornerShape(1.5.dp))
+                        .background(OverlayCinemaColors.AccentCyan)
                 )
             }
 
-            Spacer(modifier = Modifier.width(4.dp))
+            // Mute AI Voice
+            CapsuleActionIcon(
+                icon = if (isDubbingMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                contentDescription = stringResource(R.string.mute_dubbing),
+                tint = if (isDubbingMuted) OverlayCinemaColors.StopRedEnd else Color.White.copy(alpha = 0.9f),
+                bg = if (isDubbingMuted) OverlayCinemaColors.StopRedEnd.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.09f),
+                onClick = {
+                    interactionTick++
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    DubbingSessionRepository.toggleDubbingMute()
+                }
+            )
 
-            // Quick Mute Toggle Button
-            val isDubbingMuted by DubbingSessionRepository.isDubbingMuted.collectAsState()
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isDubbingMuted) NeonCoral.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f)
-                    )
-                    .clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        DubbingSessionRepository.toggleDubbingMute()
-                    }
-            ) {
-                Icon(
-                    imageVector = if (isDubbingMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = "Toggle Mute",
-                    tint = if (isDubbingMuted) NeonCoral else Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(14.dp)
-                )
-            }
+            // Subtitle Visibility Toggle
+            CapsuleActionIcon(
+                icon = if (isSubtitleVisible) Icons.Default.Subtitles else Icons.Default.VisibilityOff,
+                contentDescription = stringResource(R.string.live_subtitles),
+                tint = if (isSubtitleVisible) OverlayCinemaColors.AccentCyan else Color.White.copy(alpha = 0.55f),
+                bg = if (isSubtitleVisible) OverlayCinemaColors.AccentCyan.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.09f),
+                onClick = {
+                    interactionTick++
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    DubbingSessionRepository.toggleSubtitleOverlayVisibility()
+                }
+            )
 
-            Spacer(modifier = Modifier.width(4.dp))
+            // Click-Through Subtitle Lock
+            CapsuleActionIcon(
+                icon = if (isSubtitleLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                contentDescription = stringResource(R.string.overlay_locked_hint),
+                tint = if (isSubtitleLocked) OverlayCinemaColors.AccentCyan else Color.White.copy(alpha = 0.85f),
+                bg = if (isSubtitleLocked) OverlayCinemaColors.AccentCyan.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.09f),
+                onClick = {
+                    interactionTick++
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggleLock()
+                }
+            )
 
-            // Subtitle Quick Toggle Button
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isSubtitleVisible) NeonCyan.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.08f)
-                    )
-                    .clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        DubbingSessionRepository.toggleSubtitleOverlayVisibility()
-                    }
-            ) {
-                Icon(
-                    imageVector = if (isSubtitleVisible) Icons.Default.Subtitles else Icons.Default.VisibilityOff,
-                    contentDescription = "Toggle Subtitles",
-                    tint = if (isSubtitleVisible) NeonCyan else Color.White.copy(alpha = 0.5f),
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(4.dp))
-
-        // 3. Compact Close 'X' Button
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f))
-                .clickable {
+            // Manual Tuck-to-Edge chevron
+            CapsuleActionIcon(
+                icon = Icons.Default.ChevronLeft,
+                contentDescription = stringResource(R.string.hide),
+                tint = Color.White.copy(alpha = 0.72f),
+                bg = Color.Transparent,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    isTucked = true
+                    onSnapToEdge()
+                }
+            )
+        } else {
+            // Only show Close button when idle (prevents accidental stop/close while watching video)
+            CapsuleActionIcon(
+                icon = Icons.Default.Close,
+                contentDescription = stringResource(R.string.close),
+                tint = Color.White.copy(alpha = 0.8f),
+                bg = Color.White.copy(alpha = 0.09f),
+                onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onClose()
                 }
-        ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Close Widget",
-                tint = Color.White.copy(alpha = 0.75f),
-                modifier = Modifier.size(13.dp)
             )
         }
     }
 }
 
 @Composable
+private fun CapsuleActionIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    tint: Color,
+    bg: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(onClick = onClick)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+@Composable
 fun FloatingCinemaSubtitles(
     onDrag: (Float, Float) -> Unit,
-    onDragEnd: () -> Unit,
-    onDismiss: () -> Unit
+    onDragEnd: () -> Unit
 ) {
     val liveSubtitleText by DubbingSessionRepository.liveSubtitleText.collectAsState()
     val liveSourceSubtitleText by DubbingSessionRepository.liveSourceSubtitleText.collectAsState()
     val showDualSubtitles by DubbingSessionRepository.showDualSubtitles.collectAsState()
     val connectionStatus by DubbingSessionRepository.connectionStatus.collectAsState()
+    val isLocked by DubbingSessionRepository.isSubtitleLocked.collectAsState()
     val subtitleFontSize by DubbingSessionRepository.subtitleFontSize.collectAsState()
     val subtitleBgAlpha by DubbingSessionRepository.subtitleBgAlpha.collectAsState()
     val subtitleWidthDp by DubbingSessionRepository.subtitleWidthDp.collectAsState()
 
-    val infiniteTransition = rememberInfiniteTransition(label = "listening")
+    val config = LocalConfiguration.current
+    val maxScreenWidth = (config.screenWidthDp * 0.90f).coerceAtLeast(240f)
+    val effectiveWidth = subtitleWidthDp.toFloat().coerceAtMost(maxScreenWidth).dp
+
+    val infiniteTransition = rememberInfiniteTransition(label = "sub_listening")
     val listeningAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
+        initialValue = 0.45f,
+        targetValue = 0.95f,
         animationSpec = infiniteRepeatable(
             animation = tween(850, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -551,181 +686,187 @@ fun FloatingCinemaSubtitles(
         label = "listeningAlpha"
     )
 
+    val isErrorOrReconnecting = connectionStatus.startsWith("Error:", ignoreCase = true) ||
+        connectionStatus.contains("Reconnect", ignoreCase = true)
+
+    val shadowBlur = if (subtitleBgAlpha < 0.25f) 8f else 3f
+    val borderMod = if (subtitleBgAlpha >= 0.15f) {
+        Modifier.border(
+            BorderStroke(1.dp, OverlayCinemaColors.SubtitleBorder),
+            shape = RoundedCornerShape(18.dp)
+        )
+    } else {
+        Modifier
+    }
+
+    val dragMod = if (!isLocked) {
+        Modifier.pointerInput(Unit) {
+            detectDragGestures(
+                onDragEnd = { onDragEnd() },
+                onDragCancel = { onDragEnd() }
+            ) { change, dragAmount ->
+                change.consume()
+                onDrag(dragAmount.x, dragAmount.y)
+            }
+        }
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .width(subtitleWidthDp.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF080D1A).copy(alpha = subtitleBgAlpha),
-                        Color(0xFF040710).copy(alpha = (subtitleBgAlpha + 0.04f).coerceAtMost(0.98f))
-                    )
-                )
-            )
-            .border(
-                BorderStroke(
-                    1.dp,
-                    Brush.linearGradient(
-                        listOf(
-                            NeonCyan.copy(alpha = 0.45f),
-                            NeonPurple.copy(alpha = 0.25f)
-                        )
-                    )
-                ),
-                shape = RoundedCornerShape(20.dp)
-            )
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragEnd = { onDragEnd() },
-                    onDragCancel = { onDragEnd() }
-                ) { change, dragAmount ->
-                    change.consume()
-                    onDrag(dragAmount.x, dragAmount.y)
-                }
-            }
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 12.dp)
+            .width(effectiveWidth)
+            .clip(RoundedCornerShape(18.dp))
+            .background(OverlayCinemaColors.SubtitleBgBase.copy(alpha = subtitleBgAlpha))
+            .then(borderMod)
+            .then(dragMod)
+            .padding(horizontal = 14.dp, vertical = 9.dp)
     ) {
         Column {
-            // Header Bar with Status Dot + Drag Handle + Close
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            // Subtle drag bar shown ONLY when unlocked (zero permanent header clutter!)
+            if (!isLocked) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 5.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isErrorOrReconnecting) OverlayCinemaColors.StopRedEnd
+                                    else OverlayCinemaColors.LiveGreen
+                                )
+                        )
+                        Text(
+                            text = stringResource(R.string.overlay_drag_tip),
+                            color = Color.White.copy(alpha = 0.45f),
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                     Box(
                         modifier = Modifier
-                            .size(7.dp)
+                            .width(26.dp)
+                            .height(3.dp)
                             .clip(CircleShape)
-                            .background(if (connectionStatus == "Gemini Ready" || liveSubtitleText.isNotEmpty()) NeonCyan else NeonCoral)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.live_subtitles).uppercase(),
-                        color = NeonCyan,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp
-                    )
-                }
-
-                // Drag indicator / handle
-                Box(
-                    modifier = Modifier
-                        .width(28.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(1.5.dp))
-                        .background(Color.White.copy(alpha = 0.20f))
-                )
-
-                // Minimize icon
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .clickable { onDismiss() }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Hide Subtitles",
-                        tint = TextSecondary,
-                        modifier = Modifier.size(12.dp)
+                            .background(Color.White.copy(alpha = 0.25f))
                     )
                 }
             }
 
-            // Fixed-height steady caption viewport (eliminates layout jitter / eye fatigue)
+            // Proportional CJK-friendly line height + smooth tail-scroll (never truncates newest speech!)
             val density = LocalDensity.current
             val sourceFontSp = (subtitleFontSize - 2.5f).coerceAtLeast(10f).sp
-            val sourceLineSp = (subtitleFontSize + 2f).sp
+            val sourceLineSp = ((subtitleFontSize - 2.5f).coerceAtLeast(10f) * 1.40f).sp
             val targetFontSp = subtitleFontSize.sp
-            val targetLineSp = (subtitleFontSize + 6f).sp
+            val targetLineSp = (subtitleFontSize * 1.45f).sp
 
-            val sourceSlotHeight = with(density) { (sourceLineSp * 2.2f).toDp() }
-            val targetSlotHeight = with(density) { (targetLineSp * 3.2f).toDp() }
+            val sourceSlotHeight = with(density) { (sourceLineSp * 2.15f).toDp() }
+            val targetSlotHeight = with(density) { (targetLineSp * 3.15f).toDp() }
             val totalContentHeight = if (showDualSubtitles) {
-                sourceSlotHeight + 6.dp + targetSlotHeight
+                sourceSlotHeight + 4.dp + targetSlotHeight
             } else {
                 targetSlotHeight
             }
 
             val sourceScroll = rememberScrollState()
             val targetScroll = rememberScrollState()
-            LaunchedEffect(liveSourceSubtitleText) {
-                sourceScroll.scrollTo(sourceScroll.maxValue)
-            }
-            LaunchedEffect(liveSubtitleText) {
-                targetScroll.scrollTo(targetScroll.maxValue)
-            }
+            LaunchedEffect(liveSourceSubtitleText) { sourceScroll.scrollTo(sourceScroll.maxValue) }
+            LaunchedEffect(liveSubtitleText) { targetScroll.scrollTo(targetScroll.maxValue) }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(totalContentHeight)
             ) {
-                if (liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        if (showDualSubtitles) {
+                when {
+                    isErrorOrReconnecting -> {
+                        Text(
+                            text = connectionStatus,
+                            color = OverlayCinemaColors.StopRedEnd,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.CenterStart)
+                        )
+                    }
+                    liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty()) -> {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            if (showDualSubtitles) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(sourceSlotHeight)
+                                        .verticalScroll(sourceScroll)
+                                ) {
+                                    if (liveSourceSubtitleText.isNotEmpty()) {
+                                        Text(
+                                            text = liveSourceSubtitleText,
+                                            color = OverlayCinemaColors.SubtitleSourceText,
+                                            fontSize = sourceFontSp,
+                                            lineHeight = sourceLineSp,
+                                            fontWeight = FontWeight.Normal,
+                                            style = TextStyle(
+                                                shadow = Shadow(
+                                                    color = Color.Black.copy(alpha = 0.85f),
+                                                    offset = Offset(1f, 1f),
+                                                    blurRadius = shadowBlur
+                                                )
+                                            ),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                            }
+
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(sourceSlotHeight)
-                                    .verticalScroll(sourceScroll)
+                                    .height(targetSlotHeight)
+                                    .verticalScroll(targetScroll)
                             ) {
-                                if (liveSourceSubtitleText.isNotEmpty()) {
+                                if (liveSubtitleText.isNotEmpty()) {
                                     Text(
-                                        text = liveSourceSubtitleText,
-                                        color = TextSecondary.copy(alpha = 0.85f),
-                                        fontSize = sourceFontSp,
-                                        lineHeight = sourceLineSp,
-                                        fontWeight = FontWeight.Normal,
+                                        text = liveSubtitleText,
+                                        color = OverlayCinemaColors.SubtitlePrimaryText,
+                                        fontSize = targetFontSp,
+                                        lineHeight = targetLineSp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = TextStyle(
+                                            shadow = Shadow(
+                                                color = Color.Black.copy(alpha = 0.92f),
+                                                offset = Offset(1f, 1f),
+                                                blurRadius = shadowBlur
+                                            )
+                                        ),
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(targetSlotHeight)
-                                .verticalScroll(targetScroll)
-                        ) {
-                            if (liveSubtitleText.isNotEmpty()) {
-                                Text(
-                                    text = liveSubtitleText,
-                                    color = Color.White,
-                                    fontSize = targetFontSp,
-                                    lineHeight = targetLineSp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    style = TextStyle(
-                                        shadow = Shadow(
-                                            color = Color.Black.copy(alpha = 0.85f),
-                                            offset = Offset(1f, 1f),
-                                            blurRadius = 3f
-                                        )
-                                    ),
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
                         }
                     }
-                } else {
-                    Text(
-                        text = stringResource(R.string.subtitles_waiting),
-                        color = TextSecondary.copy(alpha = listeningAlpha),
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.CenterStart)
-                    )
+                    else -> {
+                        Text(
+                            text = stringResource(R.string.subtitles_waiting),
+                            color = OverlayCinemaColors.SubtitleSourceText.copy(alpha = listeningAlpha),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.CenterStart)
+                        )
+                    }
                 }
             }
         }

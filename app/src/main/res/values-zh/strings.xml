@@ -4,69 +4,137 @@
     <string name="app_name_full">ALAD 实时 AI 配音同传</string>
     <string name="system_status">系统状态</string>
     <string name="status_connected">实时同传运行中</string>
-    <string name="status_disconnected">就绪 / 未连接</string>
-    <string name="target_dubbing_language">目标配音语言</string>
+    <string name="status_disconnected">就绪</string>
+    <string name="status_live_short">同传中</string>
+    <string name="status_idle_short">就绪</string>
+    <string name="status_error_short">异常</string>
+    <string name="target_dubbing_language">目标语言 · 方言</string>
     <string name="select_language">选择语言</string>
-    <string name="no_results_found">未找到匹配结果</string>
-    <string name="floating_widget">悬浮控制窗</string>
-    <string name="enable_overlay">开启悬浮窗以便在其他应用中控制</string>
-    <string name="grant_permission_widget">授予悬浮窗权限以启用</string>
-    <string name="btn_stop">停止同传</string>
-    <string name="btn_start">开始同传</string>
+    <string name="search_language_hint">搜索 中文 / English / 日本語 / فارسی...</string>
+    <string name="no_results_found">未找到匹配语言</string>
+    <string name="floating_widget">观影悬浮窗</string>
+    <string name="overlay_on">已开</string>
+    <string name="overlay_off">已关</string>
+    <string name="enable_overlay">切出 App 后自动浮现控制胶囊与字幕</string>
+    <string name="grant_permission_widget">点击授予悬浮窗权限</string>
+    <string name="overlay_enabled_toast">悬浮窗已开启：切至其他视频 App 自动浮现</string>
+    <string name="btn_stop">停止实时同传</string>
+    <string name="btn_start">开始实时同传</string>
     <string name="settings">设置</string>
+    <string name="settings_subtitle">外观即时生效 · 网络项测试后生效</string>
     <string name="gemini_api_key">Gemini API Key</string>
     <string name="dubbing_volume">AI 配音音量: %1$d%%</string>
     <string name="original_volume">原视频音量: %1$d%%</string>
     <string name="volume_description">独立调节 AI 配音与原始媒体音量。</string>
     <string name="save_settings">保存设置</string>
-    <string name="settings_saved">设置已保存</string>
+    <string name="settings_saved">已保存</string>
+    <string name="done">完成</string>
     <string name="hide">隐藏</string>
     <string name="show">显示</string>
     <string name="get_api_key">获取 Gemini API Key</string>
-    <string name="api_key_guide">请前往 Google AI Studio 申请 Gemini API Key 后填入上方。</string>
-    <string name="help_title">ALAD 使用说明</string>
-    <string name="help_content">1. 在设置中填入 Gemini API Key（国内网络可填写自定义 WebSocket 代理地址）。\n2. 选择目标语言与方言。\n3. 通过双轨混音器分别调节 AI 配音与原声音量。\n4. 若设备已开启 Shizuku 并授权，点击“开始同传”可免录屏弹窗一键启动，否则自动降级为系统录屏内录。</string>
-    <string name="close">关闭</string>
+    <string name="api_key_guide">前往 Google AI Studio 免费申请 Gemini API Key。</string>
+    <string name="help_title">3 步快速开启 ALAD</string>
+    <string name="help_step_1_title">1. 配置 Gemini API Key</string>
+    <string name="help_step_1_desc">进入「设置 → Gemini 连接与模型」填入 Key（国内可配 WSS 代理）并一键测试连通性。</string>
+    <string name="help_step_2_title">2. 音频内录隐私说明</string>
+    <string name="help_step_2_desc">ALAD 仅采集设备内部媒体音频用于实时翻译，绝不录制或上传您的屏幕画面。</string>
+    <string name="help_step_3_title">3. 任意视频 App 边看边译</string>
+    <string name="help_step_3_desc">点击底部按钮启动同传；若设备已授权 Shizuku，可免系统录屏弹窗一键直连。</string>
+    <string name="help_content">1. 在设置中填入 Gemini API Key（国内可填自定义 WSS 代理）。\n2. 选择目标语言与方言。\n3. 通过双轨混音器调节 AI 配音与原声音量。\n4. 点击“开始实时同传”，切到任意视频/播客 App 即可。</string>
+    <string name="close">明白了</string>
 
     <string name="voice_persona">AI 音色</string>
     <string name="voice_persona_desc">选择实时配音合成的播报音色</string>
-    <string name="voice_puck">Puck（活力亲切）</string>
-    <string name="voice_charon">Charon（低沉浑厚）</string>
-    <string name="voice_aoede">Aoede（温暖柔和）</string>
-    <string name="voice_fenrir">Fenrir（清晰稳重）</string>
-    <string name="voice_kore">Kore（平静舒缓）</string>
+    <string name="voice_puck">Puck · 活力</string>
+    <string name="voice_charon">Charon · 低沉</string>
+    <string name="voice_aoede">Aoede · 温暖</string>
+    <string name="voice_fenrir">Fenrir · 清晰</string>
+    <string name="voice_kore">Kore · 平静</string>
 
     <string name="dubbing_mode">同传模式</string>
-    <string name="mode_hybrid">语音配音 + 实时字幕</string>
-    <string name="mode_audio_only">仅语音配音</string>
-    <string name="mode_subtitle_only">仅实时字幕（静音模式）</string>
+    <string name="mode_hybrid">语音+字幕</string>
+    <string name="mode_audio_only">仅配音</string>
+    <string name="mode_subtitle_only">仅字幕</string>
     <string name="live_subtitles">实时字幕</string>
     <string name="subtitles_preview">实时翻译字幕</string>
     <string name="subtitles_waiting">正在监听语音输入...</string>
 
-    <string name="audio_mixer">双轨混音器</string>
-    <string name="dubbed_voice_volume">AI 配音音量</string>
-    <string name="original_media_volume">原媒体音量</string>
+    <string name="preset_video">看视频</string>
+    <string name="preset_podcast">听播客</string>
+    <string name="preset_study">学外语</string>
+
+    <string name="audio_mixer">双轨混音</string>
+    <string name="dubbed_voice_volume">AI 配音</string>
+    <string name="original_media_volume">原媒体声</string>
+    <string name="muted_label">已静音</string>
+    <string name="original_zero_hint">提示：部分机型原声置 0% 可能静音系统内录，建议保留 15%</string>
+    <string name="transcript_coming_soon">字幕本 · 即将上线</string>
     <string name="target_dialect">地区口音 / 方言</string>
     <string name="select_dialect">选择方言（可选）</string>
-    <string name="standard_dialect">标准 / 默认</string>
+    <string name="standard_dialect">标准</string>
     <string name="dual_subtitles">双语实时字幕</string>
     <string name="dual_subtitles_desc">在译文字幕上方同时显示原文转写</string>
     <string name="mute_dubbing">静音 AI 配音</string>
     <string name="mute_original">静音原媒体</string>
     <string name="api_key_required_toast">请先在设置中填写 Gemini API Key</string>
+
+    <!-- Appearance & Theme -->
+    <string name="appearance_mode">外观模式</string>
+    <string name="appearance_overlay_note">悬浮字幕恒定影院暗幕</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+
+    <!-- Settings Rows & Sheets -->
+    <string name="conn_and_model_title">Gemini 连接与模型</string>
+    <string name="conn_and_model_desc">API Key · 模型下拉 · 可选 WSS 代理</string>
     <string name="model_and_endpoint">模型与代理端点</string>
-    <string name="model_and_endpoint_desc">切换 Gemini Live 模型、自定义代理网关或翻译提示词</string>
-    <string name="model_name_label">Gemini Live 模型名</string>
+    <string name="model_and_endpoint_desc">切换 Gemini Live 模型或自定义代理网关</string>
+    <string name="model_name_label">Gemini Live 模型</string>
+    <string name="model_preset_translate">Gemini 3.5 Live Translate（推荐）</string>
+    <string name="model_preset_flash">Gemini 2.5 Flash Live（通用音频）</string>
+    <string name="model_preset_custom">自定义模型名...</string>
+    <string name="custom_model_input_label">自定义模型 ID</string>
     <string name="custom_ws_url_label">自定义 WebSocket 代理地址（可选）</string>
+    <string name="apply_and_test_connection">应用并测试连接</string>
+    <string name="testing_connection">正在测试握手...</string>
+    <string name="connection_ok_ms">已连通 · %1$dms</string>
+    <string name="connection_not_set">未填写</string>
+    <string name="connection_configured">已配置</string>
+
+    <string name="prompt_glossary_title">翻译提示词 / 术语表</string>
+    <string name="prompt_glossary_empty">未设置（使用默认翻译策略）</string>
     <string name="custom_prompt_label">自定义提示词 / 术语表（可选）</string>
     <string name="custom_prompt_hint">例如：保留英文技术术语不要意译</string>
+    <string name="prompt_templates_label">快捷模板</string>
+    <string name="badge_experimental">实验</string>
+    <string name="badge_coming_soon">未上线</string>
+    <string name="clear_text">清空</string>
+
     <string name="capture_backend_title">音频采集后端</string>
     <string name="capture_mode_auto">自动（优先 Shizuku 免弹窗，降级录屏）</string>
     <string name="capture_mode_media_projection">标准录屏采集（MediaProjection）</string>
     <string name="authorize_shizuku">一键授权</string>
+
     <string name="subtitle_style_title">悬浮字幕样式</string>
+    <string name="subtitle_style_desc">实时画面预览 · 字号 / 透明度 / 宽比</string>
     <string name="subtitle_font_size">字幕字号</string>
-    <string name="subtitle_bg_opacity">背景不透明度</string>
+    <string name="subtitle_bg_opacity">背景不透明度（0% 自动描边）</string>
     <string name="subtitle_box_width">字幕框宽度</string>
+    <string name="preview_bright_scene">亮画面</string>
+    <string name="preview_dark_scene">暗画面</string>
+
+    <string name="labs_title">旗舰实验室</string>
+    <string name="labs_desc">静音休眠省流 · 播客防暂停 · 字幕本导出</string>
+    <string name="labs_vad_title">静音休眠省流（VAD）</string>
+    <string name="labs_vad_desc">视频暂停即停发音频上行，保护 BYOK 额度</string>
+    <string name="labs_podcast_title">不抢占播客音频焦点</string>
+    <string name="labs_podcast_desc">防止小宇宙 / Spotify 播客自动暂停</string>
+    <string name="labs_transcript_title">会话双语字幕本 &amp; SRT 导出</string>
+    <string name="labs_transcript_desc">保留本次会话完整双语时间轴，支持回看与导出</string>
+
+    <!-- Overlay Hints -->
+    <string name="overlay_locked_hint">字幕已锁定穿透：可直接操作后方视频</string>
+    <string name="overlay_unlocked_hint">字幕已解锁：可拖拽调整位置</string>
+    <string name="overlay_drag_tip">拖拽调位 · 点锁穿透视频</string>
 </resources>

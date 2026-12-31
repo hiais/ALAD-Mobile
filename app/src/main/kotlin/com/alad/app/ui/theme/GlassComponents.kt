@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,29 +20,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
-import com.alad.app.R
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Full-screen smooth obsidian liquid background container without any hard-edge circular discs.
- * Provides deep space aesthetic with pure smooth gradients.
+ * Full-screen liquid canvas with soft, diffused ambient cyan & violet acoustic aura.
+ * Adapts smoothly to both Deep Obsidian (Dark) and Frosted Porcelain (Light).
  */
 @Composable
 fun AmbientBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val colors = ALADThemeTokens.colors
     val bgBrush = Brush.verticalGradient(
-        colors = listOf(
-            Color(0xFF060911),
-            Color(0xFF0A101D),
-            Color(0xFF070B14)
-        )
+        colors = listOf(colors.canvasTop, colors.canvasMid, colors.canvasBottom)
     )
 
     Box(
@@ -52,45 +48,81 @@ fun AmbientBackground(
             .fillMaxSize()
             .background(bgBrush)
     ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(colors.auraPrimary, Color.Transparent),
+                    center = Offset(size.width * 0.18f, size.height * 0.04f),
+                    radius = size.width * 0.85f
+                ),
+                radius = size.width * 0.85f,
+                center = Offset(size.width * 0.18f, size.height * 0.04f)
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(colors.auraSecondary, Color.Transparent),
+                    center = Offset(size.width * 0.88f, size.height * 0.10f),
+                    radius = size.width * 0.78f
+                ),
+                radius = size.width * 0.78f,
+                center = Offset(size.width * 0.88f, size.height * 0.10f)
+            )
+        }
         content()
     }
 }
 
 /**
- * High-end Liquid Glass container (matching Figma Liquid Glass UI / VisionOS style)
- * with frosted translucent surface, specular top highlight reflection, and glossy border.
+ * Refined Liquid Glass Bento Card — preserves ALAD's signature 3-layer physical craft:
+ * 1) Translucent vertical-gradient surface
+ * 2) Diagonal crystalline specular border
+ * 3) Top 1dp inner specular sheen reflection bar
  */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
-    backgroundColor: Color = LiquidGlassSurface,
-    borderColor: Color = Color.White,
-    borderAlpha: Float = 0.28f,
+    shape: Shape = RoundedCornerShape(24.dp),
+    borderAccent: Color? = null,
+    isSolidSurface: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    // Multi-stop liquid glass surface reflection
-    val glassBrush = Brush.verticalGradient(
-        colors = listOf(
-            backgroundColor.copy(alpha = 0.85f),
-            backgroundColor.copy(alpha = 0.50f)
-        )
-    )
+    val colors = ALADThemeTokens.colors
 
-    // Specular liquid reflection border: bright specular reflection at top-left, fading gracefully
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(
-            borderColor.copy(alpha = borderAlpha),
-            NeonCyan.copy(alpha = borderAlpha * 0.45f),
-            borderColor.copy(alpha = borderAlpha * 0.12f)
-        ),
-        start = Offset(0f, 0f),
-        end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-    )
+    val glassBrush = if (isSolidSurface) {
+        Brush.verticalGradient(
+            colors = listOf(colors.sheetSurface, colors.sheetSurface)
+        )
+    } else {
+        Brush.verticalGradient(
+            colors = listOf(colors.glassSurfaceTop, colors.glassSurfaceBottom)
+        )
+    }
+
+    val borderBrush = if (borderAccent != null) {
+        Brush.linearGradient(
+            colors = listOf(
+                borderAccent.copy(alpha = if (colors.isDark) 0.55f else 0.45f),
+                colors.glassBorder,
+                borderAccent.copy(alpha = 0.15f)
+            ),
+            start = Offset(0f, 0f),
+            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(
+                if (colors.isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.92f),
+                colors.glassBorder,
+                if (colors.isDark) Color.White.copy(alpha = 0.06f) else colors.glassBorder.copy(alpha = 0.35f)
+            ),
+            start = Offset(0f, 0f),
+            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+        )
+    }
 
     val clickableModifier = if (onClick != null) {
-        Modifier.clickable(onClick = onClick)
+        Modifier.clickable(role = Role.Button, onClick = onClick)
     } else {
         Modifier
     }
@@ -100,18 +132,20 @@ fun GlassCard(
             .clip(shape)
             .then(clickableModifier)
             .background(glassBrush)
-            .border(BorderStroke(1.2.dp, borderBrush), shape = shape)
+            .border(BorderStroke(1.dp, borderBrush), shape = shape)
     ) {
-        // Specular inner top sheen bar (giving the physical look of liquid glass)
+        // Signature 1dp top inner specular highlight sheen
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 16.dp)
                 .height(1.dp)
+                .align(Alignment.TopCenter)
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = 0.40f),
+                            colors.specularLine,
                             Color.Transparent
                         )
                     )
@@ -122,63 +156,7 @@ fun GlassCard(
 }
 
 /**
- * Liquid Glass Pill container for interactive pill rows and capsules.
- */
-@Composable
-fun LiquidGlassPill(
-    modifier: Modifier = Modifier,
-    isSelected: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    content: @Composable BoxScope.() -> Unit
-) {
-    val shape = RoundedCornerShape(20.dp)
-    val pillBg = if (isSelected) {
-        Brush.horizontalGradient(
-            listOf(
-                NeonCyan.copy(alpha = 0.22f),
-                NeonBlue.copy(alpha = 0.12f)
-            )
-        )
-    } else {
-        Brush.horizontalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.08f),
-                Color.White.copy(alpha = 0.03f)
-            )
-        )
-    }
-
-    val borderBrush = if (isSelected) {
-        Brush.horizontalGradient(
-            listOf(
-                NeonCyan.copy(alpha = 0.8f),
-                NeonBlue.copy(alpha = 0.4f)
-            )
-        )
-    } else {
-        Brush.horizontalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.18f),
-                Color.White.copy(alpha = 0.06f)
-            )
-        )
-    }
-
-    val clickableModifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .then(clickableModifier)
-            .background(pillBg)
-            .border(BorderStroke(1.dp, borderBrush), shape = shape)
-    ) {
-        content()
-    }
-}
-
-/**
- * Glassmorphic circular icon button with frosted backdrop and neon tint.
+ * Refined circular frosted glass icon button (44dp+ accessible target).
  */
 @Composable
 fun GlassIconButton(
@@ -186,19 +164,17 @@ fun GlassIconButton(
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = TextPrimary,
+    tint: Color = ALADThemeTokens.colors.textPrimary,
     size: Dp = 44.dp
 ) {
+    val colors = ALADThemeTokens.colors
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.12f),
-                        Color.White.copy(alpha = 0.04f)
-                    )
+                    listOf(colors.glassSurfaceTop, colors.glassSurfaceBottom)
                 )
             )
             .border(
@@ -206,151 +182,137 @@ fun GlassIconButton(
                     1.dp,
                     Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.35f),
-                            Color.White.copy(alpha = 0.05f)
+                            if (colors.isDark) Color.White.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.90f),
+                            colors.glassBorder
                         )
                     )
                 ),
                 shape = CircleShape
             )
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(size * 0.5f)
+            modifier = Modifier.size(size * 0.46f)
         )
     }
 }
 
 /**
- * Modern Status Card with live pulsing glowing halo, state badge pill, and smooth typography.
+ * Adaptive vector acoustic dual-wave logo (replaces white-boxed cartoon icon in TopBar).
  */
 @Composable
-fun StatusBadge(
-    isConnected: Boolean,
-    statusText: String,
+fun ALADVectorLogo(
     modifier: Modifier = Modifier,
-    isError: Boolean = false,
-    badgeLabel: String? = null
+    size: Dp = 36.dp
 ) {
-    val glowColor = when {
-        isError -> NeonCoral
-        isConnected -> NeonCyan
-        else -> Color(0xFF64748B)
+    val colors = ALADThemeTokens.colors
+    GlassCard(
+        modifier = modifier.size(size),
+        shape = RoundedCornerShape(11.dp)
+    ) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(7.dp)
+        ) {
+            val w = this.size.width
+            val h = this.size.height
+            val p1 = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, h * 0.50f)
+                cubicTo(w * 0.22f, h * 0.08f, w * 0.40f, h * 0.08f, w * 0.50f, h * 0.50f)
+                cubicTo(w * 0.60f, h * 0.92f, w * 0.78f, h * 0.92f, w, h * 0.50f)
+            }
+            val p2 = androidx.compose.ui.graphics.Path().apply {
+                moveTo(0f, h * 0.65f)
+                cubicTo(w * 0.26f, h * 0.34f, w * 0.42f, h * 0.34f, w * 0.54f, h * 0.56f)
+                cubicTo(w * 0.68f, h * 0.78f, w * 0.84f, h * 0.64f, w, h * 0.42f)
+            }
+            drawPath(
+                path = p2,
+                color = colors.mixerOriginal.copy(alpha = 0.85f),
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+            )
+            drawPath(
+                path = p1,
+                brush = Brush.horizontalGradient(listOf(colors.mixerDubbing, colors.ctaMid)),
+                style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+            )
+        }
+    }
+}
+
+/**
+ * Compact top-bar live status pill — preserves ALAD's dual-layer pulsing halo animation.
+ */
+@Composable
+fun CompactStatusPill(
+    isConnected: Boolean,
+    isError: Boolean,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = ALADThemeTokens.colors
+    val dotColor = when {
+        isError -> colors.statusError
+        isConnected -> colors.statusLive
+        else -> colors.textMuted
+    }
+    val bgColor = when {
+        isError -> colors.statusError.copy(alpha = 0.14f)
+        isConnected -> colors.statusLiveBg
+        else -> colors.subtleFill
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "status_pulse")
+    val infiniteTransition = rememberInfiniteTransition(label = "compact_status_pulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 1f,
-        targetValue = if (isConnected && !isError) 1.8f else 1.2f,
+        targetValue = if (isConnected || isError) 1.8f else 1.15f,
         animationSpec = infiniteRepeatable(
             animation = tween(if (isConnected) 900 else 1800, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "scale"
+        label = "pulseScale"
     )
 
-    GlassCard(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        backgroundColor = when {
-            isError -> Color(0x702F0B14)
-            isConnected -> Color(0x700B1A2F)
-            else -> Color(0x550F172A)
-        },
-        borderColor = when {
-            isError -> NeonCoral
-            isConnected -> NeonCyan
-            else -> Color.White
-        },
-        borderAlpha = if (isConnected || isError) 0.45f else 0.12f
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(bgColor)
+            .border(
+                BorderStroke(
+                    1.dp,
+                    if (isConnected || isError) dotColor.copy(alpha = 0.35f) else colors.glassBorder
+                ),
+                CircleShape
+            )
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier.size(20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size((12 * pulseScale).dp)
-                            .clip(CircleShape)
-                            .background(glowColor.copy(alpha = if (isConnected || isError) 0.35f else 0.15f))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(glowColor)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column {
-                    Text(
-                        text = stringResource(R.string.system_status),
-                        color = TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = when {
-                                isError -> NeonCoral
-                                isConnected -> Color.White
-                                else -> TextSecondary
-                            },
-                            fontSize = 14.5.sp
-                        )
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            val pillText = badgeLabel ?: when {
-                isError -> "ERROR"
-                isConnected -> "LIVE"
-                else -> "IDLE"
-            }
-
+        Box(modifier = Modifier.size(12.dp), contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(glowColor.copy(alpha = if (isConnected || isError) 0.16f else 0.08f))
-                    .border(
-                        BorderStroke(
-                            1.dp,
-                            glowColor.copy(alpha = if (isConnected || isError) 0.45f else 0.15f)
-                        ),
-                        RoundedCornerShape(10.dp)
-                    )
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = pillText,
-                    color = if (isConnected || isError) glowColor else TextSecondary,
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.8.sp
-                )
-            }
+                    .size((7.5f * pulseScale).dp)
+                    .clip(CircleShape)
+                    .background(dotColor.copy(alpha = if (isConnected || isError) 0.32f else 0.14f))
+            )
+            Box(
+                modifier = Modifier
+                    .size(6.5.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
         }
+        Text(
+            text = label,
+            color = if (isConnected || isError) dotColor else colors.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
     }
 }

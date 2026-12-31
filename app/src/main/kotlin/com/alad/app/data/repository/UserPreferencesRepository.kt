@@ -20,6 +20,7 @@ class UserPreferencesRepository(private val context: Context) {
 
     companion object {
         val WS_URL = stringPreferencesKey("ws_url")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
         val MODEL_NAME = stringPreferencesKey("model_name")
         val CUSTOM_PROMPT = stringPreferencesKey("custom_prompt")
         val CAPTURE_MODE = stringPreferencesKey("capture_mode")
@@ -51,6 +52,10 @@ class UserPreferencesRepository(private val context: Context) {
         const val CAPTURE_MODE_AUTO = "AUTO"                       // Prefer Shizuku, fallback to MediaProjection
         const val CAPTURE_MODE_MEDIA_PROJECTION = "MEDIA_PROJECTION" // Force MediaProjection
 
+        const val THEME_SYSTEM = "SYSTEM"
+        const val THEME_LIGHT = "LIGHT"
+        const val THEME_DARK = "DARK"
+
         val AVAILABLE_VOICES = listOf(
             "Puck",    // Energetic & Friendly
             "Charon",  // Deep & Resonant
@@ -66,6 +71,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     val wsUrlFlow: Flow<String> = context.dataStore.data.map { it[WS_URL] ?: "" }.distinctUntilChanged()
+    val themeModeFlow: Flow<String> = context.dataStore.data.map { it[THEME_MODE] ?: THEME_SYSTEM }.distinctUntilChanged()
     val modelNameFlow: Flow<String> = context.dataStore.data.map { it[MODEL_NAME] ?: ALADWebSocketManager.DEFAULT_MODEL }.distinctUntilChanged()
     val customPromptFlow: Flow<String> = context.dataStore.data.map { it[CUSTOM_PROMPT] ?: "" }.distinctUntilChanged()
     val captureModeFlow: Flow<String> = context.dataStore.data.map { it[CAPTURE_MODE] ?: CAPTURE_MODE_AUTO }.distinctUntilChanged()
@@ -85,10 +91,11 @@ class UserPreferencesRepository(private val context: Context) {
     val overlaySubXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_X] ?: 0 }.distinctUntilChanged()
     val overlaySubYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_Y] ?: 100 }.distinctUntilChanged()
     val subtitleFontSizeFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_FONT_SIZE] ?: 15f }.distinctUntilChanged()
-    val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: 0.90f }.distinctUntilChanged()
+    val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: 0.86f }.distinctUntilChanged()
     val subtitleWidthDpFlow: Flow<Int> = context.dataStore.data.map { it[SUBTITLE_WIDTH_DP] ?: 330 }.distinctUntilChanged()
 
     suspend fun updateWsUrl(url: String) { context.dataStore.edit { it[WS_URL] = url.trim() } }
+    suspend fun updateThemeMode(mode: String) { context.dataStore.edit { it[THEME_MODE] = mode } }
     suspend fun updateModelName(model: String) { context.dataStore.edit { it[MODEL_NAME] = model.trim() } }
     suspend fun updateCustomPrompt(prompt: String) { context.dataStore.edit { it[CUSTOM_PROMPT] = prompt } }
     suspend fun updateCaptureMode(mode: String) { context.dataStore.edit { it[CAPTURE_MODE] = mode } }
@@ -119,7 +126,7 @@ class UserPreferencesRepository(private val context: Context) {
         context.dataStore.edit { it[SUBTITLE_FONT_SIZE] = sizeSp.coerceIn(12f, 24f) }
     }
     suspend fun updateSubtitleBgAlpha(alpha: Float) {
-        context.dataStore.edit { it[SUBTITLE_BG_ALPHA] = alpha.coerceIn(0.30f, 0.98f) }
+        context.dataStore.edit { it[SUBTITLE_BG_ALPHA] = alpha.coerceIn(0.0f, 0.95f) }
     }
     suspend fun updateSubtitleWidthDp(widthDp: Int) {
         context.dataStore.edit { it[SUBTITLE_WIDTH_DP] = widthDp.coerceIn(240, 420) }

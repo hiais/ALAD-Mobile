@@ -47,6 +47,12 @@ object DubbingSessionRepository {
     private val _isSubtitleOverlayVisible = MutableStateFlow(true)
     val isSubtitleOverlayVisible: StateFlow<Boolean> = _isSubtitleOverlayVisible.asStateFlow()
 
+    private val _isSubtitleLocked = MutableStateFlow(false)
+    val isSubtitleLocked: StateFlow<Boolean> = _isSubtitleLocked.asStateFlow()
+
+    private val _dubbingMode = MutableStateFlow(UserPreferencesRepository.MODE_HYBRID)
+    val dubbingMode: StateFlow<String> = _dubbingMode.asStateFlow()
+
     // Real-time audio mixer session controls
     private val _dubbingVolume = MutableStateFlow(1.0f)
     val dubbingVolume: StateFlow<Float> = _dubbingVolume.asStateFlow()
@@ -67,7 +73,7 @@ object DubbingSessionRepository {
     private val _subtitleFontSize = MutableStateFlow(15f)
     val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
 
-    private val _subtitleBgAlpha = MutableStateFlow(0.90f)
+    private val _subtitleBgAlpha = MutableStateFlow(0.86f)
     val subtitleBgAlpha: StateFlow<Float> = _subtitleBgAlpha.asStateFlow()
 
     private val _subtitleWidthDp = MutableStateFlow(330)
@@ -234,6 +240,18 @@ object DubbingSessionRepository {
         }
     }
 
+    fun toggleSubtitleLocked() {
+        _isSubtitleLocked.value = !_isSubtitleLocked.value
+    }
+
+    fun setSubtitleLocked(locked: Boolean) {
+        _isSubtitleLocked.value = locked
+    }
+
+    fun setDubbingMode(mode: String) {
+        _dubbingMode.value = mode
+    }
+
     fun setDubbingVolume(volume: Float) {
         _dubbingVolume.value = volume.coerceIn(0f, 1f)
     }
@@ -267,7 +285,7 @@ object DubbingSessionRepository {
     }
 
     fun setSubtitleBgAlpha(alpha: Float) {
-        _subtitleBgAlpha.value = alpha.coerceIn(0.30f, 0.98f)
+        _subtitleBgAlpha.value = alpha.coerceIn(0.0f, 0.95f)
     }
 
     fun setSubtitleWidthDp(widthDp: Int) {

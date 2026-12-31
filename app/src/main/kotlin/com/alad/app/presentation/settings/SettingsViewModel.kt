@@ -7,17 +7,37 @@ import androidx.lifecycle.viewModelScope
 import com.alad.app.core.network.ALADWebSocketManager
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString
+import java.util.concurrent.TimeUnit
+
+sealed class ConnectionTestState {
+    data object Idle : ConnectionTestState()
+    data object Testing : ConnectionTestState()
+    data class Success(val latencyMs: Long) : ConnectionTestState()
+    data class Error(val message: String) : ConnectionTestState()
+}
 
 class SettingsViewModel(private val repository: UserPreferencesRepository) : ViewModel() {
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         Log.e("SettingsViewModel", "Unhandled coroutine error", throwable)
     }
+
+    private val _themeMode = MutableStateFlow(UserPreferencesRepository.THEME_SYSTEM)
+    val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     private val _userApiKey = MutableStateFlow("")
     val userApiKey: StateFlow<String> = _userApiKey.asStateFlow()
@@ -34,12 +54,6 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val _captureMode = MutableStateFlow(UserPreferencesRepository.CAPTURE_MODE_AUTO)
     val captureMode: StateFlow<String> = _captureMode.asStateFlow()
 
-    private val _volumeRatio = MutableStateFlow(1.0f)
-    val volumeRatio: StateFlow<Float> = _volumeRatio.asStateFlow()
-
-    private val _originalVolume = MutableStateFlow(0.30f)
-    val originalVolume: StateFlow<Float> = _originalVolume.asStateFlow()
-
     private val _voicePersona = MutableStateFlow("Puck")
     val voicePersona: StateFlow<String> = _voicePersona.asStateFlow()
 
@@ -52,22 +66,24 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val _subtitleFontSize = MutableStateFlow(15f)
     val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
 
-    private val _subtitleBgAlpha = MutableStateFlow(0.90f)
+    private val _subtitleBgAlpha = MutableStateFlow(0.86f)
     val subtitleBgAlpha: StateFlow<Float> = _subtitleBgAlpha.asStateFlow()
 
     private val _subtitleWidthDp = MutableStateFlow(330)
     val subtitleWidthDp: StateFlow<Int> = _subtitleWidthDp.asStateFlow()
 
+    private val _connectionTestState = MutableStateFlow<ConnectionTestState>(ConnectionTestState.Idle)
+    val connectionTestState: StateFlow<ConnectionTestState> = _connectionTestState.asStateFlow()
+
     init {
         viewModelScope.launch(exceptionHandler) {
             try {
+                _themeMode.value = repository.themeModeFlow.first()
                 _userApiKey.value = repository.apiKeyFlow.first()
                 _customWsUrl.value = repository.wsUrlFlow.first()
                 _modelName.value = repository.modelNameFlow.first()
                 _customPrompt.value = repository.customPromptFlow.first()
                 _captureMode.value = repository.captureModeFlow.first()
-                _volumeRatio.value = repository.volumeRatioFlow.first()
-                _originalVolume.value = repository.originalVolumeFlow.first()
                 _voicePersona.value = repository.voicePersonaFlow.first()
                 _dubbingMode.value = repository.dubbingModeFlow.first()
                 _showDualSubtitles.value = repository.showDualSubtitlesFlow.first()
@@ -80,39 +96,14 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
         }
     }
 
-    fun updateApiKey(key: String) {
-        _userApiKey.value = key
-        viewModelScope.launch(exceptionHandler) { repository.updateApiKey(key) }
-    }
-
-    fun updateCustomWsUrl(url: String) {
-        _customWsUrl.value = url
-        viewModelScope.launch(exceptionHandler) { repository.updateWsUrl(url) }
-    }
-
-    fun updateModelName(model: String) {
-        _modelName.value = model
-        viewModelScope.launch(exceptionHandler) { repository.updateModelName(model) }
-    }
-
-    fun updateCustomPrompt(prompt: String) {
-        _customPrompt.value = prompt
-        viewModelScope.launch(exceptionHandler) { repository.updateCustomPrompt(prompt) }
+    fun updateThemeMode(mode: String) {
+        _themeMode.value = mode
+        viewModelScope.launch(exceptionHandler) { repository.updateThemeMode(mode) }
     }
 
     fun updateCaptureMode(mode: String) {
         _captureMode.value = mode
         viewModelScope.launch(exceptionHandler) { repository.updateCaptureMode(mode) }
-    }
-
-    fun updateVoicePersona(voice: String) {
-        _voicePersona.value = voice
-        viewModelScope.launch(exceptionHandler) { repository.updateVoicePersona(voice) }
-    }
-
-    fun updateDubbingMode(mode: String) {
-        _dubbingMode.value = mode
-        viewModelScope.launch(exceptionHandler) { repository.updateDubbingMode(mode) }
     }
 
     fun updateShowDualSubtitles(show: Boolean) {
@@ -131,7 +122,7 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     }
 
     fun updateSubtitleBgAlpha(alpha: Float) {
-        val clamped = alpha.coerceIn(0.30f, 0.98f)
+        val clamped = alpha.coerceIn(0.0f, 0.95f)
         _subtitleBgAlpha.value = clamped
         DubbingSessionRepository.setSubtitleBgAlpha(clamped)
         viewModelScope.launch(exceptionHandler) { repository.updateSubtitleBgAlpha(clamped) }
@@ -144,21 +135,126 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
         viewModelScope.launch(exceptionHandler) { repository.updateSubtitleWidthDp(clamped) }
     }
 
-    fun saveSettings() {
+    /**
+     * Explicit commit for custom prompt / glossary to avoid per-keystroke WebSocket reconnect storms.
+     */
+    fun saveCustomPrompt(prompt: String) {
+        val trimmed = prompt.trim()
+        _customPrompt.value = trimmed
         viewModelScope.launch(exceptionHandler) {
+            repository.updateCustomPrompt(trimmed)
+        }
+    }
+
+    /**
+     * Explicitly commits API Key, Model, and WSS Proxy (no per-keystroke reconnects) and runs
+     * a lightweight Gemini Live setup handshake to verify latency & credentials immediately.
+     */
+    fun applyConnectionAndTest(apiKey: String, model: String, wsUrl: String) {
+        val cleanKey = apiKey.trim()
+        val cleanModel = model.trim().ifEmpty { ALADWebSocketManager.DEFAULT_MODEL }
+        val cleanWs = wsUrl.trim()
+
+        _userApiKey.value = cleanKey
+        _modelName.value = cleanModel
+        _customWsUrl.value = cleanWs
+
+        viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
+            repository.updateApiKey(cleanKey)
+            repository.updateModelName(cleanModel)
+            repository.updateWsUrl(cleanWs)
+
+            if (cleanKey.isEmpty()) {
+                _connectionTestState.value = ConnectionTestState.Error("Missing API Key")
+                return@launch
+            }
+
+            _connectionTestState.value = ConnectionTestState.Testing
+            val startTime = System.currentTimeMillis()
+            val resultDeferred = CompletableDeferred<ConnectionTestState>()
+
+            val testClient = OkHttpClient.Builder()
+                .connectTimeout(8, TimeUnit.SECONDS)
+                .readTimeout(8, TimeUnit.SECONDS)
+                .build()
+
+            val targetUrl = ALADWebSocketManager.buildWebSocketUrl(cleanWs, cleanKey)
+            val request = Request.Builder()
+                .url(targetUrl)
+                .header("x-goog-api-key", cleanKey)
+                .build()
+
+            val setupJson = ALADWebSocketManager.buildSetupPayload(
+                modelName = cleanModel,
+                sourceLang = "auto",
+                targetLang = "en",
+                voicePersona = _voicePersona.value,
+                targetDialect = "",
+                customPrompt = "",
+                resumptionHandle = null
+            ).toString()
+
+            var testSocket: WebSocket? = null
             try {
-                repository.updateApiKey(_userApiKey.value)
-                repository.updateWsUrl(_customWsUrl.value)
-                repository.updateModelName(_modelName.value)
-                repository.updateCustomPrompt(_customPrompt.value)
-                repository.updateCaptureMode(_captureMode.value)
-                repository.updateVoicePersona(_voicePersona.value)
-                repository.updateDubbingMode(_dubbingMode.value)
-                repository.updateShowDualSubtitles(_showDualSubtitles.value)
+                testSocket = testClient.newWebSocket(request, object : WebSocketListener() {
+                    override fun onOpen(webSocket: WebSocket, response: Response) {
+                        webSocket.send(setupJson)
+                    }
+
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        handleTestReply(text, startTime, resultDeferred, webSocket)
+                    }
+
+                    override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                        handleTestReply(bytes.utf8(), startTime, resultDeferred, webSocket)
+                    }
+
+                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                        val codePart = response?.code?.let { "HTTP $it " } ?: ""
+                        resultDeferred.complete(
+                            ConnectionTestState.Error("$codePart${t.message ?: "Connection failed"}")
+                        )
+                    }
+
+                    override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                        if (!resultDeferred.isCompleted) {
+                            resultDeferred.complete(
+                                ConnectionTestState.Error("Closed ($code): ${reason.ifBlank { "Check model/key" }}")
+                            )
+                        }
+                    }
+                })
+
+                val outcome = withTimeoutOrNull(9000L) { resultDeferred.await() }
+                    ?: ConnectionTestState.Error("Handshake timeout (9s)")
+                _connectionTestState.value = outcome
             } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Failed to save preferences", e)
+                _connectionTestState.value = ConnectionTestState.Error(e.message ?: "Test failed")
+            } finally {
+                try { testSocket?.close(1000, "Test complete") } catch (_: Exception) {}
+                try { testClient.dispatcher.executorService.shutdown() } catch (_: Exception) {}
             }
         }
+    }
+
+    private fun handleTestReply(
+        payload: String,
+        startTime: Long,
+        deferred: CompletableDeferred<ConnectionTestState>,
+        ws: WebSocket
+    ) {
+        if (payload.contains("setupComplete", ignoreCase = true) || payload.contains("setup_complete", ignoreCase = true)) {
+            val latency = (System.currentTimeMillis() - startTime).coerceAtLeast(1L)
+            deferred.complete(ConnectionTestState.Success(latency))
+            ws.close(1000, "OK")
+        } else if (payload.contains("\"error\"", ignoreCase = true)) {
+            deferred.complete(ConnectionTestState.Error("API rejected setup (check key/model)"))
+            ws.close(1000, "Error")
+        }
+    }
+
+    fun resetTestState() {
+        _connectionTestState.value = ConnectionTestState.Idle
     }
 }
 

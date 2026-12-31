@@ -30,25 +30,55 @@ val supportedLanguages = listOf(
     "xh" to "🇿🇦 Xhosa", "yi" to "🇮🇱 Yiddish", "yo" to "🇳🇬 Yoruba", "zu" to "🇿🇦 Zulu"
 )
 
+/**
+ * Native search aliases so Chinese / Persian / Arabic / Japanese / Korean / European users
+ * can find languages in their own script as well as English and ISO codes.
+ */
+val languageSearchAliases: Map<String, String> = mapOf(
+    "zh" to "中文 汉语 普通话 简体 繁体 粤语 zhongwen putonghua mandarin cantonese",
+    "en" to "英语 英文 English 美式 英式",
+    "fa" to "فارسی 波斯语 farsi persian iranian",
+    "ar" to "العربية عربي 阿拉伯语 arabic",
+    "ja" to "日本語 日语 日文 nihongo japanese",
+    "ko" to "한국어 韩语 韩文 hangul korean",
+    "es" to "español 西班牙语 spanish",
+    "fr" to "français 法语 french",
+    "de" to "deutsch 德语 german",
+    "ru" to "русский 俄语 russian",
+    "pt" to "português 葡萄牙语 portuguese",
+    "it" to "italiano 意大利语 italian",
+    "tr" to "türkçe 土耳其语 turkish",
+    "vi" to "tiếng việt 越南语 vietnamese",
+    "th" to "ไทย 泰语 thai",
+    "hi" to "हिन्दी 印地语 hindi",
+    "id" to "bahasa indonesia 印尼语 indonesian",
+    "uk" to "українська 乌克兰语 ukrainian",
+    "pl" to "polski 波兰语 polish",
+    "nl" to "nederlands 荷兰语 dutch"
+)
+
+val quickLanguageCodes = listOf("zh", "en", "fa", "ar", "ja", "ko")
+
 data class DialectOption(
     val code: String,
     val displayName: String,
     val promptInstruction: String
 )
 
+// Unicode RLI (\u2067) ... PDI (\u2069) prevents RTL parenthesis mirroring in mixed LTR/RTL strings.
 val supportedDialects: Map<String, List<DialectOption>> = mapOf(
     "zh" to listOf(
-        DialectOption("zh-CN", "🇨🇳 普通话 (简体中文)", "Speak in natural Standard Mandarin Chinese (Putonghua) and write Simplified Chinese subtitles"),
-        DialectOption("zh-TW", "🇹🇼 台灣國語 (繁體中文)", "Speak in natural Taiwanese Mandarin phrasing and write Traditional Chinese subtitles"),
-        DialectOption("zh-HK", "🇭🇰 粵語 (Cantonese)", "Speak and translate in natural Hong Kong Cantonese (粵語)")
+        DialectOption("zh-CN", "🇨🇳 普通话 · 简体中文", "Speak in natural Standard Mandarin Chinese (Putonghua) and write Simplified Chinese subtitles"),
+        DialectOption("zh-TW", "🇹🇼 台灣國語 · 繁體中文", "Speak in natural Taiwanese Mandarin phrasing and write Traditional Chinese subtitles"),
+        DialectOption("zh-HK", "🇭🇰 粵語 · Cantonese", "Speak and translate in natural Hong Kong Cantonese (粵語)")
     ),
     "ar" to listOf(
-        DialectOption("ar-STANDARD", "🌍 Modern Standard (فصحی)", "Speak in clear Modern Standard Arabic (Fusha)"),
-        DialectOption("ar-EG", "🇪🇬 Egyptian (مصری)", "Speak and translate using everyday Egyptian Arabic dialect (Masri) and local idioms"),
-        DialectOption("ar-SA", "🇸🇦 Gulf / Saudi (خلیجی / سعودی)", "Speak and translate using Gulf / Saudi Arabian dialect (Khaliji)"),
-        DialectOption("ar-MA", "🇲🇦 Moroccan (مراکشی / داریجة)", "Speak and translate using Moroccan Arabic (Darija)"),
-        DialectOption("ar-DZ", "🇩🇿 Algerian (الجزایری)", "Speak and translate using Algerian Arabic dialect (Derja)"),
-        DialectOption("ar-SY", "🇸🇾 Levantine (شامی)", "Speak and translate using natural Levantine Arabic dialect (Shami/Syrian/Lebanese)")
+        DialectOption("ar-STANDARD", "🌍 Modern Standard · \u2067فصحی\u2069", "Speak in clear Modern Standard Arabic (Fusha)"),
+        DialectOption("ar-EG", "🇪🇬 Egyptian · \u2067مصری\u2069", "Speak and translate using everyday Egyptian Arabic dialect (Masri) and local idioms"),
+        DialectOption("ar-SA", "🇸🇦 Gulf / Saudi · \u2067خلیجی / سعودی\u2069", "Speak and translate using Gulf / Saudi Arabian dialect (Khaliji)"),
+        DialectOption("ar-MA", "🇲🇦 Moroccan · \u2067مراکشی / داریجة\u2069", "Speak and translate using Moroccan Arabic (Darija)"),
+        DialectOption("ar-DZ", "🇩🇿 Algerian · \u2067الجزایری\u2069", "Speak and translate using Algerian Arabic dialect (Derja)"),
+        DialectOption("ar-SY", "🇸🇾 Levantine · \u2067شامی\u2069", "Speak and translate using natural Levantine Arabic dialect (Shami/Syrian/Lebanese)")
     ),
     "en" to listOf(
         DialectOption("en-US", "🇺🇸 American", "Speak in natural General American English pronunciation and vocabulary"),
@@ -57,19 +87,19 @@ val supportedDialects: Map<String, List<DialectOption>> = mapOf(
         DialectOption("en-IN", "🇮🇳 Indian", "Speak in clear Indian English accent")
     ),
     "es" to listOf(
-        DialectOption("es-419", "🌎 Latin American (Neutral)", "Speak in neutral Latin American Spanish (Español neutro)"),
-        DialectOption("es-ES", "🇪🇸 Spain (Castilian)", "Speak in Castilian Spanish with Spain pronunciation (distinción)"),
+        DialectOption("es-419", "🌎 Latin American", "Speak in neutral Latin American Spanish (Español neutro)"),
+        DialectOption("es-ES", "🇪🇸 Spain · Castilian", "Speak in Castilian Spanish with Spain pronunciation (distinción)"),
         DialectOption("es-MX", "🇲🇽 Mexican", "Speak in natural Mexican Spanish dialect and vocabulary"),
-        DialectOption("es-AR", "🇦🇷 Argentine (Rioplatense)", "Speak in Argentine Rioplatense Spanish with voseo")
+        DialectOption("es-AR", "🇦🇷 Argentine", "Speak in Argentine Rioplatense Spanish with voseo")
     ),
     "fa" to listOf(
-        DialectOption("fa-IR", "🇮🇷 Standard Persian (تهرانی معیار)", "Speak in standard, natural conversational Iranian Persian (Tehran standard)"),
-        DialectOption("fa-AF", "🇦🇫 Dari (دری افغانستان)", "Speak in authentic Dari Persian dialect (Afghan Persian)"),
-        DialectOption("tg-TJ", "🇹🇯 Tajiki (تاجیکی)", "Speak in Tajiki Persian phrasing")
+        DialectOption("fa-IR", "🇮🇷 Standard Persian · \u2067تهرانی معیار\u2069", "Speak in standard, natural conversational Iranian Persian (Tehran standard)"),
+        DialectOption("fa-AF", "🇦🇫 Dari · \u2067دری افغانستان\u2069", "Speak in authentic Dari Persian dialect (Afghan Persian)"),
+        DialectOption("tg-TJ", "🇹🇯 Tajiki · \u2067تاجیکی\u2069", "Speak in Tajiki Persian phrasing")
     ),
     "fr" to listOf(
-        DialectOption("fr-FR", "🇫🇷 France (Standard)", "Speak in standard metropolitan French pronunciation"),
-        DialectOption("fr-CA", "🇨🇦 Canadian (Québécois)", "Speak in Quebec Canadian French accent and vocabulary")
+        DialectOption("fr-FR", "🇫🇷 France · Standard", "Speak in standard metropolitan French pronunciation"),
+        DialectOption("fr-CA", "🇨🇦 Canadian · Québécois", "Speak in Quebec Canadian French accent and vocabulary")
     ),
     "pt" to listOf(
         DialectOption("pt-BR", "🇧🇷 Brazilian", "Speak in natural Brazilian Portuguese (Português do Brasil)"),

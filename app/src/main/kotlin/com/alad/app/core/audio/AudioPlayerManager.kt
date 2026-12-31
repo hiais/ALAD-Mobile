@@ -2,11 +2,8 @@ package com.alad.app.core.audio
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioFormat
-import android.media.AudioManager
 import android.media.AudioTrack
-import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,18 +13,23 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlin.math.pow
+import kotlin.math.tanh
 
+/**
+ * Low-latency PCM playback engine for AI dubbed speech.
+ *
+ * Intentionally does NOT request AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK:
+ * - Original media volume is managed explicitly by the Dual Audio Mixer in AudioDubbingForegroundService.
+ * - Requesting MAY_DUCK causes double-ducking followed by sudden 2x volume spikes whenever YouTube
+ *   reclaims focus on video change, and causes podcast apps to auto-pause.
+ */
 class AudioPlayerManager(private val context: Context) {
     private var audioTrack: AudioTrack? = null
-    private var audioManager: AudioManager? = null
-    private var focusRequest: AudioFocusRequest? = null
 
     private var playerScope: CoroutineScope? = null
     private var audioChannel: Channel<ByteArray>? = null
     private var playbackJob: Job? = null
-
-    private var initialMusicVolume: Int = -1
-    private var maxMusicVolume: Int = 15
 
     @Volatile private var isStarted: Boolean = false
     @Volatile private var currentVolume: Float = 1.0f
@@ -46,38 +48,12 @@ class AudioPlayerManager(private val context: Context) {
         if (isStarted) return
         isStarted = true
 
-        audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-
-        try {
-            initialMusicVolume = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: -1
-            maxMusicVolume = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
-            if (initialMusicVolume <= 0) {
-                initialMusicVolume = (maxMusicVolume * 0.7f).toInt().coerceAtLeast(1)
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not query STREAM_MUSIC volume", e)
-        }
-
+        // USAGE_ASSISTANT routes dubbed voice to STREAM_ASSISTANT, keeping it isolated from
+        // STREAM_MUSIC so Dual Audio Mixer attenuation of original media never lowers AI speech.
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANT)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                .setAudioAttributes(audioAttributes)
-                .setAcceptsDelayedFocusGain(true)
-                .setOnAudioFocusChangeListener { }
-                .build()
-            audioManager?.requestAudioFocus(focusRequest!!)
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager?.requestAudioFocus(
-                { },
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
-            )
-        }
 
         val minBufferSize = AudioTrack.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
         val bufferSize = maxOf(minBufferSize, 4096 * 2)
@@ -96,7 +72,6 @@ class AudioPlayerManager(private val context: Context) {
             .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .build()
 
-        // Keep hardware gain fixed at 1.0 when unmuted; use single software gain curve to avoid vol^3 attenuation
         track.setVolume(if (isDubbingMuted) 0f else 1f)
         track.play()
         audioTrack = track
@@ -116,8 +91,10 @@ class AudioPlayerManager(private val context: Context) {
                 }
 
                 try {
+                    // Perceptual gain curve (vol^1.35 * 1.65) keeps 50%-100% slider range clear and audible
+                    // even when OEM STREAM_ASSISTANT speaker index is low, with soft tanh peak protection.
                     val vol = currentVolume.coerceIn(0f, 1f)
-                    val gain = vol * vol * 1.35f
+                    val gain = vol.toDouble().pow(1.35).toFloat() * 1.65f
                     val evenSize = chunk.size and 0xFFFFFFFE.toInt()
                     if (evenSize <= 0) continue
 
@@ -130,9 +107,15 @@ class AudioPlayerManager(private val context: Context) {
                         val high = chunk[byteIndex + 1].toInt()
                         val sample = ((high shl 8) or low).toShort().toFloat()
 
-                        val scaled = (sample * gain).coerceIn(-32767f, 32767f).toInt()
-                        processedChunk[byteIndex] = (scaled and 0xFF).toByte()
-                        processedChunk[byteIndex + 1] = ((scaled shr 8) and 0xFF).toByte()
+                        val boosted = sample * gain
+                        val limited = if (boosted > 28000f || boosted < -28000f) {
+                            (tanh((boosted / 32767.0)) * 32767.0).toInt()
+                        } else {
+                            boosted.toInt()
+                        }.coerceIn(-32767, 32767)
+
+                        processedChunk[byteIndex] = (limited and 0xFF).toByte()
+                        processedChunk[byteIndex + 1] = ((limited shr 8) and 0xFF).toByte()
                     }
 
                     audioTrack?.write(processedChunk, 0, processedChunk.size)
@@ -181,31 +164,9 @@ class AudioPlayerManager(private val context: Context) {
         }
     }
 
-    fun setOriginalMediaAudio(volumeRatio: Float, isMuted: Boolean) {
-        try {
-            val baseVol = if (initialMusicVolume > 0) initialMusicVolume else (maxMusicVolume * 0.7f).toInt()
-            val targetVolume = if (isMuted) {
-                0
-            } else {
-                (baseVol * volumeRatio.coerceIn(0f, 1f)).toInt().coerceIn(0, maxMusicVolume)
-            }
-            audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVolume, 0)
-        } catch (e: Exception) {
-            Log.w(TAG, "Error adjusting STREAM_MUSIC volume", e)
-        }
-    }
-
     fun stop() {
         if (!isStarted) return
         isStarted = false
-
-        if (initialMusicVolume >= 0) {
-            try {
-                audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, initialMusicVolume, 0)
-            } catch (e: Exception) {
-                Log.w(TAG, "Error restoring STREAM_MUSIC volume", e)
-            }
-        }
 
         playbackJob?.cancel()
         playbackJob = null
@@ -213,14 +174,6 @@ class AudioPlayerManager(private val context: Context) {
         audioChannel = null
         playerScope?.cancel()
         playerScope = null
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            focusRequest?.let { audioManager?.abandonAudioFocusRequest(it) }
-        } else {
-            @Suppress("DEPRECATION")
-            audioManager?.abandonAudioFocus { }
-        }
-        focusRequest = null
 
         try {
             audioTrack?.stop()
