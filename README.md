@@ -5,17 +5,17 @@
 <div align="center">
   <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="ALAD Logo" width="120" />
 
-<h1>🎙️ ALAD — AI Live Audio Dubbing (Mobile)</h1>
+<h1>🎙️ ALAD+ — AI Live Audio Dubbing (Mobile)</h1>
 
-<p><strong>Real-time AI vocal dubbing & dual live subtitles for any Android app, powered by Google's Gemini 3.5 Live Translate.</strong></p>
+<p><strong>Real-time AI vocal dubbing & bilingual cinema subtitles for any Android app, powered by Google Gemini Live & Shizuku dual-track audio mixing.</strong></p>
 
 <p>
-  <a href="https://github.com/navidseyedain/ALAD-Mobile/stargazers"><img src="https://img.shields.io/github/stars/navidseyedain/ALAD-Mobile?style=for-the-badge&color=FFD700" alt="Stars"></a>
-  <a href="https://github.com/navidseyedain/ALAD-Mobile/releases/latest"><img src="https://img.shields.io/github/v/release/navidseyedain/ALAD-Mobile?style=for-the-badge&color=blue" alt="Latest Release"></a>
+  <a href="https://github.com/hiais/ALAD-Mobile/stargazers"><img src="https://img.shields.io/github/stars/hiais/ALAD-Mobile?style=for-the-badge&color=FFD700" alt="Stars"></a>
+  <a href="https://github.com/hiais/ALAD-Mobile/releases/latest"><img src="https://img.shields.io/github/v/release/hiais/ALAD-Mobile?style=for-the-badge&color=blue" alt="Latest Release"></a>
   <a href="https://developer.android.com/"><img src="https://img.shields.io/badge/Android-10%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android"></a>
   <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-1.9%2B-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin"></a>
-  <a href="https://aistudio.google.com/"><img src="https://img.shields.io/badge/Powered%20By-Gemini%203.5%20Live-00C896?style=for-the-badge&logo=google&logoColor=white" alt="Gemini"></a>
-  <a href="https://github.com/navidseyedain/ALAD-Mobile?tab=readme-ov-file#%EF%B8%8F-78-supported-languages"><img src="https://img.shields.io/badge/Languages-78-blueviolet?style=for-the-badge" alt="78 Languages"></a>
+  <a href="https://aistudio.google.com/"><img src="https://img.shields.io/badge/Powered%20By-Gemini%20Live-00C896?style=for-the-badge&logo=google&logoColor=white" alt="Gemini"></a>
+  <a href="https://github.com/hiais/ALAD-Mobile#-%EF%B8%8F-78-supported-languages"><img src="https://img.shields.io/badge/Languages-78-blueviolet?style=for-the-badge" alt="78 Languages"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="MIT License"></a>
 </p>
 
@@ -25,9 +25,9 @@
 </p>
 
 <p>
-  <a href="https://github.com/navidseyedain/ALAD-Mobile/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.2.0_Release-FF5722?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" /></a>
+  <a href="https://github.com/hiais/ALAD-Mobile/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.3.0_Release-FF5722?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" /></a>
   &nbsp;
-  <a href="https://github.com/navidseyedain/ALAD-Mobile/releases"><img src="https://img.shields.io/github/downloads/navidseyedain/ALAD-Mobile/total?style=for-the-badge&logo=github&logoColor=white&color=2ea44f" alt="Total Downloads" /></a>
+  <a href="https://github.com/hiais/ALAD-Mobile/releases"><img src="https://img.shields.io/github/downloads/hiais/ALAD-Mobile/total?style=for-the-badge&logo=github&logoColor=white&color=2ea44f" alt="Total Downloads" /></a>
 </p>
 
 <br/>
@@ -106,35 +106,35 @@ Unlike traditional subtitle apps or delayed translators, ALAD delivers **zero-la
 
 ---
 
-## 🌟 What's New in v1.2.0
+## 🌟 What's New in v1.3.0 (ALAD+)
 
-The **v1.2.0 release** represents a massive leap forward in audio fidelity, customizability, and visual refinement:
+**ALAD+ v1.3.0** (`com.alad.plus`) brings a complete audio, overlay, localization, and reliability overhaul:
 
 | Feature | Description |
 |---|---|
-| 🎚️ **Dual Audio Mixer** | Independent volume sliders (0–100%) and instant mute buttons for both the **AI Dubbed Voice** and the **Original Media Audio**, backed by software logarithmic PCM scaling. |
-| 🎙️ **5 AI Voice Personas** | Choose your narrator's timbre: **Puck** (Energetic & Friendly), **Charon** (Deep & Resonant), **Aoede** (Melodic & Warm), **Fenrir** (Crisp & Authoritative), or **Kore** (Gentle & Calm) with real-time acoustic DSP filtering. |
-| 🌍 **Regional Dialects & Accents** | Select authentic spoken dialects: Arabic (*Egyptian, Saudi/Gulf, Levantine, Moroccan, Algerian*), Spanish (*Latin American, Castilian, Mexican, Argentine*), English (*US, UK, AU, IN*), and Persian (*Standard, Dari, Tajiki*). |
-| 💬 **Dual Live Subtitles** | Watch original spoken speech alongside translated subtitles in a cinematic floating glass capsule over any video player. |
-| 🔀 **3 Dubbing Modes** | **Voice + Subtitles (Hybrid)**, **Audio Only** (for listening in background), or **Subtitles Only** (silent translation mode). |
-| 🎨 **Refined Liquid Glass UI** | Pure obsidian theme, glowing neon gradient waveform, polished typography, and zero background clutter. |
-| ⚡ **Zero-Interruption Architecture** | Decoupled DataStore flows allowing live adjustments to volume, voice personas, and dubbing modes without dropping the Gemini WebSocket session. |
+| 🔊 **Shizuku Dual-Track `USAGE_MEDIA` Mixer** | Captures 48kHz stereo system audio via Shizuku `AudioPolicy` (`ROUTE_FLAG_LOOP_BACK`) with zero-echo UID exclusion — no repeated screen-capture prompts, works even on apps restricting `AudioPlaybackCapture`, and keeps 100% lossless feed to Gemini even when original audio is muted to 0%. Automatically falls back to `MediaProjection`. |
+| 🎙️ **Auto Voice Replication (`AUTO`) + 5 Personas** | New **`Auto · Match Original`** voice mode enables Gemini Live Translate's native instant voice replication, alongside **Puck**, **Charon**, **Aoede**, **Fenrir**, and **Kore**. |
+| 🎬 **Decoupled Overlay & Cinema Subtitles** | Floating controller capsule and bottom-anchored dual-language subtitles now run independently. Fixed dual-slot layout eliminates vertical bounce, with hard-stroke outlines, default click-through lock, portrait/landscape position persistence, PiP awareness, and live font/opacity/width controls. |
+| 🌐 **Custom WSS Proxy, Models & Prompt** | Configure custom WebSocket proxy URLs, switch between Gemini Live Translate and generic Gemini Live audio models, add custom prompts/glossaries, and verify latency with a one-tap handshake test. |
+| 🗣️ **8-Language In-App Switcher & System Integration** | Instant UI switching across **English, 简体中文, 繁體中文, 日本語, 한국어, Español, فارسی, العربية**, Light/Dark/System themes, Adaptive Icon, Quick Settings Tile, and localized foreground notifications. |
+| ⚡ **R8 Shrinking, Stability & Power** | R8 minification & resource shrinking (~2.9 MB signed APK), serialized async session teardown, automatic `AudioTrack` recovery on Bluetooth/route changes, and a 3s digital-silence gate saving ~98% idle upstream bandwidth. |
+| 📦 **Side-by-Side Package (`com.alad.plus`)** | Rebranded to **ALAD+** with independent application ID so it installs cleanly alongside legacy `com.alad.app` builds. |
 
 ---
 
 ## ✨ Core Features & Highlights
 
 ### 🎙️ 1. Ultra-Low Latency Live AI Dubbing
-- **Real-Time Bidirectional Streaming:** Direct WebSocket connection (`BidiGenerateContent`) to Gemini Live for instantaneous voice-to-voice translation.
-- **Direct Digital Internal Audio Capture:** Uses Android's native `MediaProjection API` to capture system audio cleanly with zero ambient room noise.
-- **Smart Audio Ducking:** Automatically attenuates original background audio while the AI voice is speaking, ensuring crystal-clear vocal reproduction.
-- **Persistent Background Execution:** Keeps dubbing continuously even when multitasking, switching apps, or turning off the screen.
+- **Real-Time Bidirectional Streaming:** Direct WebSocket connection (`BidiGenerateContent`) to Gemini Live with session resumption, `goAway` rotation, and barge-in buffer flush.
+- **Dual Capture Backends (Shizuku + MediaProjection):** Prefers privileged Shizuku `AudioPolicy` (`ROUTE_FLAG_LOOP_BACK`) for prompt-free 48kHz stereo capture and unified `USAGE_MEDIA` software mixing, with automatic `MediaProjection` + `AudioPlaybackCapture` fallback.
+- **Independent Dual-Track Mixer:** Smooth perceptual volume controls and mute toggles for both AI dubbed speech and original media audio, with zero-echo UID exclusion.
+- **Persistent Background Execution:** Foreground service + Quick Settings Tile keep dubbing active across apps, split-screen, and screen-off listening.
 
-### 🎛️ 2. Smart Floating Overlay Widget & Subtitles
-- **Multitasking Overlay:** Control dubbing without leaving your video, movie, or game.
-- **👆 Double-Tap Smart Control:** Double-tap anywhere on the floating widget to immediately pause or resume dubbing.
-- **Floating Subtitles Window:** Resizable, draggable dual-language subtitle capsule with high-contrast typography.
-- **Pulsing Audio Halo:** Real-time visual breathing animations reflecting live translation status.
+### 🎛️ 2. Decoupled Floating Controller & Cinema Subtitles
+- **Independent Lifecycles:** Toggle the floating controller capsule on/off without hiding live floating subtitles in Hybrid or Subtitles-Only modes.
+- **👆 Double-Tap & Edge-Tuck Capsule:** Double-tap to start/stop dubbing, quick-toggle mute/subtitles/lock, and auto-tuck to screen edge when idle.
+- **Zero-Bounce Cinema Subtitles:** Bottom-anchored fixed dual-slot viewport with crisp outline stroke, default click-through lock, independent portrait/landscape positions, and live font/opacity/width controls.
+- **Foreground & PiP Aware:** Automatically hides overlays and suspends animations inside ALAD+ or PiP transitions to save power.
 
 ### 📳 3. Tactile Haptic Feedback
 - **Physical Feel:** Every tap on the 3D start button and floating controller triggers subtle, premium haptic vibrations giving digital interactions a tactile, physical feel.
@@ -182,23 +182,25 @@ The **v1.2.0 release** represents a massive leap forward in audio fidelity, cust
 
 ### Prerequisites
 1. **Android Device:** Android 10.0 (API 29) or newer (required for internal system audio capture).
-2. **Gemini API Key:** Get a free API key from [Google AI Studio](https://aistudio.google.com/).
+2. **Gemini API Key:** Get an API key from [Google AI Studio](https://aistudio.google.com/) (optional custom WSS proxy supported in Settings).
+3. **Shizuku (Optional, Recommended):** Install and start [Shizuku](https://shizuku.rikka.app/) to unlock prompt-free 48kHz stereo capture and true dual-track `USAGE_MEDIA` mixing. Without Shizuku, ALAD+ automatically falls back to standard `MediaProjection`.
 
 ### Quick Installation
-1. Go to the [Releases](https://github.com/navidseyedain/ALAD-Mobile/releases/latest) page.
-2. Download **`ALAD-v1.2.0.apk`**.
-3. Install the APK on your device.
-4. Open the app, tap ⚙️ **Settings**, paste your **Gemini API Key**, and choose your favorite **Voice Persona**.
-5. Select your target language and dialect on the main screen, tap **Start Dubbing**, and enjoy!
+1. Go to the [Releases](https://github.com/hiais/ALAD-Mobile/releases/latest) page.
+2. Download **`ALAD-Plus-v1.3.0.apk`**.
+3. Install the APK on your device (`com.alad.plus` installs side-by-side without overwriting legacy `com.alad.app`).
+4. Open ALAD+, tap ⚙️ **Settings**, paste your **Gemini API Key** (and optional WSS proxy), tap **Apply & Test**, and pick your preferred **Voice Persona** (or **Auto · Match Original**).
+5. Select your target language and dialect on the main screen, tap **Start Dubbing** (or use the Quick Settings Tile), and enjoy!
 
 ### Build from Source
 ```bash
 # Clone the repository
-git clone https://github.com/navidseyedain/ALAD-Mobile.git
+git clone https://github.com/hiais/ALAD-Mobile.git
 cd ALAD-Mobile
 
-# Build debug or release APK using Gradle
-./gradlew assembleDebug
+# Run unit tests & build debug or release APK using Gradle
+./gradlew testDebugUnitTest assembleDebug
+./gradlew assembleRelease
 ```
 
 ---
@@ -209,44 +211,45 @@ ALAD uses an asynchronous, reactive event-driven streaming pipeline designed for
 
 ```mermaid
 flowchart TD
-    subgraph Capture["📱 1. Internal Audio Capture"]
+    subgraph Capture["📱 1. Dual-Backend Audio Capture"]
         APP["Active Media App<br/><i>(YouTube / Netflix / Spotify)</i>"]
-        MP["MediaProjection API<br/><code>AudioPlaybackCaptureConfiguration</code>"]
-        REC["AudioRecord Engine<br/><code>16kHz Mono PCM Buffer</code>"]
-        APP -->|"Raw System Audio"| MP
-        MP -->|"PCM Bytes"| REC
+        SHIZ["Shizuku AudioPolicy (Preferred)<br/><code>48kHz Stereo LOOP_BACK + UID Exclude</code>"]
+        MP["MediaProjection Fallback<br/><code>16kHz Mono AudioPlaybackCapture</code>"]
+        PASS["Internal USAGE_MEDIA Passthrough<br/><i>Perceptual Original Volume (0-100%)</i>"]
+        APP -->|"System Audio"| SHIZ
+        APP -.->|"Fallback"| MP
+        SHIZ -->|"48kHz Stereo"| PASS
     end
 
     subgraph Service["⚡ 2. Core Service & Streaming Engine"]
-        FS["AudioDubbingForegroundService<br/><i>(Persistent Lifecycle & State Sync)</i>"]
-        WS["OkHttp WebSocket Client<br/><code>BidiGenerateContent Protocol</code>"]
-        MIX["Dual Audio Mixer & Ducking<br/><i>(Software Logarithmic Scaling)</i>"]
-        REC -->|"16kHz PCM Chunks"| FS
-        FS -->|"Real-time Upstream Stream"| WS
-        FS -.->|"Media Volume Control"| MIX
+        FS["AudioDubbingForegroundService<br/><i>(Serialized Teardown & Silence Gate)</i>"]
+        WS["ALADWebSocketManager<br/><code>BidiGenerateContent + Resumption</code>"]
+        SHIZ -->|"3:1 Downsample -> 16kHz Mono"| FS
+        MP -->|"16kHz Mono PCM"| FS
+        FS -->|"40ms PCM Chunks"| WS
     end
 
-    subgraph Cloud["☁️ 3. Google Gemini 3.5 Live AI"]
-        GEMINI["<b>Gemini Live Translate Engine</b><br/><code>gemini-3.5-live-translate-preview</code><br/><i>Direct Speech-to-Speech & Transcripts</i>"]
-        WS <-->|"Bi-directional Streaming Protocol"| GEMINI
+    subgraph Cloud["☁️ 3. Google Gemini Live AI"]
+        GEMINI["<b>Gemini Live Translate / Live Audio</b><br/><i>Instant Voice Replication or Prebuilt Voices</i>"]
+        WS <-->|"Bi-directional WSS / Custom Proxy"| GEMINI
     end
 
-    subgraph Playback["🔊 4. Low-Latency Audio & DSP Engine"]
-        DSP["Voice Persona Timbre Shaping<br/><i>(Charon / Puck / Aoede / Fenrir / Kore)</i>"]
-        AT["Low-Latency AudioTrack (24kHz PCM)<br/><i>Assistant Audio Usage Stream</i>"]
+    subgraph Playback["🔊 4. Low-Latency Audio Playback"]
+        AT["AudioPlayerManager (24kHz PCM)<br/><i>USAGE_MEDIA (Shizuku) / USAGE_ASSISTANT (MP)</i>"]
         OUT["User Earphones / Speaker 🎧"]
-        WS -->|"Downstream AI Audio"| DSP
-        DSP -->|"Gain-Scaled PCM"| AT
-        AT -->|"Natural Dubbed Voice"| OUT
+        WS -->|"Downstream 24kHz PCM"| AT
+        PASS -->|"Original Track"| OUT
+        AT -->|"Dubbed Track"| OUT
     end
 
-    subgraph Controls["🎛️ 5. Modern UI & Overlays"]
-        UI["Jetpack Compose Dashboard<br/><i>(Liquid Glass & Dual Mixer)</i>"]
-        WIDGET["Floating Overlay Controller<br/><i>(👆 Double-Tap Gesture & Haptics)</i>"]
-        SUB["Dual Live Subtitles Overlay<br/><i>(Original + Translated Text)</i>"]
-        WS -->|"Transcription Events"| SUB
-        UI <-->|"StateFlow / UI Sync"| FS
-        WIDGET <-->|"Haptic & Overlay Control"| FS
+    subgraph Controls["🎛️ 5. UI, Overlays & System Controls"]
+        UI["Jetpack Compose Dashboard<br/><i>(8 Languages · Light/Dark/System)</i>"]
+        WIDGET["OverlayWidgetService<br/><i>(Decoupled Capsule + Cinema Subtitles)</i>"]
+        QS["ALADTileService & Notification<br/><i>(One-Tap Start/Stop & Mute)</i>"]
+        WS -->|"Dual Transcriptions"| WIDGET
+        UI <-->|"DubbingSessionRepository StateFlow"| FS
+        WIDGET <-->|"Live Controls"| FS
+        QS -->|"Service Intents"| FS
     end
 
     classDef capture fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#f8fafc;
@@ -255,11 +258,11 @@ flowchart TD
     classDef playback fill:#4c0519,stroke:#fb7185,stroke-width:2px,color:#f8fafc;
     classDef controls fill:#2e1065,stroke:#c084fc,stroke-width:2px,color:#f8fafc;
 
-    class APP,MP,REC capture;
-    class FS,WS,MIX service;
+    class APP,SHIZ,MP,PASS capture;
+    class FS,WS service;
     class GEMINI cloud;
-    class DSP,AT,OUT playback;
-    class UI,WIDGET,SUB controls;
+    class AT,OUT playback;
+    class UI,WIDGET,QS controls;
 ```
 
 ---
@@ -269,9 +272,10 @@ flowchart TD
 | Issue | Root Cause | Solution |
 |---|---|---|
 | **No audio output after starting** | Background app isn't playing audio or API quota is exhausted | Ensure audio is actively playing in the background app and verify your Gemini API key in AI Studio. |
-| **"WebSocket connection failed"** | Invalid API Key or network timeout | Double check your API key in Settings or test your internet connection / VPN. |
+| **"WebSocket connection failed"** | Invalid API Key, region block, or network timeout | Verify your API key or configure a custom WSS proxy in Settings, then use **Apply & Test** to check handshake latency. |
+| **Shizuku capture fails to initialize** | Device ROM blocks 48kHz `LOOP_BACK` or Shizuku lacks shell permission | Ensure Shizuku is running and authorized, or switch **Capture Backend** to **`MediaProjection`** in Settings. |
 | **Dubbing stops when switching apps** | Android battery optimization killed the background service | Go to *App Info > Battery > Unrestricted*. |
-| **Specific app audio not capturing** | App restricts internal recording (DRM / Phone Calls) | Android OS blocks recording for DRM-protected streams (like Netflix protected streams) and phone calls. |
+| **Specific app audio not capturing** | App sets `allowAudioPlaybackCapture="false"` under `MediaProjection` | Enable Shizuku (`AUTO` capture backend) for system-level audio capture; DRM hardware-protected paths may still be restricted by the OS. |
 | **"App not installed" on Samsung (One UI 6+)** | Auto Blocker / Play Protect heuristic check | Temporarily turn off *Auto Blocker* under *Settings > Security and privacy*, or install APK via *My Files* app. |
 
 ---
@@ -285,8 +289,8 @@ flowchart TD
 - [x] **v1.2.0:** Regional Dialects & Accents support (Arabic, Spanish, English, Persian)
 - [x] **v1.2.0:** Dual Live Subtitles (Simultaneous Source Speech + Translated Subtitles)
 - [x] **v1.2.0:** Zero-Interruption architecture & liquid glass visual polish
-- [ ] **v1.3.0:** Automatic source language detection
-- [ ] **v1.4.0:** Bluetooth headset microphone input support
+- [x] **v1.3.0 (ALAD+):** Shizuku 48kHz `LOOP_BACK` dual-track `USAGE_MEDIA` mixer, Auto voice replication, decoupled cinema subtitles, custom WSS proxy/models, 8-language UI switcher, QS Tile, R8 shrinking & power hardening
+- [ ] **v1.4.0:** Bluetooth headset microphone input support & automatic Shizuku `LOOP_BACK_RENDER` fallback
 
 ---
 
@@ -298,9 +302,10 @@ Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more details
 
 ## 🙏 Acknowledgments
 
-- **Google DeepMind** for the revolutionary Gemini Live architecture.
-- **Google AI Studio** for generous free developer tier access.
+- **[Navid Seyedain](https://github.com/navidseyedain/ALAD-Mobile)** for creating the original ALAD-Mobile project.
+- **[Shizuku](https://shizuku.rikka.app/)** for enabling privileged shell-level audio capture without root.
+- **Google DeepMind** & **Google AI Studio** for the Gemini Live API.
 
 <div align="center">
-  <sub>Made with ❤️ by <a href="https://github.com/navidseyedain">Navid Seyedain</a>. If ALAD helped you, please consider giving it a ⭐!</sub>
+  <sub>ALAD+ is maintained at <a href="https://github.com/hiais/ALAD-Mobile">hiais/ALAD-Mobile</a> (forked from <a href="https://github.com/navidseyedain/ALAD-Mobile">navidseyedain/ALAD-Mobile</a>). If ALAD+ helped you, please consider giving it a ⭐!</sub>
 </div>
