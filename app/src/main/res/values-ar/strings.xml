@@ -159,7 +159,16 @@
     <string name="notif_status_reconnecting">جارٍ إعادة الاتصال…</string>
     <string name="notif_action_mute">كتم AI</string>
     <string name="notif_action_unmute">تشغيل AI</string>
+    <string name="notif_action_sub_dual">الترجمة: ثنائية</string>
+    <string name="notif_action_sub_single">الترجمة: أحادية</string>
+    <string name="notif_action_sub_off">الترجمة: إيقاف</string>
+    <string name="notif_action_sub_unlock">تحريك</string>
+    <string name="notif_action_sub_lock">قفل الترجمة</string>
     <string name="notif_action_disconnect">إيقاف</string>
+    <string name="notif_permission_disabled_banner">الإشعارات متوقفة · اضغط لتفعيل أزرار التحكم السريع</string>
+    <string name="subtitle_lock_title">قفل موضع الترجمة</string>
+    <string name="subtitle_lock_desc_locked">تمرير اللمس مفعّل · أوقفه لسحب الترجمة</string>
+    <string name="subtitle_lock_desc_unlocked">قابل للسحب فوق الفيديو · اضغط «تم» لإعادة القفل</string>
     <string name="qs_tile_label">ALAD+ المباشر</string>
     <string name="qs_tile_subtitle_active">مباشر</string>
     <string name="qs_tile_subtitle_idle">اضغط للبدء</string>

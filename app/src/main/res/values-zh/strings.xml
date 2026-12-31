@@ -159,7 +159,16 @@
     <string name="notif_status_reconnecting">正在重连…</string>
     <string name="notif_action_mute">静音配音</string>
     <string name="notif_action_unmute">恢复配音</string>
+    <string name="notif_action_sub_dual">字幕: 双语</string>
+    <string name="notif_action_sub_single">字幕: 单语</string>
+    <string name="notif_action_sub_off">字幕: 已关</string>
+    <string name="notif_action_sub_unlock">调整字幕</string>
+    <string name="notif_action_sub_lock">锁定字幕</string>
     <string name="notif_action_disconnect">停止</string>
+    <string name="notif_permission_disabled_banner">通知权限已关闭，点击开启以显示通知栏快捷控制</string>
+    <string name="subtitle_lock_title">锁定字幕位置</string>
+    <string name="subtitle_lock_desc_locked">已开启穿透防误触 · 关闭后可拖拽调位</string>
+    <string name="subtitle_lock_desc_unlocked">看视频时可拖拽调位 · 点字幕框「完成」重锁</string>
     <string name="qs_tile_label">ALAD+ 同传</string>
     <string name="qs_tile_subtitle_active">同传中</string>
     <string name="qs_tile_subtitle_idle">点击开始</string>

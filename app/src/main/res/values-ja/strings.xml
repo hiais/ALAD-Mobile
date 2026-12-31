@@ -159,7 +159,16 @@
     <string name="notif_status_reconnecting">再接続中…</string>
     <string name="notif_action_mute">AI ミュート</string>
     <string name="notif_action_unmute">AI ミュート解除</string>
+    <string name="notif_action_sub_dual">字幕: 二言語</string>
+    <string name="notif_action_sub_single">字幕: 翻訳のみ</string>
+    <string name="notif_action_sub_off">字幕: オフ</string>
+    <string name="notif_action_sub_unlock">字幕を移動</string>
+    <string name="notif_action_sub_lock">字幕をロック</string>
     <string name="notif_action_disconnect">停止</string>
+    <string name="notif_permission_disabled_banner">通知がオフです · タップして通知バー操作を有効化</string>
+    <string name="subtitle_lock_title">字幕位置をロック</string>
+    <string name="subtitle_lock_desc_locked">操作透過が有効 · オフで字幕をドラッグ移動</string>
+    <string name="subtitle_lock_desc_unlocked">動画上で移動可能 · 字幕の「完了」で再ロック</string>
     <string name="qs_tile_label">ALAD+ ライブ</string>
     <string name="qs_tile_subtitle_active">稼働中</string>
     <string name="qs_tile_subtitle_idle">タップして開始</string>

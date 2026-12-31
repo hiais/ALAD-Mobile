@@ -159,7 +159,16 @@
     <string name="notif_status_reconnecting">Reconectando…</string>
     <string name="notif_action_mute">Silenciar IA</string>
     <string name="notif_action_unmute">Activar IA</string>
+    <string name="notif_action_sub_dual">Sub: Dual</string>
+    <string name="notif_action_sub_single">Sub: Simple</string>
+    <string name="notif_action_sub_off">Sub: Oculto</string>
+    <string name="notif_action_sub_unlock">Mover sub</string>
+    <string name="notif_action_sub_lock">Bloquear sub</string>
     <string name="notif_action_disconnect">Detener</string>
+    <string name="notif_permission_disabled_banner">Notificaciones desactivadas · toca para activar controles rápidos</string>
+    <string name="subtitle_lock_title">Bloquear posición de subtítulos</string>
+    <string name="subtitle_lock_desc_locked">Toques atraviesan · desactiva para mover subtítulos</string>
+    <string name="subtitle_lock_desc_unlocked">Arrastrable en vídeos · pulsa Listo para bloquear</string>
     <string name="qs_tile_label">ALAD+ Live</string>
     <string name="qs_tile_subtitle_active">En vivo</string>
     <string name="qs_tile_subtitle_idle">Toca para iniciar</string>

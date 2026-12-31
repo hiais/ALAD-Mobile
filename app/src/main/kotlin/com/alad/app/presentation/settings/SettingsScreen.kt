@@ -950,10 +950,12 @@ private fun SubtitleStyleSheet(
     onDismiss: () -> Unit
 ) {
     val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
+    val subtitleLocked by viewModel.subtitleLocked.collectAsState()
     val fontSize by viewModel.subtitleFontSize.collectAsState()
     val bgAlpha by viewModel.subtitleBgAlpha.collectAsState()
     val widthDp by viewModel.subtitleWidthDp.collectAsState()
     val onToggleDual: (Boolean) -> Unit = viewModel::updateShowDualSubtitles
+    val onToggleLock: (Boolean) -> Unit = viewModel::updateSubtitleLocked
     val onFontSizeChange: (Float) -> Unit = viewModel::updateSubtitleFontSize
     val onBgAlphaChange: (Float) -> Unit = viewModel::updateSubtitleBgAlpha
     val onWidthChange: (Int) -> Unit = viewModel::updateSubtitleWidthDp
@@ -1102,6 +1104,38 @@ private fun SubtitleStyleSheet(
                 Switch(
                     checked = showDualSubtitles,
                     onCheckedChange = onToggleDual,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = colors.mixerDubbing
+                    )
+                )
+            }
+
+            // Subtitle Position Lock Toggle (allows unlocking/dragging without enabling floating controller capsule)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.subtitle_lock_title),
+                        color = colors.textPrimary,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(
+                            if (subtitleLocked) R.string.subtitle_lock_desc_locked
+                            else R.string.subtitle_lock_desc_unlocked
+                        ),
+                        color = colors.textMuted,
+                        fontSize = 11.5.sp
+                    )
+                }
+                Switch(
+                    checked = subtitleLocked,
+                    onCheckedChange = onToggleLock,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = colors.mixerDubbing
