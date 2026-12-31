@@ -1,5 +1,8 @@
 # ALAD-Mobile 架构摸底与真机 Shizuku 权限基线报告
 
+> [!NOTE]
+> **历史调研快照（已过时）**：本文档记录的是 Shizuku 落地前的基线调研与真机权限预检结果（2026-12-31，基于 `main` `e6c2249`）。现行 `dev-mod` 架构、Shizuku `LOOP_BACK` 双轨 `USAGE_MEDIA` 混音、双模型配置与开发红线请以根目录 [AGENTS.md](../AGENTS.md) 和当前源码为准。
+
 > 生成时间：2026-12-31  
 > 基线分支：`dev-mod`（基于 `main` commit `e6c2249`）  
 > 构建栈：AGP `8.5.0` · Kotlin `1.9.24` · Compose Compiler `1.5.14` · Gradle Wrapper `9.3.0` · JDK `17`（Temurin）· `minSdk 29` / `compileSdk 34` / `targetSdk 34` · 无 NDK

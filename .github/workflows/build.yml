@@ -2,11 +2,11 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "dev-mod" ]
     tags:
       - 'v*' # Trigger release on tags matching v*, e.g., v1.3.0
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "dev-mod" ]
 
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
         ALAD_STORE_PASSWORD: ${{ secrets.ALAD_STORE_PASSWORD }}
         ALAD_KEY_ALIAS: ${{ secrets.ALAD_KEY_ALIAS }}
         ALAD_KEY_PASSWORD: ${{ secrets.ALAD_KEY_PASSWORD }}
-      run: ./gradlew testDebugUnitTest assembleRelease assembleDebug --no-daemon
+      run: ./gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug --no-daemon
 
     - name: Clean up decoded keystore
       if: always()

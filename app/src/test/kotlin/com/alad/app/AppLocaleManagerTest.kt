@@ -105,13 +105,43 @@ class AppLocaleManagerTest {
         }
     }
 
-    private fun resolveMainResDir(): File {
+    @Test
+    fun allDebugLocalizedStringsFiles_matchDefaultKeys() {
+        val debugResDir = resolveResDir("debug")
+        val defaultStrings = parseStrings(File(debugResDir, "values/strings.xml"))
+        assertTrue("Debug default strings.xml should not be empty", defaultStrings.isNotEmpty())
+
+        val localeDirs = listOf(
+            "values-en",
+            "values-zh",
+            "values-zh-rTW",
+            "values-ja",
+            "values-ko",
+            "values-es",
+            "values-fa",
+            "values-ar"
+        )
+
+        localeDirs.forEach { dir ->
+            val file = File(debugResDir, "$dir/strings.xml")
+            assertTrue("Missing debug $dir/strings.xml", file.exists())
+            val localized = parseStrings(file)
+            assertEquals("debug/$dir keys mismatch", defaultStrings.keys, localized.keys)
+            localized.forEach { (key, value) ->
+                assertTrue("debug/$dir has blank value for $key", value.isNotBlank())
+            }
+        }
+    }
+
+    private fun resolveMainResDir(): File = resolveResDir("main")
+
+    private fun resolveResDir(sourceSet: String): File {
         val candidates = listOf(
-            File("src/main/res"),
-            File("app/src/main/res")
+            File("src/$sourceSet/res"),
+            File("app/src/$sourceSet/res")
         )
         return candidates.firstOrNull { it.isDirectory }
-            ?: error("Could not locate app/src/main/res from ${File(".").absolutePath}")
+            ?: error("Could not locate app/src/$sourceSet/res from ${File(".").absolutePath}")
     }
 
     private fun parseStrings(file: File): Map<String, String> {
