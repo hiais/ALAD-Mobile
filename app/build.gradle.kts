@@ -55,7 +55,8 @@ android {
             versionNameSuffix = "-dev"
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             val releaseKeystore = rootProject.file("alad-release.jks")
             if (releaseKeystore.exists()) {
@@ -73,6 +74,11 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // Enable Compose Strong Skipping Mode on Compose Compiler 1.5.14
+        freeCompilerArgs += listOf(
+            "-P",
+            "plugin:androidx.compose.compiler.plugins.kotlin:strongSkipping=true"
+        )
     }
     buildFeatures {
         compose = true

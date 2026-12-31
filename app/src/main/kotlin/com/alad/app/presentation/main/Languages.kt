@@ -30,6 +30,8 @@ val supportedLanguages = listOf(
     "xh" to "🇿🇦 Xhosa", "yi" to "🇮🇱 Yiddish", "yo" to "🇳🇬 Yoruba", "zu" to "🇿🇦 Zulu"
 )
 
+val supportedLanguagesByCode: Map<String, String> = supportedLanguages.toMap()
+
 /**
  * Native search aliases so Chinese / Persian / Arabic / Japanese / Korean / European users
  * can find languages in their own script as well as English and ISO codes.

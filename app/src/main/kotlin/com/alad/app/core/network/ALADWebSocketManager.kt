@@ -452,15 +452,8 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
 
     private fun sendAudioNow(base64Audio: String) {
         val ws = activeWebSocket ?: return
-        val inputPayload = JSONObject().apply {
-            put("realtimeInput", JSONObject().apply {
-                put("audio", JSONObject().apply {
-                    put("mimeType", "audio/pcm;rate=16000")
-                    put("data", base64Audio)
-                })
-            })
-        }
-        ws.send(inputPayload.toString())
+        // Fixed JSON template avoids allocating 3 JSONObject instances every 40ms (25Hz); Base64 NO_WRAP is JSON-safe
+        ws.send("""{"realtimeInput":{"audio":{"mimeType":"audio/pcm;rate=16000","data":"$base64Audio"}}}""")
     }
 
     fun disconnect() {

@@ -39,6 +39,9 @@ import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.network.ALADWebSocketManager
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
 private enum class ActiveSettingsSheet {
@@ -57,30 +60,42 @@ fun SettingsScreen(
     val modelName by viewModel.modelName.collectAsState()
     val customPrompt by viewModel.customPrompt.collectAsState()
     val captureMode by viewModel.captureMode.collectAsState()
-    val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
-    val subtitleFontSize by viewModel.subtitleFontSize.collectAsState()
-    val subtitleBgAlpha by viewModel.subtitleBgAlpha.collectAsState()
-    val subtitleWidthDp by viewModel.subtitleWidthDp.collectAsState()
     val testState by viewModel.connectionTestState.collectAsState()
 
     val colors = ALADThemeTokens.colors
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val haptic = rememberALADHaptic()
+    val coroutineScope = rememberCoroutineScope()
 
     var activeSheet by remember { mutableStateOf(ActiveSettingsSheet.NONE) }
     var selectedLanguageTag by remember(configuration) {
         mutableStateOf(AppLocaleManager.getSelectedTag(context))
     }
-    var shizukuStatus by remember { mutableStateOf(ShizukuHelper.statusLabel()) }
-    var shizukuHasPermission by remember { mutableStateOf(ShizukuHelper.hasPermission()) }
+    // Use cached snapshot on first frame (0 main-thread Binder IPCs during slide-in transition)
+    val initialShizuku = remember { ShizukuHelper.cachedStatusSnapshot() }
+    var shizukuStatus by remember { mutableStateOf(initialShizuku.first) }
+    var shizukuHasPermission by remember { mutableStateOf(initialShizuku.second) }
+
+    fun refreshShizukuAsync() {
+        coroutineScope.launch {
+            val (label, granted) = withContext(Dispatchers.IO) {
+                ShizukuHelper.refreshStatusSnapshot()
+            }
+            shizukuStatus = label
+            shizukuHasPermission = granted
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        refreshShizukuAsync()
+    }
 
     // Async Shizuku permission listener so UI refreshes immediately after user grants permission
     DisposableEffect(Unit) {
         val listener = Shizuku.OnRequestPermissionResultListener { requestCode, _ ->
             if (requestCode == ShizukuHelper.PERMISSION_REQUEST_CODE) {
-                shizukuStatus = ShizukuHelper.statusLabel()
-                shizukuHasPermission = ShizukuHelper.hasPermission()
+                refreshShizukuAsync()
             }
         }
         try {
@@ -167,22 +182,14 @@ fun SettingsScreen(
                 },
                 onAuthorizeShizuku = {
                     ShizukuHelper.requestPermission()
-                    shizukuStatus = ShizukuHelper.statusLabel()
-                    shizukuHasPermission = ShizukuHelper.hasPermission()
+                    refreshShizukuAsync()
                 },
                 onDismiss = { activeSheet = ActiveSettingsSheet.NONE }
             )
         }
         ActiveSettingsSheet.SUBTITLE_STYLE -> {
             SubtitleStyleSheet(
-                showDualSubtitles = showDualSubtitles,
-                fontSize = subtitleFontSize,
-                bgAlpha = subtitleBgAlpha,
-                widthDp = subtitleWidthDp,
-                onToggleDual = viewModel::updateShowDualSubtitles,
-                onFontSizeChange = viewModel::updateSubtitleFontSize,
-                onBgAlphaChange = viewModel::updateSubtitleBgAlpha,
-                onWidthChange = viewModel::updateSubtitleWidthDp,
+                viewModel = viewModel,
                 onDismiss = { activeSheet = ActiveSettingsSheet.NONE }
             )
         }
@@ -340,8 +347,7 @@ fun SettingsScreen(
                                 badgeText = if (captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO) "Shizuku" else "MediaProj",
                                 badgeColor = if (shizukuHasPermission) colors.mixerDubbing else colors.textMuted,
                                 onClick = {
-                                    shizukuStatus = ShizukuHelper.statusLabel()
-                                    shizukuHasPermission = ShizukuHelper.hasPermission()
+                                    refreshShizukuAsync()
                                     activeSheet = ActiveSettingsSheet.CAPTURE
                                 }
                             )
@@ -354,11 +360,8 @@ fun SettingsScreen(
                         shape = RoundedCornerShape(22.dp)
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            SettingsActionRow(
-                                title = stringResource(R.string.subtitle_style_title),
-                                subtitle = stringResource(R.string.subtitle_style_desc),
-                                badgeText = "${subtitleFontSize.toInt()}sp · ${(subtitleBgAlpha * 100).toInt()}%",
-                                badgeColor = colors.textSecondary,
+                            SubtitleStyleSettingsRow(
+                                viewModel = viewModel,
                                 onClick = { activeSheet = ActiveSettingsSheet.SUBTITLE_STYLE }
                             )
 
@@ -376,6 +379,23 @@ fun SettingsScreen(
                 }
             }
         }
+}
+
+@Composable
+private fun SubtitleStyleSettingsRow(
+    viewModel: SettingsViewModel,
+    onClick: () -> Unit
+) {
+    val colors = ALADThemeTokens.colors
+    val subtitleFontSize by viewModel.subtitleFontSize.collectAsState()
+    val subtitleBgAlpha by viewModel.subtitleBgAlpha.collectAsState()
+    SettingsActionRow(
+        title = stringResource(R.string.subtitle_style_title),
+        subtitle = stringResource(R.string.subtitle_style_desc),
+        badgeText = "${subtitleFontSize.toInt()}sp · ${(subtitleBgAlpha * 100).toInt()}%",
+        badgeColor = colors.textSecondary,
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -928,16 +948,17 @@ private fun CaptureBackendSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SubtitleStyleSheet(
-    showDualSubtitles: Boolean,
-    fontSize: Float,
-    bgAlpha: Float,
-    widthDp: Int,
-    onToggleDual: (Boolean) -> Unit,
-    onFontSizeChange: (Float) -> Unit,
-    onBgAlphaChange: (Float) -> Unit,
-    onWidthChange: (Int) -> Unit,
+    viewModel: SettingsViewModel,
     onDismiss: () -> Unit
 ) {
+    val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
+    val fontSize by viewModel.subtitleFontSize.collectAsState()
+    val bgAlpha by viewModel.subtitleBgAlpha.collectAsState()
+    val widthDp by viewModel.subtitleWidthDp.collectAsState()
+    val onToggleDual: (Boolean) -> Unit = viewModel::updateShowDualSubtitles
+    val onFontSizeChange: (Float) -> Unit = viewModel::updateSubtitleFontSize
+    val onBgAlphaChange: (Float) -> Unit = viewModel::updateSubtitleBgAlpha
+    val onWidthChange: (Int) -> Unit = viewModel::updateSubtitleWidthDp
     val colors = ALADThemeTokens.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 

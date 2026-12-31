@@ -491,9 +491,11 @@ class AudioDubbingForegroundService : Service() {
                 source.start(
                     onAudioData = { pcmData ->
                         webSocketManager?.sendAudioData(pcmData)
-                        val currentAmp = DubbingSessionRepository.audioAmplitude.value
-                        val newAmp = AudioUtils.processPcmAmplitude(pcmData, currentAmp)
-                        DubbingSessionRepository.setAudioAmplitude(newAmp)
+                        if (DubbingSessionRepository.isAmplitudeObserved) {
+                            val currentAmp = DubbingSessionRepository.audioAmplitude.value
+                            val newAmp = AudioUtils.processPcmAmplitude(pcmData, currentAmp)
+                            DubbingSessionRepository.setAudioAmplitude(newAmp)
+                        }
                     },
                     onError = { errMsg ->
                         Log.e(TAG, "Capture error (${source.backendName}): $errMsg")

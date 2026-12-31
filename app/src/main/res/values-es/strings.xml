@@ -143,6 +143,9 @@
     <string name="overlay_drag_tip">Arrastra · Bloquea para tocar detrás</string>
     <string name="overlay_switched_to_hybrid">Subtítulos activados · cambiado a Voz + Sub</string>
     <string name="overlay_voice_switched_to_hybrid">Voz IA activada · cambiado a Voz + Sub</string>
+    <string name="overlay_subtitle_dual">Subtítulos bilingües (Original + Traducción)</string>
+    <string name="overlay_subtitle_single">Solo subtítulos traducidos</string>
+    <string name="overlay_subtitle_off">Subtítulos ocultos</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">Servicio de doblaje en vivo</string>

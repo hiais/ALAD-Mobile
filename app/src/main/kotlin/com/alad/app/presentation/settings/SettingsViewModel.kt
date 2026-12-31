@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.alad.app.core.network.ALADWebSocketManager
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -97,12 +98,22 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
                 _captureMode.value = repository.captureModeFlow.first()
                 _voicePersona.value = repository.voicePersonaFlow.first()
                 _dubbingMode.value = repository.dubbingModeFlow.first()
-                _showDualSubtitles.value = repository.showDualSubtitlesFlow.first()
                 _subtitleFontSize.value = repository.subtitleFontSizeFlow.first()
                 _subtitleBgAlpha.value = repository.subtitleBgAlphaFlow.first()
                 _subtitleWidthDp.value = repository.subtitleWidthDpFlow.first()
             } catch (e: Exception) {
                 Log.e("SettingsViewModel", "Failed to load preferences", e)
+            }
+        }
+        viewModelScope.launch(exceptionHandler) {
+            try {
+                repository.showDualSubtitlesFlow.collect { show ->
+                    _showDualSubtitles.value = show
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("SettingsViewModel", "Failed to observe showDualSubtitlesFlow", e)
             }
         }
     }

@@ -36,6 +36,16 @@ object DubbingSessionRepository {
     private val _isAppInForeground = MutableStateFlow(false)
     val isAppInForeground: StateFlow<Boolean> = _isAppInForeground.asStateFlow()
 
+    @Volatile
+    private var isOverlayCapsuleExpanded: Boolean = false
+
+    /**
+     * True only when at least one UI surface (MainScreen waveform or expanded floating capsule)
+     * is visibly rendering live audio amplitude. Allows capture thread to skip 25Hz RMS when tucked/backgrounded.
+     */
+    val isAmplitudeObserved: Boolean
+        get() = _isAppInForeground.value || isOverlayCapsuleExpanded
+
     // Live translated subtitle text
     private val _liveSubtitleText = MutableStateFlow("")
     val liveSubtitleText: StateFlow<String> = _liveSubtitleText.asStateFlow()
@@ -178,6 +188,10 @@ object DubbingSessionRepository {
 
     fun setAppInForeground(inForeground: Boolean) {
         _isAppInForeground.value = inForeground
+    }
+
+    fun setOverlayCapsuleExpanded(expanded: Boolean) {
+        isOverlayCapsuleExpanded = expanded
     }
 
     fun appendSubtitleText(textChunk: String) {

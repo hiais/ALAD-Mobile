@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,6 +83,31 @@ fun rememberALADHaptic(): ALADHapticController {
 }
 
 /**
+ * Restrained GPU-only spring press scale for discrete buttons & compact chips.
+ * Reads scale exclusively in graphicsLayer so pressing never triggers recomposition or layout.
+ */
+@Composable
+fun Modifier.tactilePressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = 0.96f
+): Modifier {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale = animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = spring(
+            dampingRatio = 0.72f,
+            stiffness = 520f
+        ),
+        label = "tactile_press_scale"
+    )
+    return this.graphicsLayer {
+        val s = scale.value
+        scaleX = s
+        scaleY = s
+    }
+}
+
+/**
  * Full-screen liquid canvas with soft, diffused ambient cyan & violet acoustic aura.
  * Uses drawWithCache so gradient brushes are only allocated when size or theme tokens change.
  */
@@ -141,35 +167,50 @@ fun GlassCard(
 ) {
     val colors = ALADThemeTokens.colors
 
-    val glassBrush = if (isSolidSurface) {
-        Brush.verticalGradient(
-            colors = listOf(colors.sheetSurface, colors.sheetSurface)
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(colors.glassSurfaceTop, colors.glassSurfaceBottom)
-        )
+    val glassBrush = remember(colors, isSolidSurface) {
+        if (isSolidSurface) {
+            Brush.verticalGradient(
+                colors = listOf(colors.sheetSurface, colors.sheetSurface)
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(colors.glassSurfaceTop, colors.glassSurfaceBottom)
+            )
+        }
     }
 
-    val borderBrush = if (borderAccent != null) {
-        Brush.linearGradient(
+    val borderStroke = remember(colors, borderAccent) {
+        val borderBrush = if (borderAccent != null) {
+            Brush.linearGradient(
+                colors = listOf(
+                    borderAccent.copy(alpha = if (colors.isDark) 0.55f else 0.45f),
+                    colors.glassBorder,
+                    borderAccent.copy(alpha = 0.15f)
+                ),
+                start = Offset(0f, 0f),
+                end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+            )
+        } else {
+            Brush.linearGradient(
+                colors = listOf(
+                    if (colors.isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.92f),
+                    colors.glassBorder,
+                    if (colors.isDark) Color.White.copy(alpha = 0.06f) else colors.glassBorder.copy(alpha = 0.35f)
+                ),
+                start = Offset(0f, 0f),
+                end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+            )
+        }
+        BorderStroke(1.dp, borderBrush)
+    }
+
+    val specularBrush = remember(colors) {
+        Brush.horizontalGradient(
             colors = listOf(
-                borderAccent.copy(alpha = if (colors.isDark) 0.55f else 0.45f),
-                colors.glassBorder,
-                borderAccent.copy(alpha = 0.15f)
-            ),
-            start = Offset(0f, 0f),
-            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                if (colors.isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.92f),
-                colors.glassBorder,
-                if (colors.isDark) Color.White.copy(alpha = 0.06f) else colors.glassBorder.copy(alpha = 0.35f)
-            ),
-            start = Offset(0f, 0f),
-            end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+                Color.Transparent,
+                colors.specularLine,
+                Color.Transparent
+            )
         )
     }
 
@@ -184,7 +225,7 @@ fun GlassCard(
             .clip(shape)
             .then(clickableModifier)
             .background(glassBrush)
-            .border(BorderStroke(1.dp, borderBrush), shape = shape)
+            .border(borderStroke, shape = shape)
     ) {
         // Signature 1dp top inner specular highlight sheen
         Box(
@@ -193,22 +234,14 @@ fun GlassCard(
                 .padding(horizontal = 16.dp)
                 .height(1.dp)
                 .align(Alignment.TopCenter)
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            colors.specularLine,
-                            Color.Transparent
-                        )
-                    )
-                )
+                .background(specularBrush)
         )
         content()
     }
 }
 
 /**
- * Refined circular frosted glass icon button (44dp+ accessible target).
+ * Refined circular frosted glass icon button (44dp+ accessible target) with restrained tactile press scale.
  */
 @Composable
 fun GlassIconButton(
@@ -220,28 +253,35 @@ fun GlassIconButton(
     size: Dp = 44.dp
 ) {
     val colors = ALADThemeTokens.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val bgBrush = remember(colors) {
+        Brush.verticalGradient(listOf(colors.glassSurfaceTop, colors.glassSurfaceBottom))
+    }
+    val borderStroke = remember(colors) {
+        BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    if (colors.isDark) Color.White.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.90f),
+                    colors.glassBorder
+                )
+            )
+        )
+    }
+
     Box(
         modifier = modifier
             .size(size)
+            .tactilePressScale(interactionSource, pressedScale = 0.92f)
             .clip(CircleShape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(colors.glassSurfaceTop, colors.glassSurfaceBottom)
-                )
-            )
-            .border(
-                BorderStroke(
-                    1.dp,
-                    Brush.linearGradient(
-                        listOf(
-                            if (colors.isDark) Color.White.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.90f),
-                            colors.glassBorder
-                        )
-                    )
-                ),
-                shape = CircleShape
-            )
-            .clickable(role = Role.Button, onClick = onClick),
+            .background(bgBrush)
+            .border(borderStroke, shape = CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -254,7 +294,7 @@ fun GlassIconButton(
 }
 
 /**
- * Adaptive vector acoustic dual-wave logo (replaces white-boxed cartoon icon in TopBar).
+ * Adaptive vector acoustic dual-wave logo (cached paths & brushes via drawWithCache).
  */
 @Composable
 fun ALADVectorLogo(
@@ -266,34 +306,33 @@ fun ALADVectorLogo(
         modifier = modifier.size(size),
         shape = RoundedCornerShape(11.dp)
     ) {
-        Canvas(
+        Spacer(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(7.dp)
-        ) {
-            val w = this.size.width
-            val h = this.size.height
-            val p1 = androidx.compose.ui.graphics.Path().apply {
-                moveTo(0f, h * 0.50f)
-                cubicTo(w * 0.22f, h * 0.08f, w * 0.40f, h * 0.08f, w * 0.50f, h * 0.50f)
-                cubicTo(w * 0.60f, h * 0.92f, w * 0.78f, h * 0.92f, w, h * 0.50f)
-            }
-            val p2 = androidx.compose.ui.graphics.Path().apply {
-                moveTo(0f, h * 0.65f)
-                cubicTo(w * 0.26f, h * 0.34f, w * 0.42f, h * 0.34f, w * 0.54f, h * 0.56f)
-                cubicTo(w * 0.68f, h * 0.78f, w * 0.84f, h * 0.64f, w, h * 0.42f)
-            }
-            drawPath(
-                path = p2,
-                color = colors.mixerOriginal.copy(alpha = 0.85f),
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-            )
-            drawPath(
-                path = p1,
-                brush = Brush.horizontalGradient(listOf(colors.mixerDubbing, colors.ctaMid)),
-                style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
-            )
-        }
+                .drawWithCache {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val p1 = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, h * 0.50f)
+                        cubicTo(w * 0.22f, h * 0.08f, w * 0.40f, h * 0.08f, w * 0.50f, h * 0.50f)
+                        cubicTo(w * 0.60f, h * 0.92f, w * 0.78f, h * 0.92f, w, h * 0.50f)
+                    }
+                    val p2 = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, h * 0.65f)
+                        cubicTo(w * 0.26f, h * 0.34f, w * 0.42f, h * 0.34f, w * 0.54f, h * 0.56f)
+                        cubicTo(w * 0.68f, h * 0.78f, w * 0.84f, h * 0.64f, w, h * 0.42f)
+                    }
+                    val secondaryColor = colors.mixerOriginal.copy(alpha = 0.85f)
+                    val secondaryStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                    val primaryBrush = Brush.horizontalGradient(listOf(colors.mixerDubbing, colors.ctaMid))
+                    val primaryStroke = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round)
+                    onDrawBehind {
+                        drawPath(path = p2, color = secondaryColor, style = secondaryStroke)
+                        drawPath(path = p1, brush = primaryBrush, style = primaryStroke)
+                    }
+                }
+        )
     }
 }
 
@@ -372,7 +411,8 @@ fun CompactStatusPill(
             color = if (isActive) dotColor else colors.textSecondary,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +77,8 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
                 repository.showDualSubtitlesFlow.collect { show ->
                     DubbingSessionRepository.setShowDualSubtitles(show)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Error reading showDualSubtitles", e)
             }

@@ -143,6 +143,9 @@
     <string name="overlay_drag_tip">اسحب للتحريك · اقفل لتمرير اللمس</string>
     <string name="overlay_switched_to_hybrid">تم تفعيل الترجمة · التبديل إلى صوت + ترجمة</string>
     <string name="overlay_voice_switched_to_hybrid">تم تفعيل صوت الدبلجة · التبديل إلى صوت + ترجمة</string>
+    <string name="overlay_subtitle_dual">ترجمة ثنائية اللغة (الأصل + الترجمة)</string>
+    <string name="overlay_subtitle_single">الترجمة فقط</string>
+    <string name="overlay_subtitle_off">تم إخفاء الترجمة</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">خدمة الدبلجة المباشرة</string>

@@ -79,11 +79,6 @@ fun MainScreen(
     val selectedMode by viewModel.dubbingMode.collectAsState()
     val targetLang by viewModel.targetLang.collectAsState()
     val targetDialect by viewModel.targetDialect.collectAsState()
-
-    val dubbingVol by viewModel.dubbingVolume.collectAsState()
-    val isDubbingMuted by viewModel.isDubbingMuted.collectAsState()
-    val originalVol by viewModel.originalVolumeRatio.collectAsState()
-    val isOriginalMuted by viewModel.isOriginalMuted.collectAsState()
     val isWidgetActive by OverlayWidgetService.isWidgetActive.collectAsState()
 
     val colors = ALADThemeTokens.colors
@@ -129,7 +124,6 @@ fun MainScreen(
     var showHelpDialog by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showVoiceSheet by remember { mutableStateOf(false) }
-    var zeroWarnShown by remember { mutableStateOf(false) }
 
     // Solid high-contrast 3-step Quick Start Dialog (zero background text bleed-through)
     if (showHelpDialog) {
@@ -248,7 +242,6 @@ fun MainScreen(
     val isErrorStatus = statusMessage.startsWith("Error:", ignoreCase = true)
     val compactStatusLabel = when {
         isErrorStatus -> stringResource(R.string.status_error_short)
-        isConnected && activeBackend.isNotBlank() -> "${stringResource(R.string.status_live_short)} · $activeBackend"
         isConnected -> stringResource(R.string.status_live_short)
         else -> stringResource(R.string.status_idle_short)
     }
@@ -275,7 +268,9 @@ fun MainScreen(
                             fontWeight = FontWeight.ExtraBold,
                             color = colors.textPrimary,
                             fontSize = 18.sp,
-                            letterSpacing = 0.6.sp
+                            letterSpacing = 0.6.sp,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         CompactStatusPill(
                             isConnected = isConnected,
@@ -388,7 +383,7 @@ fun MainScreen(
                                     haptic.tick()
                                     viewModel.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
                                     viewModel.setDubbingMuted(false)
-                                    if (dubbingVol < 0.15f) viewModel.setDubbingVolume(0.85f)
+                                    if (viewModel.dubbingVolume.value < 0.15f) viewModel.setDubbingVolume(0.85f)
                                     viewModel.setOriginalMuted(false)
                                     viewModel.setOriginalVolumeRatio(0.25f)
                                 },
@@ -396,7 +391,7 @@ fun MainScreen(
                                     haptic.tick()
                                     viewModel.updateDubbingMode(UserPreferencesRepository.MODE_AUDIO_ONLY)
                                     viewModel.setDubbingMuted(false)
-                                    if (dubbingVol < 0.15f) viewModel.setDubbingVolume(0.90f)
+                                    if (viewModel.dubbingVolume.value < 0.15f) viewModel.setDubbingVolume(0.90f)
                                     viewModel.setOriginalMuted(false)
                                     viewModel.setOriginalVolumeRatio(0.15f)
                                 },
@@ -411,6 +406,7 @@ fun MainScreen(
                             // Isolated Live Hero Card so 25Hz amplitude & subtitle deltas never recompose MainScreen
                             LiveHeroCard(
                                 viewModel = viewModel,
+                                activeBackend = activeBackend,
                                 selectedVoice = selectedVoice,
                                 selectedMode = selectedMode
                             )
@@ -418,7 +414,7 @@ fun MainScreen(
                     }
 
                     // Card 1: Unified Core Setup Bento (Language + Mode 3-Segment + Voice & Overlay Dual Chips)
-                    val displayLang = supportedLanguages.find { it.first == targetLang }?.second ?: targetLang
+                    val displayLang = supportedLanguagesByCode[targetLang] ?: targetLang
                     val availableDialects = supportedDialects[targetLang.split("-")[0]] ?: emptyList()
                     val selectedDialectObj = availableDialects.find { it.code.equals(targetDialect, ignoreCase = true) }
                     val langDisplayLine = if (selectedDialectObj != null) {
@@ -514,14 +510,23 @@ fun MainScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 // Voice Persona Quick Chip
+                                val voiceChipInteraction = remember { MutableInteractionSource() }
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(40.dp)
+                                        .tactilePressScale(voiceChipInteraction, pressedScale = 0.96f)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(colors.subtleFill)
                                         .border(BorderStroke(1.dp, colors.glassBorder), RoundedCornerShape(12.dp))
-                                        .clickable(role = Role.Button) { showVoiceSheet = true }
+                                        .clickable(
+                                            interactionSource = voiceChipInteraction,
+                                            indication = null,
+                                            role = Role.Button
+                                        ) {
+                                            haptic.tick()
+                                            showVoiceSheet = true
+                                        }
                                         .padding(horizontal = 11.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
@@ -555,10 +560,12 @@ fun MainScreen(
                                 }
 
                                 // Floating Overlay Quick Toggle Chip
+                                val overlayChipInteraction = remember { MutableInteractionSource() }
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(40.dp)
+                                        .tactilePressScale(overlayChipInteraction, pressedScale = 0.96f)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(
                                             if (isWidgetActive) colors.statusLiveBg else colors.subtleFill
@@ -570,7 +577,11 @@ fun MainScreen(
                                             ),
                                             RoundedCornerShape(12.dp)
                                         )
-                                        .clickable(role = Role.Switch) {
+                                        .clickable(
+                                            interactionSource = overlayChipInteraction,
+                                            indication = null,
+                                            role = Role.Switch
+                                        ) {
                                             haptic.tick()
                                             if (!Settings.canDrawOverlays(context)) {
                                                 val intent = Intent(
@@ -622,121 +633,136 @@ fun MainScreen(
                         }
                     }
 
-                    // Card 2: Dual Audio Mixer Bento Card
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(24.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Tune,
-                                        contentDescription = null,
-                                        tint = colors.mixerDubbing,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.audio_mixer),
-                                        color = colors.textPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-
-                                // Honest roadmap badge for upcoming transcript history
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(colors.subtleFill)
-                                        .clickable {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.labs_transcript_desc),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.transcript_coming_soon),
-                                        color = colors.textMuted,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-
-                            // Track 1: AI Dubbed Voice
-                            AudioMixerTrackRow(
-                                label = stringResource(R.string.dubbed_voice_volume),
-                                volume = dubbingVol,
-                                isMuted = isDubbingMuted,
-                                activeColor = colors.mixerDubbing,
-                                muteContentDescription = stringResource(R.string.mute_dubbing),
-                                onToggleMute = {
-                                    haptic.tick()
-                                    viewModel.toggleDubbingMute()
-                                },
-                                onVolumeChange = { v ->
-                                    if (isDubbingMuted && v > 0f) viewModel.setDubbingMuted(false)
-                                    viewModel.setDubbingVolume(v)
-                                }
-                            )
-
-                            // Track 2: Original Media Audio
-                            AudioMixerTrackRow(
-                                label = stringResource(R.string.original_media_volume),
-                                volume = originalVol,
-                                isMuted = isOriginalMuted,
-                                activeColor = colors.mixerOriginal,
-                                muteContentDescription = stringResource(R.string.mute_original),
-                                onToggleMute = {
-                                    haptic.tick()
-                                    val willMute = !isOriginalMuted
-                                    viewModel.toggleOriginalMute()
-                                    if (willMute && !zeroWarnShown) {
-                                        zeroWarnShown = true
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.original_zero_hint),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                },
-                                onVolumeChange = { v ->
-                                    if (isOriginalMuted && v > 0f) viewModel.setOriginalMuted(false)
-                                    viewModel.setOriginalVolumeRatio(v)
-                                    if (v <= 0.01f && !zeroWarnShown) {
-                                        zeroWarnShown = true
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.original_zero_hint),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            )
-                        }
-                    }
+                    // Card 2: Isolated Dual Audio Mixer Bento Card (slider drags never recompose MainScreen)
+                    AudioMixerCard(viewModel = viewModel)
                 }
             }
         }
 }
 
 @Composable
+private fun AudioMixerCard(viewModel: MainViewModel) {
+    val colors = ALADThemeTokens.colors
+    val context = LocalContext.current
+    val haptic = rememberALADHaptic()
+    val dubbingVol by viewModel.dubbingVolume.collectAsState()
+    val isDubbingMuted by viewModel.isDubbingMuted.collectAsState()
+    val originalVol by viewModel.originalVolumeRatio.collectAsState()
+    val isOriginalMuted by viewModel.isOriginalMuted.collectAsState()
+    var zeroWarnShown by remember { mutableStateOf(false) }
+
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = null,
+                        tint = colors.mixerDubbing,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.audio_mixer),
+                        color = colors.textPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                // Honest roadmap badge for upcoming transcript history
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.subtleFill)
+                        .clickable {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.labs_transcript_desc),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.transcript_coming_soon),
+                        color = colors.textMuted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            // Track 1: AI Dubbed Voice
+            AudioMixerTrackRow(
+                label = stringResource(R.string.dubbed_voice_volume),
+                volume = dubbingVol,
+                isMuted = isDubbingMuted,
+                activeColor = colors.mixerDubbing,
+                muteContentDescription = stringResource(R.string.mute_dubbing),
+                onToggleMute = {
+                    haptic.tick()
+                    viewModel.toggleDubbingMute()
+                },
+                onVolumeChange = { v ->
+                    if (isDubbingMuted && v > 0f) viewModel.setDubbingMuted(false)
+                    viewModel.setDubbingVolume(v)
+                }
+            )
+
+            // Track 2: Original Media Audio
+            AudioMixerTrackRow(
+                label = stringResource(R.string.original_media_volume),
+                volume = originalVol,
+                isMuted = isOriginalMuted,
+                activeColor = colors.mixerOriginal,
+                muteContentDescription = stringResource(R.string.mute_original),
+                onToggleMute = {
+                    haptic.tick()
+                    val willMute = !isOriginalMuted
+                    viewModel.toggleOriginalMute()
+                    if (willMute && !zeroWarnShown) {
+                        zeroWarnShown = true
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.original_zero_hint),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                onVolumeChange = { v ->
+                    if (isOriginalMuted && v > 0f) viewModel.setOriginalMuted(false)
+                    viewModel.setOriginalVolumeRatio(v)
+                    if (v <= 0.01f && !zeroWarnShown) {
+                        zeroWarnShown = true
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.original_zero_hint),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
 private fun LiveHeroCard(
     viewModel: MainViewModel,
+    activeBackend: String,
     selectedVoice: String,
     selectedMode: String
 ) {
@@ -744,6 +770,11 @@ private fun LiveHeroCard(
     val liveSubtitleText by viewModel.liveSubtitleText.collectAsState()
     val liveSourceSubtitleText by viewModel.liveSourceSubtitleText.collectAsState()
     val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
+    val headerLabel = if (activeBackend.isNotBlank()) {
+        "${stringResource(R.string.live_subtitles)} · $activeBackend"
+    } else {
+        stringResource(R.string.live_subtitles)
+    }
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -770,10 +801,12 @@ private fun LiveHeroCard(
                             .background(colors.statusLive)
                     )
                     Text(
-                        text = stringResource(R.string.live_subtitles),
+                        text = headerLabel,
                         color = colors.mixerDubbing,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Text(
@@ -849,16 +882,24 @@ private fun ScenePresetRow(
         )
         items.forEach { (key, label, onClick) ->
             val selected = activeKey == key
+            val interactionSource = remember { MutableInteractionSource() }
             GlassCard(
                 modifier = Modifier
                     .weight(1f)
-                    .height(42.dp),
+                    .height(42.dp)
+                    .tactilePressScale(interactionSource, pressedScale = 0.96f),
                 shape = RoundedCornerShape(14.dp),
-                borderAccent = if (selected) colors.mixerDubbing else null,
-                onClick = onClick
+                borderAccent = if (selected) colors.mixerDubbing else null
             ) {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = onClick
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -1110,7 +1151,7 @@ private fun LanguagePickerBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 quickLanguageCodes.forEach { code ->
-                    val label = supportedLanguages.find { it.first == code }?.second ?: code
+                    val label = supportedLanguagesByCode[code] ?: code
                     val isSelected = selectedLangCode == code
                     Box(
                         modifier = Modifier

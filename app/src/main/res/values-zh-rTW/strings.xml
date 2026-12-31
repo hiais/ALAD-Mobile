@@ -143,6 +143,9 @@
     <string name="overlay_drag_tip">拖曳調位 · 點鎖穿透影片</string>
     <string name="overlay_switched_to_hybrid">已開啟字幕，同步切換為「語音+字幕」模式</string>
     <string name="overlay_voice_switched_to_hybrid">已開啟配音，同步切換為「語音+字幕」模式</string>
+    <string name="overlay_subtitle_dual">雙語字幕（原文+譯文）</string>
+    <string name="overlay_subtitle_single">僅譯文字幕</string>
+    <string name="overlay_subtitle_off">已隱藏字幕</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">即時口譯服務</string>

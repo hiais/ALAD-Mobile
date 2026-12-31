@@ -4,15 +4,18 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Process
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import java.util.concurrent.Executors
 import kotlin.math.pow
 import kotlin.math.tanh
 
@@ -27,6 +30,7 @@ import kotlin.math.tanh
 class AudioPlayerManager(private val context: Context) {
     private var audioTrack: AudioTrack? = null
 
+    private var playerDispatcher: ExecutorCoroutineDispatcher? = null
     private var playerScope: CoroutineScope? = null
     private var audioChannel: Channel<ByteArray>? = null
     private var playbackJob: Job? = null
@@ -76,15 +80,25 @@ class AudioPlayerManager(private val context: Context) {
         track.play()
         audioTrack = track
 
-        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val dispatcher = Executors.newSingleThreadExecutor { runnable ->
+            Thread({
+                try {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+                } catch (_: Throwable) {}
+                runnable.run()
+            }, "ALADAudioPlayback")
+        }.asCoroutineDispatcher()
+        val scope = CoroutineScope(dispatcher + SupervisorJob())
         val channel = Channel<ByteArray>(
             capacity = MAX_BUFFERED_CHUNKS,
             onBufferOverflow = BufferOverflow.DROP_OLDEST
         )
+        playerDispatcher = dispatcher
         playerScope = scope
         audioChannel = channel
 
         playbackJob = scope.launch {
+            var scratchBuffer = ByteArray(0)
             for (chunk in channel) {
                 if (isDubbingMuted || currentVolume <= 0.01f) {
                     continue
@@ -98,7 +112,9 @@ class AudioPlayerManager(private val context: Context) {
                     val evenSize = chunk.size and 0xFFFFFFFE.toInt()
                     if (evenSize <= 0) continue
 
-                    val processedChunk = ByteArray(evenSize)
+                    if (scratchBuffer.size < evenSize) {
+                        scratchBuffer = ByteArray(evenSize)
+                    }
                     val numSamples = evenSize / 2
 
                     for (i in 0 until numSamples) {
@@ -114,11 +130,11 @@ class AudioPlayerManager(private val context: Context) {
                             boosted.toInt()
                         }.coerceIn(-32767, 32767)
 
-                        processedChunk[byteIndex] = (limited and 0xFF).toByte()
-                        processedChunk[byteIndex + 1] = ((limited shr 8) and 0xFF).toByte()
+                        scratchBuffer[byteIndex] = (limited and 0xFF).toByte()
+                        scratchBuffer[byteIndex + 1] = ((limited shr 8) and 0xFF).toByte()
                     }
 
-                    audioTrack?.write(processedChunk, 0, processedChunk.size)
+                    audioTrack?.write(scratchBuffer, 0, evenSize)
                 } catch (e: Exception) {
                     Log.e(TAG, "Error writing audio chunk", e)
                 }
@@ -174,6 +190,10 @@ class AudioPlayerManager(private val context: Context) {
         audioChannel = null
         playerScope?.cancel()
         playerScope = null
+        try {
+            playerDispatcher?.close()
+        } catch (_: Exception) {}
+        playerDispatcher = null
 
         try {
             audioTrack?.stop()

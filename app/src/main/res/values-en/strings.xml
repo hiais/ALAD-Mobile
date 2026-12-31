@@ -143,6 +143,9 @@
     <string name="overlay_drag_tip">Drag · Tap lock to click through</string>
     <string name="overlay_switched_to_hybrid">Subtitles enabled · switched to Voice + Sub</string>
     <string name="overlay_voice_switched_to_hybrid">AI voice enabled · switched to Voice + Sub</string>
+    <string name="overlay_subtitle_dual">Bilingual subtitles (Source + Translation)</string>
+    <string name="overlay_subtitle_single">Translation-only subtitles</string>
+    <string name="overlay_subtitle_off">Subtitles hidden</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->
     <string name="notif_channel_name">Live Dubbing Service</string>

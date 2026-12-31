@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PlayArrow
@@ -45,7 +46,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -117,6 +118,12 @@ class OverlayWidgetService : LifecycleService() {
     private var landscapeSubX = 0
     private var landscapeSubY = 32
     private var snapAnimator: ValueAnimator? = null
+    private var activeToast: Toast? = null
+
+    private fun showShortToast(resId: Int) {
+        activeToast?.cancel()
+        activeToast = Toast.makeText(this, getString(resId), Toast.LENGTH_SHORT).also { it.show() }
+    }
 
     private val savedStateRegistryOwner by lazy { ServiceSavedStateRegistryOwner(this) }
     private val viewModelStoreOwner by lazy { ServiceViewModelStoreOwner() }
@@ -363,23 +370,50 @@ class OverlayWidgetService : LifecycleService() {
                             }
                         },
                         onToggleSubtitle = {
-                            if (DubbingSessionRepository.dubbingMode.value == UserPreferencesRepository.MODE_AUDIO_ONLY) {
-                                DubbingSessionRepository.setDubbingMode(UserPreferencesRepository.MODE_HYBRID)
-                                DubbingSessionRepository.setSubtitleOverlayVisibility(true)
-                                lifecycleScope.launch {
-                                    try {
-                                        prefsRepo.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
-                                    } catch (e: Exception) {
-                                        android.util.Log.w("OverlayWidgetService", "Failed to switch mode to HYBRID", e)
+                            val isAudioOnly = DubbingSessionRepository.dubbingMode.value == UserPreferencesRepository.MODE_AUDIO_ONLY
+                            val isVisible = DubbingSessionRepository.isSubtitleOverlayVisible.value && !isAudioOnly
+                            val isDual = DubbingSessionRepository.showDualSubtitles.value
+
+                            when {
+                                !isVisible -> {
+                                    // OFF -> DUAL (and switch AUDIO_ONLY back to HYBRID)
+                                    DubbingSessionRepository.setShowDualSubtitles(true)
+                                    DubbingSessionRepository.setSubtitleOverlayVisibility(true)
+                                    if (isAudioOnly) {
+                                        DubbingSessionRepository.setDubbingMode(UserPreferencesRepository.MODE_HYBRID)
                                     }
+                                    lifecycleScope.launch {
+                                        try {
+                                            prefsRepo.updateShowDualSubtitles(true)
+                                            if (isAudioOnly) {
+                                                prefsRepo.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
+                                            }
+                                        } catch (e: Exception) {
+                                            android.util.Log.w("OverlayWidgetService", "Failed to enable dual subtitles", e)
+                                        }
+                                    }
+                                    showShortToast(
+                                        if (isAudioOnly) R.string.overlay_switched_to_hybrid
+                                        else R.string.overlay_subtitle_dual
+                                    )
                                 }
-                                Toast.makeText(
-                                    this@OverlayWidgetService,
-                                    getString(R.string.overlay_switched_to_hybrid),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-                                DubbingSessionRepository.toggleSubtitleOverlayVisibility()
+                                isDual -> {
+                                    // DUAL -> SINGLE (translation only)
+                                    DubbingSessionRepository.setShowDualSubtitles(false)
+                                    lifecycleScope.launch {
+                                        try {
+                                            prefsRepo.updateShowDualSubtitles(false)
+                                        } catch (e: Exception) {
+                                            android.util.Log.w("OverlayWidgetService", "Failed to switch to single subtitle", e)
+                                        }
+                                    }
+                                    showShortToast(R.string.overlay_subtitle_single)
+                                }
+                                else -> {
+                                    // SINGLE -> OFF
+                                    DubbingSessionRepository.setSubtitleOverlayVisibility(false)
+                                    showShortToast(R.string.overlay_subtitle_off)
+                                }
                             }
                         },
                         onToggleLock = {
@@ -392,11 +426,7 @@ class OverlayWidgetService : LifecycleService() {
                                     android.util.Log.w("OverlayWidgetService", "Failed to persist subtitle lock", e)
                                 }
                             }
-                            Toast.makeText(
-                                this@OverlayWidgetService,
-                                getString(if (locked) R.string.overlay_locked_hint else R.string.overlay_unlocked_hint),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            showShortToast(if (locked) R.string.overlay_locked_hint else R.string.overlay_unlocked_hint)
                         },
                         onToggle = { isCurrentlyRunning ->
                             if (isCurrentlyRunning) {
@@ -567,7 +597,7 @@ class OverlayWidgetService : LifecycleService() {
             }
         }
 
-        // Keep session dubbing mode synced with persisted preferences even when dubbing service is idle
+        // Keep session dubbing mode & dual-subtitle preference synced even when dubbing service is idle
         lifecycleScope.launch {
             try {
                 prefsRepo.dubbingModeFlow.collect { mode ->
@@ -575,6 +605,15 @@ class OverlayWidgetService : LifecycleService() {
                 }
             } catch (e: Exception) {
                 android.util.Log.w("OverlayWidgetService", "Failed to observe dubbingModeFlow", e)
+            }
+        }
+        lifecycleScope.launch {
+            try {
+                prefsRepo.showDualSubtitlesFlow.collect { showDual ->
+                    DubbingSessionRepository.setShowDualSubtitles(showDual)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("OverlayWidgetService", "Failed to observe showDualSubtitlesFlow", e)
             }
         }
 
@@ -639,8 +678,11 @@ class OverlayWidgetService : LifecycleService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        activeToast?.cancel()
+        activeToast = null
         snapAnimator?.cancel()
         snapAnimator = null
+        DubbingSessionRepository.setOverlayCapsuleExpanded(false)
         isWidgetActive.value = false
         if (isControllerViewAttached && ::controllerComposeView.isInitialized) {
             try { windowManager.removeView(controllerComposeView) } catch (_: Exception) {}
@@ -668,6 +710,7 @@ fun FloatingControllerCapsule(
 ) {
     val isRunning by DubbingSessionRepository.isDubbingRunning.collectAsState()
     val isSubtitleVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
+    val showDualSubtitles by DubbingSessionRepository.showDualSubtitles.collectAsState()
     val dubbingMode by DubbingSessionRepository.dubbingMode.collectAsState()
     val isSubtitleLocked by DubbingSessionRepository.isSubtitleLocked.collectAsState()
     val isDubbingMuted by DubbingSessionRepository.isDubbingMuted.collectAsState()
@@ -679,6 +722,14 @@ fun FloatingControllerCapsule(
     val haptic = rememberALADHaptic()
     var isTucked by remember { mutableStateOf(false) }
     var interactionTick by remember { mutableIntStateOf(0) }
+
+    // Tell capture hot-path whether equalizer bars are visibly rendering amplitude
+    LaunchedEffect(isRunning, isTucked) {
+        DubbingSessionRepository.setOverlayCapsuleExpanded(isRunning && !isTucked)
+    }
+    DisposableEffect(Unit) {
+        onDispose { DubbingSessionRepository.setOverlayCapsuleExpanded(false) }
+    }
 
     // Auto-tuck to edge after 5.5s idle while dubbing so video viewing stays distraction-free
     LaunchedEffect(isRunning, isTucked, interactionTick) {
@@ -826,12 +877,32 @@ fun FloatingControllerCapsule(
                 }
             )
 
-            // Subtitle Visibility Toggle
+            // Subtitle 3-State Cycle: Dual (Cyan) -> Translation Only (Purple) -> Off (Dimmed)
+            val subIcon = when {
+                !isSubtitleEffectivelyVisible -> Icons.Default.VisibilityOff
+                showDualSubtitles -> Icons.Default.Subtitles
+                else -> Icons.Default.ClosedCaption
+            }
+            val subTint = when {
+                !isSubtitleEffectivelyVisible -> Color.White.copy(alpha = 0.55f)
+                showDualSubtitles -> OverlayCinemaColors.AccentCyan
+                else -> OverlayCinemaColors.AccentPurple
+            }
+            val subBg = when {
+                !isSubtitleEffectivelyVisible -> Color.White.copy(alpha = 0.09f)
+                showDualSubtitles -> OverlayCinemaColors.AccentCyan.copy(alpha = 0.22f)
+                else -> OverlayCinemaColors.AccentPurple.copy(alpha = 0.22f)
+            }
+            val subDesc = when {
+                !isSubtitleEffectivelyVisible -> stringResource(R.string.overlay_subtitle_off)
+                showDualSubtitles -> stringResource(R.string.overlay_subtitle_dual)
+                else -> stringResource(R.string.overlay_subtitle_single)
+            }
             CapsuleActionIcon(
-                icon = if (isSubtitleEffectivelyVisible) Icons.Default.Subtitles else Icons.Default.VisibilityOff,
-                contentDescription = stringResource(R.string.live_subtitles),
-                tint = if (isSubtitleEffectivelyVisible) OverlayCinemaColors.AccentCyan else Color.White.copy(alpha = 0.55f),
-                bg = if (isSubtitleEffectivelyVisible) OverlayCinemaColors.AccentCyan.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.09f),
+                icon = subIcon,
+                contentDescription = subDesc,
+                tint = subTint,
+                bg = subBg,
                 onClick = {
                     interactionTick++
                     haptic.tick()
@@ -1123,14 +1194,15 @@ fun FloatingCinemaSubtitles(
                 val targetScroll = rememberScrollState()
                 val showSourceTopFade by remember { derivedStateOf { sourceScroll.value > 0 } }
                 val showTargetTopFade by remember { derivedStateOf { targetScroll.value > 0 } }
-                LaunchedEffect(liveSourceSubtitleText, sourceScroll.maxValue) {
+                // Trigger tail-scroll ONLY when maxValue increases (new wrapped line), avoiding jitter on same-line deltas
+                LaunchedEffect(sourceScroll.maxValue) {
                     if (sourceScroll.value != sourceScroll.maxValue) {
-                        sourceScroll.animateScrollTo(sourceScroll.maxValue, tween(100))
+                        sourceScroll.animateScrollTo(sourceScroll.maxValue, tween(90))
                     }
                 }
-                LaunchedEffect(liveSubtitleText, targetScroll.maxValue) {
+                LaunchedEffect(targetScroll.maxValue) {
                     if (targetScroll.value != targetScroll.maxValue) {
-                        targetScroll.animateScrollTo(targetScroll.maxValue, tween(100))
+                        targetScroll.animateScrollTo(targetScroll.maxValue, tween(90))
                     }
                 }
 
@@ -1207,20 +1279,28 @@ private fun Modifier.topFadeEdge(enabled: Boolean, fadePx: Float): Modifier {
     if (!enabled || fadePx <= 0f) return this
     return this
         .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-        .drawWithContent {
-            drawContent()
+        .drawWithCache {
             val edgeHeight = fadePx.coerceAtMost(size.height * 0.45f)
-            if (edgeHeight > 0f) {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black),
-                        startY = 0f,
-                        endY = edgeHeight
-                    ),
-                    topLeft = Offset.Zero,
-                    size = Size(size.width, edgeHeight),
-                    blendMode = BlendMode.DstIn
+            val fadeBrush = if (edgeHeight > 0f) {
+                Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color.Black),
+                    startY = 0f,
+                    endY = edgeHeight
                 )
+            } else {
+                null
+            }
+            val edgeSize = Size(size.width, edgeHeight)
+            onDrawWithContent {
+                drawContent()
+                if (fadeBrush != null) {
+                    drawRect(
+                        brush = fadeBrush,
+                        topLeft = Offset.Zero,
+                        size = edgeSize,
+                        blendMode = BlendMode.DstIn
+                    )
+                }
             }
         }
 }
