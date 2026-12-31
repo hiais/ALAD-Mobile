@@ -5,10 +5,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
  * Single source of truth for the real-time dubbing session state.
@@ -29,6 +29,9 @@ object DubbingSessionRepository {
 
     private val _connectionStatus = MutableStateFlow("Disconnected")
     val connectionStatus: StateFlow<String> = _connectionStatus.asStateFlow()
+
+    private val _activeCaptureBackend = MutableStateFlow("")
+    val activeCaptureBackend: StateFlow<String> = _activeCaptureBackend.asStateFlow()
 
     // Live translated subtitle text
     private val _liveSubtitleText = MutableStateFlow("")
@@ -57,11 +60,52 @@ object DubbingSessionRepository {
     private val _showDualSubtitles = MutableStateFlow(true)
     val showDualSubtitles: StateFlow<Boolean> = _showDualSubtitles.asStateFlow()
 
+    /**
+     * Merges streaming transcription deltas cleanly for both CJK (no artificial spaces)
+     * and space-delimited languages (preserves model-provided leading spaces and subword joins).
+     */
+    internal fun mergeSubtitleDelta(
+        current: String,
+        rawChunk: String,
+        isNewTurn: Boolean,
+        maxChars: Int = 180,
+        keepChars: Int = 130
+    ): String {
+        if (rawChunk.isEmpty()) return current
+
+        if (isNewTurn || current.isEmpty()) {
+            val cleaned = rawChunk.trimStart()
+            return if (cleaned.isEmpty()) current else cleaned
+        }
+
+        val trimmedChunk = rawChunk.trim()
+        val updated = when {
+            trimmedChunk.isEmpty() -> current
+            trimmedChunk.startsWith(current, ignoreCase = true) -> trimmedChunk
+            current.endsWith(rawChunk) -> current
+            else -> current + rawChunk
+        }
+
+        if (updated.length <= maxChars) return updated
+
+        val cutStart = (updated.length - keepChars).coerceAtLeast(0)
+        // Prefer natural boundary (space or CJK/Latin punctuation) near the cut point
+        val boundaryIndex = updated.indexOfAny(charArrayOf(' ', '，', '。', '！', '？', ',', '.', '!', '?'), cutStart)
+        return if (boundaryIndex != -1 && boundaryIndex < updated.length - 10) {
+            updated.substring(boundaryIndex + 1).trimStart()
+        } else {
+            updated.takeLast(keepChars).trimStart()
+        }
+    }
+
     fun setDubbingRunning(running: Boolean) {
         _isDubbingRunning.value = running
         if (!running) {
             _audioAmplitude.value = 0f
-            _connectionStatus.value = "Disconnected"
+            _activeCaptureBackend.value = ""
+            if (!_connectionStatus.value.startsWith("Error:")) {
+                _connectionStatus.value = "Disconnected"
+            }
             clearSubtitle()
         }
     }
@@ -74,73 +118,27 @@ object DubbingSessionRepository {
         _connectionStatus.value = status
     }
 
+    fun setActiveCaptureBackend(backend: String) {
+        _activeCaptureBackend.value = backend
+    }
+
     fun appendSubtitleText(textChunk: String) {
-        val trimmed = textChunk.trim()
-        if (trimmed.isEmpty()) return
-
+        if (textChunk.isEmpty()) return
         silenceJob?.cancel()
-
-        if (isNewTurn) {
+        val merged = mergeSubtitleDelta(_liveSubtitleText.value, textChunk, isNewTurn)
+        if (merged.isNotEmpty()) {
             isNewTurn = false
-            _liveSubtitleText.value = trimmed
-            return
-        }
-
-        val current = _liveSubtitleText.value
-        val updated = if (current.isEmpty()) {
-            trimmed
-        } else if (trimmed.startsWith(current, ignoreCase = true)) {
-            trimmed
-        } else if (current.startsWith(trimmed, ignoreCase = true) || current.endsWith(trimmed, ignoreCase = true)) {
-            current
-        } else {
-            if (current.endsWith(" ") || trimmed.startsWith(" ") || trimmed.startsWith(",") || trimmed.startsWith(".")) {
-                current + trimmed
-            } else {
-                "$current $trimmed"
-            }
-        }
-
-        _liveSubtitleText.value = if (updated.length > 180) {
-            val spaceIndex = updated.indexOf(' ', updated.length - 130)
-            if (spaceIndex != -1) updated.substring(spaceIndex + 1) else updated.takeLast(130)
-        } else {
-            updated
+            _liveSubtitleText.value = merged
         }
     }
 
     fun appendSourceSubtitleText(textChunk: String) {
-        val trimmed = textChunk.trim()
-        if (trimmed.isEmpty()) return
-
+        if (textChunk.isEmpty()) return
         silenceJob?.cancel()
-
-        if (isNewSourceTurn) {
+        val merged = mergeSubtitleDelta(_liveSourceSubtitleText.value, textChunk, isNewSourceTurn)
+        if (merged.isNotEmpty()) {
             isNewSourceTurn = false
-            _liveSourceSubtitleText.value = trimmed
-            return
-        }
-
-        val current = _liveSourceSubtitleText.value
-        val updated = if (current.isEmpty()) {
-            trimmed
-        } else if (trimmed.startsWith(current, ignoreCase = true)) {
-            trimmed
-        } else if (current.startsWith(trimmed, ignoreCase = true) || current.endsWith(trimmed, ignoreCase = true)) {
-            current
-        } else {
-            if (current.endsWith(" ") || trimmed.startsWith(" ") || trimmed.startsWith(",") || trimmed.startsWith(".")) {
-                current + trimmed
-            } else {
-                "$current $trimmed"
-            }
-        }
-
-        _liveSourceSubtitleText.value = if (updated.length > 180) {
-            val spaceIndex = updated.indexOf(' ', updated.length - 130)
-            if (spaceIndex != -1) updated.substring(spaceIndex + 1) else updated.takeLast(130)
-        } else {
-            updated
+            _liveSourceSubtitleText.value = merged
         }
     }
 
@@ -206,10 +204,13 @@ object DubbingSessionRepository {
         _showDualSubtitles.value = show
     }
 
-    fun resetSession() {
+    fun resetSession(preserveError: Boolean = false) {
         _isDubbingRunning.value = false
         _audioAmplitude.value = 0f
-        _connectionStatus.value = "Disconnected"
+        _activeCaptureBackend.value = ""
+        if (!preserveError || !_connectionStatus.value.startsWith("Error:")) {
+            _connectionStatus.value = "Disconnected"
+        }
         clearSubtitle()
     }
 }

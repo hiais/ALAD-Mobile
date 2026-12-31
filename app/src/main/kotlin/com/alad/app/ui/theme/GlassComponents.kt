@@ -232,14 +232,20 @@ fun GlassIconButton(
 fun StatusBadge(
     isConnected: Boolean,
     statusText: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isError: Boolean = false,
+    badgeLabel: String? = null
 ) {
-    val glowColor = if (isConnected) NeonCyan else Color(0xFF64748B)
+    val glowColor = when {
+        isError -> NeonCoral
+        isConnected -> NeonCyan
+        else -> Color(0xFF64748B)
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "status_pulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 1f,
-        targetValue = if (isConnected) 1.8f else 1.2f,
+        targetValue = if (isConnected && !isError) 1.8f else 1.2f,
         animationSpec = infiniteRepeatable(
             animation = tween(if (isConnected) 900 else 1800, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -250,9 +256,17 @@ fun StatusBadge(
     GlassCard(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        backgroundColor = if (isConnected) Color(0x700B1A2F) else Color(0x550F172A),
-        borderColor = if (isConnected) NeonCyan else Color.White,
-        borderAlpha = if (isConnected) 0.40f else 0.12f
+        backgroundColor = when {
+            isError -> Color(0x702F0B14)
+            isConnected -> Color(0x700B1A2F)
+            else -> Color(0x550F172A)
+        },
+        borderColor = when {
+            isError -> NeonCoral
+            isConnected -> NeonCyan
+            else -> Color.White
+        },
+        borderAlpha = if (isConnected || isError) 0.45f else 0.12f
     ) {
         Row(
             modifier = Modifier
@@ -262,20 +276,19 @@ fun StatusBadge(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
             ) {
                 Box(
                     modifier = Modifier.size(20.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Pulsing Outer Halo
                     Box(
                         modifier = Modifier
                             .size((12 * pulseScale).dp)
                             .clip(CircleShape)
-                            .background(glowColor.copy(alpha = if (isConnected) 0.35f else 0.15f))
+                            .background(glowColor.copy(alpha = if (isConnected || isError) 0.35f else 0.15f))
                     )
-                    // Core Dot
                     Box(
                         modifier = Modifier
                             .size(10.dp)
@@ -298,33 +311,44 @@ fun StatusBadge(
                         text = statusText,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = if (isConnected) Color.White else TextSecondary,
-                            fontSize = 15.sp
+                            color = when {
+                                isError -> NeonCoral
+                                isConnected -> Color.White
+                                else -> TextSecondary
+                            },
+                            fontSize = 14.5.sp
                         )
                     )
                 }
             }
 
-            // Dynamic State Badge Pill
+            Spacer(modifier = Modifier.width(8.dp))
+
+            val pillText = badgeLabel ?: when {
+                isError -> "ERROR"
+                isConnected -> "LIVE"
+                else -> "IDLE"
+            }
+
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(if (isConnected) NeonCyan.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.08f))
+                    .background(glowColor.copy(alpha = if (isConnected || isError) 0.16f else 0.08f))
                     .border(
                         BorderStroke(
                             1.dp,
-                            if (isConnected) NeonCyan.copy(alpha = 0.4f) else Color.White.copy(alpha = 0.15f)
+                            glowColor.copy(alpha = if (isConnected || isError) 0.45f else 0.15f)
                         ),
                         RoundedCornerShape(10.dp)
                     )
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (isConnected) "LIVE" else "IDLE",
-                    color = if (isConnected) NeonCyan else TextSecondary,
-                    fontSize = 11.sp,
+                    text = pillText,
+                    color = if (isConnected || isError) glowColor else TextSecondary,
+                    fontSize = 10.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.8.sp
                 )
             }
         }

@@ -29,6 +29,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alad.app.R
+import com.alad.app.core.audio.shizuku.ShizukuHelper
+import com.alad.app.core.network.ALADWebSocketManager
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.*
 import kotlinx.coroutines.launch
@@ -39,9 +41,14 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val apiKey by viewModel.userApiKey.collectAsState()
+    val customWsUrl by viewModel.customWsUrl.collectAsState()
+    val modelName by viewModel.modelName.collectAsState()
+    val customPrompt by viewModel.customPrompt.collectAsState()
+    val captureMode by viewModel.captureMode.collectAsState()
     val selectedVoice by viewModel.voicePersona.collectAsState()
     val selectedMode by viewModel.dubbingMode.collectAsState()
     val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
+    var shizukuStatus by remember { mutableStateOf(ShizukuHelper.statusLabel()) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -218,6 +225,233 @@ fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit = {}) {
                                     tint = NeonCyan,
                                     modifier = Modifier.size(18.dp)
                                 )
+                            }
+                        }
+                    }
+                }
+
+                // 1b. Model, Custom Proxy Endpoint & Custom Prompt Card
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    borderColor = NeonBlue,
+                    borderAlpha = 0.25f
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(NeonBlue.copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Cloud,
+                                    contentDescription = null,
+                                    tint = NeonBlue,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.model_and_endpoint),
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    fontSize = 16.sp
+                                )
+                                Text(
+                                    text = stringResource(R.string.model_and_endpoint_desc),
+                                    color = TextSecondary,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val presets = listOf(
+                                "Translate Preview" to ALADWebSocketManager.DEFAULT_MODEL,
+                                "2.5 Flash Live" to ALADWebSocketManager.GENERIC_LIVE_MODEL
+                            )
+                            presets.forEach { (label, presetModel) ->
+                                val selected = modelName == presetModel
+                                LiquidGlassPill(
+                                    isSelected = selected,
+                                    onClick = { viewModel.updateModelName(presetModel) },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selected) NeonCyan else Color.White.copy(alpha = 0.8f),
+                                        fontSize = 12.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        modifier = Modifier
+                                            .align(Alignment.Center)
+                                            .padding(vertical = 8.dp, horizontal = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedTextField(
+                            value = modelName,
+                            onValueChange = viewModel::updateModelName,
+                            label = { Text(stringResource(R.string.model_name_label), color = TextSecondary) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color(0x25FFFFFF),
+                                unfocusedContainerColor = Color(0x12FFFFFF),
+                                focusedBorderColor = NeonCyan,
+                                unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedTextField(
+                            value = customWsUrl,
+                            onValueChange = viewModel::updateCustomWsUrl,
+                            label = { Text(stringResource(R.string.custom_ws_url_label), color = TextSecondary) },
+                            placeholder = { Text("wss://your-proxy.example.com (optional)", color = TextSecondary.copy(alpha = 0.55f)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color(0x25FFFFFF),
+                                unfocusedContainerColor = Color(0x12FFFFFF),
+                                focusedBorderColor = NeonCyan,
+                                unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedTextField(
+                            value = customPrompt,
+                            onValueChange = viewModel::updateCustomPrompt,
+                            label = { Text(stringResource(R.string.custom_prompt_label), color = TextSecondary) },
+                            placeholder = { Text(stringResource(R.string.custom_prompt_hint), color = TextSecondary.copy(alpha = 0.55f)) },
+                            maxLines = 3,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color(0x25FFFFFF),
+                                unfocusedContainerColor = Color(0x12FFFFFF),
+                                focusedBorderColor = NeonCyan,
+                                unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White
+                            )
+                        )
+                    }
+                }
+
+                // 1c. Audio Capture Backend (Shizuku vs MediaProjection)
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    borderColor = NeonCyan,
+                    borderAlpha = 0.25f
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.capture_backend_title),
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    fontSize = 16.sp
+                                )
+                                Text(
+                                    text = shizukuStatus,
+                                    color = if (ShizukuHelper.hasPermission()) NeonCyan else TextSecondary,
+                                    fontSize = 12.sp
+                                )
+                            }
+
+                            if (ShizukuHelper.isAvailable() && !ShizukuHelper.hasPermission()) {
+                                LiquidGlassPill(
+                                    isSelected = true,
+                                    onClick = {
+                                        ShizukuHelper.requestPermission()
+                                        shizukuStatus = ShizukuHelper.statusLabel()
+                                    }
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.authorize_shizuku),
+                                        color = NeonCyan,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        val captureOptions = listOf(
+                            UserPreferencesRepository.CAPTURE_MODE_AUTO to stringResource(R.string.capture_mode_auto),
+                            UserPreferencesRepository.CAPTURE_MODE_MEDIA_PROJECTION to stringResource(R.string.capture_mode_media_projection)
+                        )
+                        captureOptions.forEach { (modeId, label) ->
+                            val isSelected = captureMode == modeId
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (isSelected) NeonCyan.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.04f)
+                                    )
+                                    .border(
+                                        BorderStroke(1.dp, if (isSelected) NeonCyan else Color.White.copy(alpha = 0.08f)),
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .clickable {
+                                        viewModel.updateCaptureMode(modeId)
+                                        shizukuStatus = ShizukuHelper.statusLabel()
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = Color.White,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Default.CheckCircle,
+                                            contentDescription = null,
+                                            tint = NeonCyan,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

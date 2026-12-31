@@ -37,6 +37,11 @@ data class DialectOption(
 )
 
 val supportedDialects: Map<String, List<DialectOption>> = mapOf(
+    "zh" to listOf(
+        DialectOption("zh-CN", "🇨🇳 普通话 (简体中文)", "Speak in natural Standard Mandarin Chinese (Putonghua) and write Simplified Chinese subtitles"),
+        DialectOption("zh-TW", "🇹🇼 台灣國語 (繁體中文)", "Speak in natural Taiwanese Mandarin phrasing and write Traditional Chinese subtitles"),
+        DialectOption("zh-HK", "🇭🇰 粵語 (Cantonese)", "Speak and translate in natural Hong Kong Cantonese (粵語)")
+    ),
     "ar" to listOf(
         DialectOption("ar-STANDARD", "🌍 Modern Standard (فصحی)", "Speak in clear Modern Standard Arabic (Fusha)"),
         DialectOption("ar-EG", "🇪🇬 Egyptian (مصری)", "Speak and translate using everyday Egyptian Arabic dialect (Masri) and local idioms"),

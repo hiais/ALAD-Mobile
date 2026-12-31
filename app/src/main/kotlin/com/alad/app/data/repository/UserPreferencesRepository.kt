@@ -2,8 +2,13 @@ package com.alad.app.data.repository
 
 import android.content.Context
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.alad.app.core.network.ALADWebSocketManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -14,6 +19,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     companion object {
         val WS_URL = stringPreferencesKey("ws_url")
+        val MODEL_NAME = stringPreferencesKey("model_name")
+        val CUSTOM_PROMPT = stringPreferencesKey("custom_prompt")
+        val CAPTURE_MODE = stringPreferencesKey("capture_mode")
         val API_KEY = stringPreferencesKey("api_key")
         val SOURCE_LANG = stringPreferencesKey("source_lang")
         val TARGET_LANG = stringPreferencesKey("target_lang")
@@ -30,6 +38,9 @@ class UserPreferencesRepository(private val context: Context) {
         const val MODE_AUDIO_ONLY = "AUDIO_ONLY"       // Voice dubbing only
         const val MODE_SUBTITLE_ONLY = "SUBTITLE_ONLY" // Live subtitles only (silent mode)
 
+        const val CAPTURE_MODE_AUTO = "AUTO"                       // Prefer Shizuku, fallback to MediaProjection
+        const val CAPTURE_MODE_MEDIA_PROJECTION = "MEDIA_PROJECTION" // Force MediaProjection
+
         val AVAILABLE_VOICES = listOf(
             "Puck",    // Energetic & Friendly
             "Charon",  // Deep & Resonant
@@ -37,12 +48,20 @@ class UserPreferencesRepository(private val context: Context) {
             "Fenrir",  // Crisp & Authoritative
             "Kore"     // Gentle & Calm
         )
+
+        val PRESET_MODELS = listOf(
+            ALADWebSocketManager.DEFAULT_MODEL,
+            ALADWebSocketManager.GENERIC_LIVE_MODEL
+        )
     }
 
-    val wsUrlFlow: Flow<String> = context.dataStore.data.map { it[WS_URL] ?: "ws://192.168.1.100:8000/ws/dub" }.distinctUntilChanged()
+    val wsUrlFlow: Flow<String> = context.dataStore.data.map { it[WS_URL] ?: "" }.distinctUntilChanged()
+    val modelNameFlow: Flow<String> = context.dataStore.data.map { it[MODEL_NAME] ?: ALADWebSocketManager.DEFAULT_MODEL }.distinctUntilChanged()
+    val customPromptFlow: Flow<String> = context.dataStore.data.map { it[CUSTOM_PROMPT] ?: "" }.distinctUntilChanged()
+    val captureModeFlow: Flow<String> = context.dataStore.data.map { it[CAPTURE_MODE] ?: CAPTURE_MODE_AUTO }.distinctUntilChanged()
     val apiKeyFlow: Flow<String> = context.dataStore.data.map { it[API_KEY] ?: "" }.distinctUntilChanged()
-    val sourceLangFlow: Flow<String> = context.dataStore.data.map { it[SOURCE_LANG] ?: "en" }.distinctUntilChanged()
-    val targetLangFlow: Flow<String> = context.dataStore.data.map { it[TARGET_LANG] ?: "fa" }.distinctUntilChanged()
+    val sourceLangFlow: Flow<String> = context.dataStore.data.map { it[SOURCE_LANG] ?: "auto" }.distinctUntilChanged()
+    val targetLangFlow: Flow<String> = context.dataStore.data.map { it[TARGET_LANG] ?: "zh" }.distinctUntilChanged()
     val targetDialectFlow: Flow<String> = context.dataStore.data.map { it[TARGET_DIALECT] ?: "" }.distinctUntilChanged()
     val volumeRatioFlow: Flow<Float> = context.dataStore.data.map { it[VOLUME_RATIO] ?: 1.0f }.distinctUntilChanged()
     val isDubbingMutedFlow: Flow<Boolean> = context.dataStore.data.map { it[IS_DUBBING_MUTED] ?: false }.distinctUntilChanged()
@@ -52,8 +71,11 @@ class UserPreferencesRepository(private val context: Context) {
     val dubbingModeFlow: Flow<String> = context.dataStore.data.map { it[DUBBING_MODE] ?: MODE_HYBRID }.distinctUntilChanged()
     val showDualSubtitlesFlow: Flow<Boolean> = context.dataStore.data.map { it[SHOW_DUAL_SUBTITLES] ?: true }.distinctUntilChanged()
 
-    suspend fun updateWsUrl(url: String) { context.dataStore.edit { it[WS_URL] = url } }
-    suspend fun updateApiKey(key: String) { context.dataStore.edit { it[API_KEY] = key } }
+    suspend fun updateWsUrl(url: String) { context.dataStore.edit { it[WS_URL] = url.trim() } }
+    suspend fun updateModelName(model: String) { context.dataStore.edit { it[MODEL_NAME] = model.trim() } }
+    suspend fun updateCustomPrompt(prompt: String) { context.dataStore.edit { it[CUSTOM_PROMPT] = prompt } }
+    suspend fun updateCaptureMode(mode: String) { context.dataStore.edit { it[CAPTURE_MODE] = mode } }
+    suspend fun updateApiKey(key: String) { context.dataStore.edit { it[API_KEY] = key.trim() } }
     suspend fun updateSourceLang(lang: String) { context.dataStore.edit { it[SOURCE_LANG] = lang } }
     suspend fun updateTargetLang(lang: String) { context.dataStore.edit { it[TARGET_LANG] = lang } }
     suspend fun updateTargetDialect(dialect: String) { context.dataStore.edit { it[TARGET_DIALECT] = dialect } }

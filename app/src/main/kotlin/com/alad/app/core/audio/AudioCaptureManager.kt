@@ -8,9 +8,16 @@ import android.media.AudioRecord
 import android.media.projection.MediaProjection
 import android.util.Log
 
-class AudioCaptureManager {
+class AudioCaptureManager : AudioCaptureSource {
     private var audioRecord: AudioRecord? = null
+    @Volatile
     private var isRecording = false
+    private var captureThread: Thread? = null
+
+    private var boundProjection: MediaProjection? = null
+    private var boundAppUid: Int = -1
+
+    override val backendName: String = "MediaProjection"
 
     companion object {
         private const val TAG = "AudioCaptureManager"
@@ -21,8 +28,28 @@ class AudioCaptureManager {
         const val CHUNK_SIZE = 1280 // 40ms of 16kHz 16-bit mono PCM for ultra-low latency streaming
     }
 
+    fun bind(mediaProjection: MediaProjection, appUid: Int): AudioCaptureManager {
+        this.boundProjection = mediaProjection
+        this.boundAppUid = appUid
+        return this
+    }
+
+    override fun start(onAudioData: (ByteArray) -> Unit, onError: (String) -> Unit) {
+        val projection = boundProjection
+        if (projection == null) {
+            onError("MediaProjection not bound")
+            return
+        }
+        startCapture(projection, boundAppUid, onAudioData, onError)
+    }
+
     @SuppressLint("MissingPermission")
-    fun startCapture(mediaProjection: MediaProjection, appUid: Int, onAudioData: (ByteArray) -> Unit) {
+    fun startCapture(
+        mediaProjection: MediaProjection,
+        appUid: Int,
+        onAudioData: (ByteArray) -> Unit,
+        onError: (String) -> Unit = {}
+    ) {
         if (isRecording) return
 
         try {
@@ -30,11 +57,11 @@ class AudioCaptureManager {
                 .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
                 .addMatchingUsage(AudioAttributes.USAGE_GAME)
                 .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                
+
             if (appUid > 0) {
                 configBuilder.excludeUid(appUid)
             }
-                
+
             val config = configBuilder.build()
 
             val format = AudioFormat.Builder()
@@ -43,50 +70,80 @@ class AudioCaptureManager {
                 .setChannelMask(CHANNEL_CONFIG)
                 .build()
 
-            val bufferSize = maxOf(MIN_BUFFER_SIZE, CHUNK_SIZE * 4)
+            val minBuf = if (MIN_BUFFER_SIZE > 0) MIN_BUFFER_SIZE else CHUNK_SIZE * 4
+            val bufferSize = maxOf(minBuf, CHUNK_SIZE * 4)
 
-            audioRecord = AudioRecord.Builder()
+            val record = AudioRecord.Builder()
                 .setAudioFormat(format)
                 .setAudioPlaybackCaptureConfig(config)
                 .setBufferSizeInBytes(bufferSize)
                 .build()
 
-            if (audioRecord?.state != AudioRecord.STATE_INITIALIZED) {
-                Log.e(TAG, "AudioRecord failed to initialize! State: ${audioRecord?.state}")
+            if (record.state != AudioRecord.STATE_INITIALIZED) {
+                Log.e(TAG, "AudioRecord failed to initialize! State: ${record.state}")
+                record.release()
+                onError("AudioRecord initialization failed")
                 return
             }
 
-            audioRecord?.startRecording()
+            audioRecord = record
+            record.startRecording()
             isRecording = true
-            Log.d(TAG, "AudioPlaybackCapture started successfully. Recording state: ${audioRecord?.recordingState}")
-            
-            Thread({
+            Log.d(TAG, "AudioPlaybackCapture started. Recording state: ${record.recordingState}")
+
+            captureThread = Thread({
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO)
                 val buffer = ByteArray(CHUNK_SIZE)
-                var chunksRead = 0
+                var consecutiveErrors = 0
                 while (isRecording) {
-                    val read = audioRecord?.read(buffer, 0, buffer.size) ?: 0
+                    val read = try {
+                        audioRecord?.read(buffer, 0, buffer.size) ?: AudioRecord.ERROR_INVALID_OPERATION
+                    } catch (e: Exception) {
+                        Log.e(TAG, "AudioRecord read exception", e)
+                        AudioRecord.ERROR_INVALID_OPERATION
+                    }
+
                     if (read > 0) {
-                        chunksRead++
-                        if (chunksRead % 100 == 0) {
-                            Log.d(TAG, "Captured 100 chunks of size $read ($CHUNK_SIZE expected)")
-                        }
+                        consecutiveErrors = 0
                         onAudioData(buffer.copyOf(read))
+                    } else if (read < 0 && isRecording) {
+                        consecutiveErrors++
+                        Log.w(TAG, "AudioRecord read error code: $read (count=$consecutiveErrors)")
+                        if (read == AudioRecord.ERROR_DEAD_OBJECT || consecutiveErrors >= 5) {
+                            isRecording = false
+                            onError("Audio capture interrupted (code=$read)")
+                            break
+                        }
+                        try { Thread.sleep(20) } catch (_: InterruptedException) { break }
                     }
                 }
-            }, "AudioCaptureThread").start()
+            }, "AudioCaptureThread").also { it.start() }
         } catch (e: Exception) {
             Log.e(TAG, "Error starting capture", e)
+            isRecording = false
+            onError("Capture start failed: ${e.message}")
         }
+    }
+
+    override fun stop() {
+        stopCapture()
     }
 
     fun stopCapture() {
         isRecording = false
         try {
             audioRecord?.stop()
-            audioRecord?.release()
         } catch (e: Exception) {
             Log.w(TAG, "Error stopping audioRecord", e)
+        }
+        try {
+            captureThread?.join(300)
+        } catch (_: InterruptedException) {}
+        captureThread = null
+        try {
+            audioRecord?.release()
+        } catch (e: Exception) {
+            Log.w(TAG, "Error releasing audioRecord", e)
         }
         audioRecord = null
     }

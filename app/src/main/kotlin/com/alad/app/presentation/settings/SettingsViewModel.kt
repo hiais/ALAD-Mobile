@@ -1,10 +1,12 @@
 package com.alad.app.presentation.settings
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.alad.app.core.network.ALADWebSocketManager
+import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
-import android.util.Log
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +21,18 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
 
     private val _userApiKey = MutableStateFlow("")
     val userApiKey: StateFlow<String> = _userApiKey.asStateFlow()
+
+    private val _customWsUrl = MutableStateFlow("")
+    val customWsUrl: StateFlow<String> = _customWsUrl.asStateFlow()
+
+    private val _modelName = MutableStateFlow(ALADWebSocketManager.DEFAULT_MODEL)
+    val modelName: StateFlow<String> = _modelName.asStateFlow()
+
+    private val _customPrompt = MutableStateFlow("")
+    val customPrompt: StateFlow<String> = _customPrompt.asStateFlow()
+
+    private val _captureMode = MutableStateFlow(UserPreferencesRepository.CAPTURE_MODE_AUTO)
+    val captureMode: StateFlow<String> = _captureMode.asStateFlow()
 
     private val _volumeRatio = MutableStateFlow(1.0f)
     val volumeRatio: StateFlow<Float> = _volumeRatio.asStateFlow()
@@ -39,6 +53,10 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
         viewModelScope.launch(exceptionHandler) {
             try {
                 _userApiKey.value = repository.apiKeyFlow.first()
+                _customWsUrl.value = repository.wsUrlFlow.first()
+                _modelName.value = repository.modelNameFlow.first()
+                _customPrompt.value = repository.customPromptFlow.first()
+                _captureMode.value = repository.captureModeFlow.first()
                 _volumeRatio.value = repository.volumeRatioFlow.first()
                 _originalVolume.value = repository.originalVolumeFlow.first()
                 _voicePersona.value = repository.voicePersonaFlow.first()
@@ -52,30 +70,44 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
 
     fun updateApiKey(key: String) {
         _userApiKey.value = key
-        viewModelScope.launch(exceptionHandler) {
-            repository.updateApiKey(key)
-        }
+        viewModelScope.launch(exceptionHandler) { repository.updateApiKey(key) }
+    }
+
+    fun updateCustomWsUrl(url: String) {
+        _customWsUrl.value = url
+        viewModelScope.launch(exceptionHandler) { repository.updateWsUrl(url) }
+    }
+
+    fun updateModelName(model: String) {
+        _modelName.value = model
+        viewModelScope.launch(exceptionHandler) { repository.updateModelName(model) }
+    }
+
+    fun updateCustomPrompt(prompt: String) {
+        _customPrompt.value = prompt
+        viewModelScope.launch(exceptionHandler) { repository.updateCustomPrompt(prompt) }
+    }
+
+    fun updateCaptureMode(mode: String) {
+        _captureMode.value = mode
+        viewModelScope.launch(exceptionHandler) { repository.updateCaptureMode(mode) }
     }
 
     fun updateVoicePersona(voice: String) {
         _voicePersona.value = voice
-        viewModelScope.launch(exceptionHandler) {
-            repository.updateVoicePersona(voice)
-        }
+        viewModelScope.launch(exceptionHandler) { repository.updateVoicePersona(voice) }
     }
 
     fun updateDubbingMode(mode: String) {
         _dubbingMode.value = mode
-        viewModelScope.launch(exceptionHandler) {
-            repository.updateDubbingMode(mode)
-        }
+        viewModelScope.launch(exceptionHandler) { repository.updateDubbingMode(mode) }
     }
 
     fun updateShowDualSubtitles(show: Boolean) {
         _showDualSubtitles.value = show
         viewModelScope.launch(exceptionHandler) {
             repository.updateShowDualSubtitles(show)
-            com.alad.app.data.repository.DubbingSessionRepository.setShowDualSubtitles(show)
+            DubbingSessionRepository.setShowDualSubtitles(show)
         }
     }
 
@@ -83,6 +115,10 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
         viewModelScope.launch(exceptionHandler) {
             try {
                 repository.updateApiKey(_userApiKey.value)
+                repository.updateWsUrl(_customWsUrl.value)
+                repository.updateModelName(_modelName.value)
+                repository.updateCustomPrompt(_customPrompt.value)
+                repository.updateCaptureMode(_captureMode.value)
                 repository.updateVoicePersona(_voicePersona.value)
                 repository.updateDubbingMode(_dubbingMode.value)
                 repository.updateShowDualSubtitles(_showDualSubtitles.value)

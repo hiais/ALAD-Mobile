@@ -2,28 +2,184 @@ package com.alad.app.core.network
 
 import android.util.Base64
 import android.util.Log
-import okhttp3.*
+import com.alad.app.presentation.main.supportedDialects
+import com.alad.app.presentation.main.supportedLanguages
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import okio.ByteString
 import org.json.JSONArray
 import org.json.JSONObject
 
 class ALADWebSocketManager(private val client: OkHttpClient) {
+    @Volatile
     private var webSocket: WebSocket? = null
+
     var onBinaryMessageReceived: ((ByteArray) -> Unit)? = null
     var onTextMessageReceived: ((String) -> Unit)? = null
     var onSourceTextReceived: ((String) -> Unit)? = null
     var onTurnComplete: (() -> Unit)? = null
+    var onInterrupted: (() -> Unit)? = null
     var onStatusChanged: ((String) -> Unit)? = null
 
     companion object {
         private const val TAG = "ALADWebSocketManager"
-        private const val GEMINI_WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+        const val DEFAULT_GEMINI_WS_URL =
+            "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+        const val DEFAULT_MODEL = "models/gemini-3.5-live-translate-preview"
+        const val GENERIC_LIVE_MODEL = "models/gemini-2.5-flash-native-audio-preview-12-2025"
+
+        private const val MAX_RECONNECT_ATTEMPTS = 5
+        private const val INITIAL_RECONNECT_DELAY_MS = 1000L
+
+        /**
+         * Normalizes a user-configured WSS proxy URL or falls back to Google's official endpoint.
+         */
+        internal fun buildWebSocketUrl(customBaseUrl: String, apiKey: String): String {
+            val trimmed = customBaseUrl.trim()
+            val base = if (trimmed.isEmpty()) {
+                DEFAULT_GEMINI_WS_URL
+            } else {
+                val wsNormalized = when {
+                    trimmed.startsWith("https://", ignoreCase = true) -> "wss://" + trimmed.substring(8)
+                    trimmed.startsWith("http://", ignoreCase = true) -> "ws://" + trimmed.substring(7)
+                    trimmed.startsWith("wss://", ignoreCase = true) || trimmed.startsWith("ws://", ignoreCase = true) -> trimmed
+                    else -> "wss://$trimmed"
+                }.trimEnd('/')
+                if (wsNormalized.contains("BidiGenerateContent")) {
+                    wsNormalized
+                } else {
+                    "$wsNormalized/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+                }
+            }
+            val separator = if (base.contains("?")) "&" else "?"
+            return "${base}${separator}key=$apiKey"
+        }
+
+        /**
+         * Builds the BidiGenerateContentSetup JSON payload, adapting between dedicated
+         * translate models (translationConfig) and general Gemini Live audio models (systemInstruction).
+         */
+        internal fun buildSetupPayload(
+            modelName: String,
+            sourceLang: String,
+            targetLang: String,
+            voicePersona: String,
+            targetDialect: String,
+            customPrompt: String,
+            resumptionHandle: String?
+        ): JSONObject {
+            val normalizedModel = modelName.trim().ifEmpty { DEFAULT_MODEL }.let {
+                if (it.startsWith("models/")) it else "models/$it"
+            }
+            val isTranslateModel = normalizedModel.contains("translate", ignoreCase = true)
+            val baseLangCode = targetLang.split("-")[0]
+            val targetLangDisplay = supportedLanguages.find { it.first.equals(baseLangCode, ignoreCase = true) }
+                ?.second?.replace(Regex("^[^A-Za-z]+"), "")?.trim() ?: targetLang
+
+            val dialectInstruction = supportedDialects[baseLangCode]
+                ?.find { it.code.equals(targetDialect, ignoreCase = true) }
+                ?.promptInstruction
+                ?: if (targetDialect.isNotEmpty()) "Speak and translate in $targetDialect dialect" else ""
+
+            val extraPrompt = customPrompt.trim()
+
+            return JSONObject().apply {
+                put("setup", JSONObject().apply {
+                    put("model", normalizedModel)
+                    put("generationConfig", JSONObject().apply {
+                        put("responseModalities", JSONArray().put("AUDIO"))
+                        put("speechConfig", JSONObject().apply {
+                            put("voiceConfig", JSONObject().apply {
+                                put("prebuiltVoiceConfig", JSONObject().apply {
+                                    put("voiceName", voicePersona)
+                                })
+                            })
+                        })
+                        if (isTranslateModel) {
+                            put("translationConfig", JSONObject().apply {
+                                put("targetLanguageCode", targetDialect.ifEmpty { baseLangCode })
+                                put("echoTargetLanguage", true)
+                            })
+                        }
+                    })
+
+                    val instructionParts = mutableListOf<String>()
+                    if (isTranslateModel) {
+                        if (dialectInstruction.isNotEmpty()) {
+                            instructionParts.add("You are an expert real-time AI live audio dubber. $dialectInstruction. Maintain natural pacing and high clarity.")
+                        }
+                    } else {
+                        val sourceHint = if (sourceLang.isNotBlank() && !sourceLang.equals("auto", ignoreCase = true)) {
+                            "from $sourceLang "
+                        } else {
+                            ""
+                        }
+                        instructionParts.add(
+                            "You are a simultaneous live audio interpreter. Translate the incoming speech ${sourceHint}into $targetLangDisplay ($targetLang) in real time. Output ONLY the translated speech naturally and concisely, with no commentary or explanations."
+                        )
+                        if (dialectInstruction.isNotEmpty()) {
+                            instructionParts.add(dialectInstruction)
+                        }
+                    }
+                    if (extraPrompt.isNotEmpty()) {
+                        instructionParts.add(extraPrompt)
+                    }
+
+                    if (instructionParts.isNotEmpty()) {
+                        put("systemInstruction", JSONObject().apply {
+                            put("parts", JSONArray().put(JSONObject().apply {
+                                put("text", instructionParts.joinToString(" "))
+                            }))
+                        })
+                    }
+
+                    put("inputAudioTranscription", JSONObject())
+                    put("outputAudioTranscription", JSONObject())
+                    put("sessionResumption", JSONObject().apply {
+                        if (!resumptionHandle.isNullOrBlank()) {
+                            put("handle", resumptionHandle)
+                        } else {
+                            put("handle", JSONObject.NULL)
+                        }
+                    })
+                })
+            }
+        }
     }
 
-    private var isSetupComplete = false
-    private var currentVoicePersona = "Puck"
-    private var currentDubbingMode = "HYBRID"
-    private var currentTargetDialect = ""
+    private data class ConnectionParams(
+        val apiKey: String,
+        val sourceLang: String,
+        val targetLang: String,
+        val voicePersona: String,
+        val dubbingMode: String,
+        val targetDialect: String,
+        val customWsUrl: String,
+        val modelName: String,
+        val customPrompt: String
+    )
+
+    private val reconnectScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var reconnectJob: Job? = null
+
+    @Volatile private var isSetupComplete = false
+    @Volatile private var isIntentionalDisconnect = false
+    @Volatile private var resumptionHandle: String? = null
+    @Volatile private var lastParams: ConnectionParams? = null
+    @Volatile private var reconnectAttempt = 0
+    @Volatile private var usedResumptionOnCurrentSocket = false
+
+    private val pendingAudioLock = Any()
+    private val pendingAudio = mutableListOf<String>()
 
     fun connect(
         apiKey: String,
@@ -31,184 +187,271 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         targetLang: String,
         voicePersona: String = "Puck",
         dubbingMode: String = "HYBRID",
-        targetDialect: String = ""
+        targetDialect: String = "",
+        customWsUrl: String = "",
+        modelName: String = DEFAULT_MODEL,
+        customPrompt: String = ""
     ) {
-        currentVoicePersona = voicePersona
-        currentDubbingMode = dubbingMode
-        currentTargetDialect = targetDialect
-        val finalUrl = "$GEMINI_WS_URL?key=$apiKey"
-        val request = Request.Builder().url(finalUrl).build()
+        if (apiKey.isBlank()) {
+            onStatusChanged?.invoke("Error: Missing Gemini API Key")
+            return
+        }
+
+        reconnectJob?.cancel()
+        reconnectJob = null
+        isIntentionalDisconnect = false
+        reconnectAttempt = 0
+        resumptionHandle = null
+
+        val params = ConnectionParams(
+            apiKey = apiKey.trim(),
+            sourceLang = sourceLang,
+            targetLang = targetLang,
+            voicePersona = voicePersona,
+            dubbingMode = dubbingMode,
+            targetDialect = targetDialect,
+            customWsUrl = customWsUrl,
+            modelName = modelName,
+            customPrompt = customPrompt
+        )
+        lastParams = params
+        openSocket(params, handle = null)
+    }
+
+    private fun openSocket(params: ConnectionParams, handle: String?) {
+        val oldSocket = webSocket
+        webSocket = null
+        oldSocket?.close(1000, "Reconnecting")
+
+        val finalUrl = buildWebSocketUrl(params.customWsUrl, params.apiKey)
+        val request = Request.Builder()
+            .url(finalUrl)
+            .header("x-goog-api-key", params.apiKey)
+            .build()
+
         isSetupComplete = false
+        usedResumptionOnCurrentSocket = !handle.isNullOrBlank()
 
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                if (webSocket !== this@ALADWebSocketManager.webSocket) return
-                Log.d(TAG, "Connected to Gemini Live API")
+            override fun onOpen(ws: WebSocket, response: Response) {
+                if (ws !== webSocket) return
+                Log.d(TAG, "WebSocket opened (resume=${usedResumptionOnCurrentSocket})")
                 onStatusChanged?.invoke("Connected")
-                sendGeminiSetup(targetLang, currentVoicePersona, currentDubbingMode, currentTargetDialect)
+                val payload = buildSetupPayload(
+                    modelName = params.modelName,
+                    sourceLang = params.sourceLang,
+                    targetLang = params.targetLang,
+                    voicePersona = params.voicePersona,
+                    targetDialect = params.targetDialect,
+                    customPrompt = params.customPrompt,
+                    resumptionHandle = handle
+                )
+                Log.d(TAG, "Sending setup for model=${params.modelName}, target=${params.targetLang}")
+                ws.send(payload.toString())
             }
 
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                if (webSocket !== this@ALADWebSocketManager.webSocket) return
-                Log.d(TAG, "Raw message: $text")
-                try {
-                    val json = JSONObject(text)
+            override fun onMessage(ws: WebSocket, text: String) {
+                if (ws !== webSocket) return
+                handleServerMessage(text)
+            }
 
-                    if (json.has("serverContent") || json.has("server_content")) {
-                        val serverContent = json.optJSONObject("serverContent") ?: json.optJSONObject("server_content")
-                        if (serverContent != null) {
-                            // 1. Output transcription: translated text for live subtitles
-                            val outputTranscription = serverContent.optJSONObject("outputTranscription")
-                                ?: serverContent.optJSONObject("output_transcription")
-                            if (outputTranscription != null) {
-                                val translatedText = outputTranscription.optString("text", "")
-                                if (translatedText.isNotEmpty()) {
-                                    Log.d(TAG, "Live subtitle output: $translatedText")
-                                    onTextMessageReceived?.invoke(translatedText)
-                                }
-                            }
+            override fun onMessage(ws: WebSocket, bytes: ByteString) {
+                if (ws !== webSocket) return
+                handleServerMessage(bytes.utf8())
+            }
 
-                            // 2. Input transcription: source speech transcript
-                            val inputTranscription = serverContent.optJSONObject("inputTranscription")
-                                ?: serverContent.optJSONObject("input_transcription")
-                            if (inputTranscription != null) {
-                                val sourceText = inputTranscription.optString("text", "")
-                                if (sourceText.isNotEmpty()) {
-                                    Log.d(TAG, "Source speech input: $sourceText")
-                                    onSourceTextReceived?.invoke(sourceText)
-                                }
-                            }
-
-                            // 3. Model turn parts: audio PCM chunks & optional text parts
-                            val modelTurn = serverContent.optJSONObject("modelTurn") ?: serverContent.optJSONObject("model_turn")
-                            val parts = modelTurn?.optJSONArray("parts")
-                            if (parts != null) {
-                                for (i in 0 until parts.length()) {
-                                    val part = parts.getJSONObject(i)
-
-                                    if (part.has("text")) {
-                                        val textDelta = part.optString("text", "")
-                                        if (textDelta.isNotEmpty()) {
-                                            Log.d(TAG, "Part text: $textDelta")
-                                            onTextMessageReceived?.invoke(textDelta)
-                                        }
-                                    }
-
-                                    val inlineData = part.optJSONObject("inlineData") ?: part.optJSONObject("inline_data")
-                                    if (inlineData != null) {
-                                        val base64Data = inlineData.getString("data")
-                                        val audioBytes = Base64.decode(base64Data, Base64.DEFAULT)
-                                        onBinaryMessageReceived?.invoke(audioBytes)
-                                    }
-                                }
-                            }
-
-                            // 4. Check for turn completion
-                            val turnComplete = serverContent.optBoolean("turnComplete", false)
-                                || serverContent.optBoolean("turn_complete", false)
-                            if (turnComplete) {
-                                Log.d(TAG, "Turn complete from Gemini Live API")
-                                onTurnComplete?.invoke()
-                            }
-                        }
-                    } else if (json.has("setupComplete") || json.has("setup_complete")) {
-                        isSetupComplete = true
-                        Log.d(TAG, "Gemini Setup Complete - Ready for audio streaming")
-                        onStatusChanged?.invoke("Gemini Ready")
-                        pendingAudio.forEach { sendAudioNow(it) }
-                        pendingAudio.clear()
-                    } else if (json.has("error")) {
-                        val errMessage = json.getJSONObject("error").optString("message", "Unknown error")
-                        Log.e(TAG, "API Error: $errMessage")
-                        onStatusChanged?.invoke("Error: $errMessage")
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error parsing message", e)
+            override fun onClosing(ws: WebSocket, code: Int, reason: String) {
+                if (ws !== webSocket) return
+                isSetupComplete = false
+                Log.w(TAG, "WebSocket closing: code=$code reason=$reason")
+                if (isIntentionalDisconnect) {
+                    onStatusChanged?.invoke("Disconnected")
+                    return
+                }
+                if (isFatalCloseCode(code, reason)) {
+                    onStatusChanged?.invoke("Error: ${reason.ifBlank { "Closed ($code)" }}")
+                } else {
+                    scheduleReconnect("Closed ($code)")
                 }
             }
 
-            override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
-                if (webSocket !== this@ALADWebSocketManager.webSocket) return
-                val text = bytes.utf8()
-                onMessage(webSocket, text)
-            }
-
-            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                if (webSocket !== this@ALADWebSocketManager.webSocket) return
+            override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
+                if (ws !== webSocket) return
                 isSetupComplete = false
-                Log.d(TAG, "Closing: $code $reason")
-                onStatusChanged?.invoke("Disconnected: $reason")
-            }
+                val httpCode = response?.code
+                Log.e(TAG, "WebSocket failure (http=$httpCode): ${t.message}")
+                if (isIntentionalDisconnect) return
 
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                if (webSocket !== this@ALADWebSocketManager.webSocket) return
-                isSetupComplete = false
-                Log.e(TAG, "WebSocket error", t)
-                onStatusChanged?.invoke("Error: ${t.message}")
+                if (httpCode != null && httpCode in 400..499 && httpCode != 429) {
+                    onStatusChanged?.invoke("Error: HTTP $httpCode ${response.message}")
+                    return
+                }
+                scheduleReconnect(t.message ?: "Network error")
             }
         })
     }
 
-    private fun sendGeminiSetup(targetLang: String, voicePersona: String, dubbingMode: String, targetDialect: String) {
-        val targetLangCode = targetLang.split("-")[0]
+    private fun handleServerMessage(text: String) {
+        try {
+            val json = JSONObject(text)
 
-        val dialectInstruction = com.alad.app.presentation.main.supportedDialects[targetLangCode]
-            ?.find { it.code.equals(targetDialect, ignoreCase = true) }
-            ?.promptInstruction ?: if (targetDialect.isNotEmpty()) "Speak and translate in $targetDialect dialect" else ""
-
-        val setupPayload = JSONObject().apply {
-            put("setup", JSONObject().apply {
-                put("model", "models/gemini-3.5-live-translate-preview")
-                put("generationConfig", JSONObject().apply {
-                    put("responseModalities", JSONArray().put("AUDIO"))
-
-                    put("speechConfig", JSONObject().apply {
-                        put("voiceConfig", JSONObject().apply {
-                            put("prebuiltVoiceConfig", JSONObject().apply {
-                                put("voiceName", voicePersona)
-                            })
-                        })
-                    })
-
-                    put("translationConfig", JSONObject().apply {
-                        put("targetLanguageCode", targetLangCode)
-                        put("echoTargetLanguage", true)
-                    })
-                })
-
-                if (dialectInstruction.isNotEmpty()) {
-                    put("systemInstruction", JSONObject().apply {
-                        put("parts", JSONArray().put(JSONObject().apply {
-                            put("text", "You are an expert real-time AI live audio dubber. $dialectInstruction. Maintain natural pacing and high clarity.")
-                        }))
-                    })
+            // 1. Session resumption handle update
+            val resumption = json.optJSONObject("sessionResumptionUpdate")
+                ?: json.optJSONObject("session_resumption_update")
+            if (resumption != null) {
+                val newHandle = resumption.optString("newHandle", "")
+                    .ifEmpty { resumption.optString("new_handle", "") }
+                if (newHandle.isNotEmpty()) {
+                    resumptionHandle = newHandle
                 }
+            }
 
-                // Direct children of BidiGenerateContentSetup according to Google Gemini Live API specification
-                put("inputAudioTranscription", JSONObject())
-                put("outputAudioTranscription", JSONObject())
-                put("sessionResumption", JSONObject().apply {
-                    put("handle", JSONObject.NULL)
-                })
-            })
+            // 2. Server goAway notice (proactive reconnect before forced drop)
+            if (json.has("goAway") || json.has("go_away")) {
+                Log.i(TAG, "Received goAway from Gemini, proactively reconnecting...")
+                scheduleReconnect("Session rotating")
+                return
+            }
+
+            if (json.has("serverContent") || json.has("server_content")) {
+                val serverContent = json.optJSONObject("serverContent")
+                    ?: json.optJSONObject("server_content")
+                if (serverContent != null) {
+                    val interrupted = serverContent.optBoolean("interrupted", false)
+                    if (interrupted) {
+                        onInterrupted?.invoke()
+                    }
+
+                    val outputTranscription = serverContent.optJSONObject("outputTranscription")
+                        ?: serverContent.optJSONObject("output_transcription")
+                    if (outputTranscription != null) {
+                        val translatedText = outputTranscription.optString("text", "")
+                        if (translatedText.isNotEmpty()) {
+                            onTextMessageReceived?.invoke(translatedText)
+                        }
+                    }
+
+                    val inputTranscription = serverContent.optJSONObject("inputTranscription")
+                        ?: serverContent.optJSONObject("input_transcription")
+                    if (inputTranscription != null) {
+                        val sourceText = inputTranscription.optString("text", "")
+                        if (sourceText.isNotEmpty()) {
+                            onSourceTextReceived?.invoke(sourceText)
+                        }
+                    }
+
+                    val modelTurn = serverContent.optJSONObject("modelTurn")
+                        ?: serverContent.optJSONObject("model_turn")
+                    val parts = modelTurn?.optJSONArray("parts")
+                    if (parts != null) {
+                        for (i in 0 until parts.length()) {
+                            val part = parts.getJSONObject(i)
+
+                            if (part.has("text")) {
+                                val textDelta = part.optString("text", "")
+                                if (textDelta.isNotEmpty()) {
+                                    onTextMessageReceived?.invoke(textDelta)
+                                }
+                            }
+
+                            val inlineData = part.optJSONObject("inlineData")
+                                ?: part.optJSONObject("inline_data")
+                            if (inlineData != null) {
+                                val base64Data = inlineData.optString("data", "")
+                                if (base64Data.isNotEmpty()) {
+                                    val audioBytes = Base64.decode(base64Data, Base64.DEFAULT)
+                                    onBinaryMessageReceived?.invoke(audioBytes)
+                                }
+                            }
+                        }
+                    }
+
+                    val turnComplete = serverContent.optBoolean("turnComplete", false)
+                        || serverContent.optBoolean("turn_complete", false)
+                    if (turnComplete) {
+                        onTurnComplete?.invoke()
+                    }
+                }
+            } else if (json.has("setupComplete") || json.has("setup_complete")) {
+                isSetupComplete = true
+                reconnectAttempt = 0
+                Log.d(TAG, "Gemini Setup Complete")
+                onStatusChanged?.invoke("Gemini Ready")
+
+                val buffered = synchronized(pendingAudioLock) {
+                    val copy = pendingAudio.toList()
+                    pendingAudio.clear()
+                    copy
+                }
+                buffered.forEach { sendAudioNow(it) }
+            } else if (json.has("error")) {
+                val errMessage = json.optJSONObject("error")?.optString("message", "Unknown API error")
+                    ?: "Unknown API error"
+                Log.e(TAG, "API Error: $errMessage")
+                onStatusChanged?.invoke("Error: $errMessage")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error parsing server message", e)
         }
-        Log.d(TAG, "Setup message payload: $setupPayload")
-        webSocket?.send(setupPayload.toString())
     }
 
-    private val pendingAudio = mutableListOf<String>()
+    private fun isFatalCloseCode(code: Int, reason: String): Boolean {
+        val lower = reason.lowercase()
+        if (lower.contains("api key") || lower.contains("invalid") || lower.contains("permission")
+            || lower.contains("not found") || lower.contains("unknown name") || lower.contains("quota")
+        ) {
+            return true
+        }
+        // 1008 policy violation / auth error (except when trying a stale resumption handle)
+        if (code == 1008 && !usedResumptionOnCurrentSocket) {
+            return true
+        }
+        return false
+    }
+
+    private fun scheduleReconnect(reason: String) {
+        val params = lastParams ?: return
+        if (isIntentionalDisconnect) return
+
+        // If a resumed session failed before setupComplete, immediately fall back to a fresh session
+        if (usedResumptionOnCurrentSocket && !isSetupComplete) {
+            Log.w(TAG, "Resumption failed ($reason), falling back to fresh session")
+            resumptionHandle = null
+            usedResumptionOnCurrentSocket = false
+        }
+
+        if (reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
+            onStatusChanged?.invoke("Error: Reconnect failed ($reason)")
+            return
+        }
+
+        reconnectAttempt++
+        val delayMs = INITIAL_RECONNECT_DELAY_MS * (1L shl (reconnectAttempt - 1).coerceAtMost(3))
+        onStatusChanged?.invoke("Reconnecting ($reconnectAttempt/$MAX_RECONNECT_ATTEMPTS)...")
+
+        reconnectJob?.cancel()
+        reconnectJob = reconnectScope.launch {
+            delay(delayMs)
+            if (!isIntentionalDisconnect) {
+                openSocket(params, resumptionHandle)
+            }
+        }
+    }
 
     fun sendAudioData(pcmData: ByteArray) {
         val base64Audio = Base64.encodeToString(pcmData, Base64.NO_WRAP)
         if (!isSetupComplete) {
-            pendingAudio.add(base64Audio)
-            if (pendingAudio.size > 8) pendingAudio.removeAt(0)
+            synchronized(pendingAudioLock) {
+                pendingAudio.add(base64Audio)
+                if (pendingAudio.size > 8) pendingAudio.removeAt(0)
+            }
             return
         }
         sendAudioNow(base64Audio)
     }
 
     private fun sendAudioNow(base64Audio: String) {
+        val ws = webSocket ?: return
         val inputPayload = JSONObject().apply {
             put("realtimeInput", JSONObject().apply {
                 put("audio", JSONObject().apply {
@@ -217,12 +460,18 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
                 })
             })
         }
-        webSocket?.send(inputPayload.toString())
+        ws.send(inputPayload.toString())
     }
 
     fun disconnect() {
+        isIntentionalDisconnect = true
         isSetupComplete = false
-        pendingAudio.clear()
+        reconnectJob?.cancel()
+        reconnectJob = null
+        resumptionHandle = null
+        synchronized(pendingAudioLock) {
+            pendingAudio.clear()
+        }
         val oldSocket = webSocket
         webSocket = null
         oldSocket?.close(1000, "User requested stop")

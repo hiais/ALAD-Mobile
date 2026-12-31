@@ -62,6 +62,8 @@ fun MainScreen(
     onDisconnectClicked: () -> Unit
 ) {
     val isConnected by viewModel.isConnected.collectAsState()
+    val statusMessage by viewModel.statusMessage.collectAsState()
+    val activeBackend by viewModel.activeCaptureBackend.collectAsState()
     val amplitude by viewModel.audioAmplitude.collectAsState()
     val liveSubtitleText by viewModel.liveSubtitleText.collectAsState()
     val liveSourceSubtitleText by viewModel.liveSourceSubtitleText.collectAsState()
@@ -245,16 +247,26 @@ fun MainScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
 
-                // 1. Status Indicator
-                val statusText = if (isConnected) {
-                    stringResource(R.string.status_connected)
-                } else {
-                    stringResource(R.string.status_disconnected)
+                // 1. Status Indicator (surfaces live Gemini status, capture backend, and errors)
+                val isErrorStatus = statusMessage.startsWith("Error:", ignoreCase = true)
+                val statusText = when {
+                    isErrorStatus -> statusMessage
+                    isConnected && statusMessage.isNotBlank() && statusMessage != "Disconnected" -> statusMessage
+                    isConnected -> stringResource(R.string.status_connected)
+                    else -> stringResource(R.string.status_disconnected)
+                }
+                val badgeLabel = when {
+                    isErrorStatus -> "ERROR"
+                    isConnected && activeBackend.isNotEmpty() -> activeBackend.uppercase()
+                    isConnected -> "LIVE"
+                    else -> "IDLE"
                 }
 
                 StatusBadge(
                     isConnected = isConnected,
                     statusText = statusText,
+                    isError = isErrorStatus,
+                    badgeLabel = badgeLabel,
                     modifier = Modifier.fillMaxWidth()
                 )
 

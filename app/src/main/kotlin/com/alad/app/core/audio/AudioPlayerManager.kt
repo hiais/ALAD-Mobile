@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 
@@ -21,32 +22,32 @@ class AudioPlayerManager(private val context: Context) {
     private var audioManager: AudioManager? = null
     private var focusRequest: AudioFocusRequest? = null
 
-    private val playerScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val audioChannel = Channel<ByteArray>(Channel.UNLIMITED)
+    private var playerScope: CoroutineScope? = null
+    private var audioChannel: Channel<ByteArray>? = null
     private var playbackJob: Job? = null
 
     private var initialMusicVolume: Int = -1
     private var maxMusicVolume: Int = 15
+
+    @Volatile private var isStarted: Boolean = false
+    @Volatile private var currentVolume: Float = 1.0f
+    @Volatile private var isDubbingMuted: Boolean = false
 
     companion object {
         private const val TAG = "AudioPlayerManager"
         private const val SAMPLE_RATE = 24000
         private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_OUT_MONO
         private const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
-    }
-
-    @Volatile private var currentVolume: Float = 1.0f
-    @Volatile private var isDubbingMuted: Boolean = false
-    @Volatile private var currentVoicePersona: String = "Puck"
-
-    fun setVoicePersona(persona: String) {
-        currentVoicePersona = persona
-        Log.d(TAG, "Active voice persona set to: $persona")
+        // Bounded buffer (~32 chunks) to avoid unbounded latency drift on network hiccups
+        private const val MAX_BUFFERED_CHUNKS = 32
     }
 
     fun start() {
+        if (isStarted) return
+        isStarted = true
+
         audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        
+
         try {
             initialMusicVolume = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: -1
             maxMusicVolume = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
@@ -61,14 +62,13 @@ class AudioPlayerManager(private val context: Context) {
             .setUsage(AudioAttributes.USAGE_ASSISTANT)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
-            
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
                 .setAudioAttributes(audioAttributes)
                 .setAcceptsDelayedFocusGain(true)
                 .setOnAudioFocusChangeListener { }
                 .build()
-                
             audioManager?.requestAudioFocus(focusRequest!!)
         } else {
             @Suppress("DEPRECATION")
@@ -88,7 +88,7 @@ class AudioPlayerManager(private val context: Context) {
             .setEncoding(AUDIO_FORMAT)
             .build()
 
-        audioTrack = AudioTrack.Builder()
+        val track = AudioTrack.Builder()
             .setAudioAttributes(audioAttributes)
             .setAudioFormat(audioFormat)
             .setBufferSizeInBytes(bufferSize)
@@ -96,62 +96,41 @@ class AudioPlayerManager(private val context: Context) {
             .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .build()
 
-        audioTrack?.play()
+        // Keep hardware gain fixed at 1.0 when unmuted; use single software gain curve to avoid vol^3 attenuation
+        track.setVolume(if (isDubbingMuted) 0f else 1f)
+        track.play()
+        audioTrack = track
 
-        playbackJob = playerScope.launch {
-            var prevSample = 0f
-            for (chunk in audioChannel) {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        val channel = Channel<ByteArray>(
+            capacity = MAX_BUFFERED_CHUNKS,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST
+        )
+        playerScope = scope
+        audioChannel = channel
+
+        playbackJob = scope.launch {
+            for (chunk in channel) {
                 if (isDubbingMuted || currentVolume <= 0.01f) {
                     continue
                 }
 
                 try {
-                    // Direct software PCM scaling with logarithmic curve for 100% audible control on all devices
                     val vol = currentVolume.coerceIn(0f, 1f)
-                    val gain = (vol * vol * 1.35f)
-                    val persona = currentVoicePersona
+                    val gain = vol * vol * 1.35f
+                    val evenSize = chunk.size and 0xFFFFFFFE.toInt()
+                    if (evenSize <= 0) continue
 
-                    val processedChunk = ByteArray(chunk.size)
-                    val numSamples = chunk.size / 2
+                    val processedChunk = ByteArray(evenSize)
+                    val numSamples = evenSize / 2
 
                     for (i in 0 until numSamples) {
                         val byteIndex = i * 2
                         val low = chunk[byteIndex].toInt() and 0xFF
                         val high = chunk[byteIndex + 1].toInt()
-                        var sample = ((high shl 8) or low).toShort().toFloat()
+                        val sample = ((high shl 8) or low).toShort().toFloat()
 
-                        // 1. Voice Persona Character Filtering (DSP timbre shaping)
-                        sample = when (persona) {
-                            "Charon" -> {
-                                // Deep & Resonant: warm low-end boost and smooth high roll-off
-                                val filtered = (sample * 0.70f) + (prevSample * 0.30f)
-                                filtered * 1.08f
-                            }
-                            "Puck" -> {
-                                // Energetic & Crisp: presence high-shelf boost
-                                val diff = sample - prevSample
-                                (sample * 0.85f) + (diff * 0.28f)
-                            }
-                            "Aoede" -> {
-                                // Melodic & Warm: balanced harmonic warmth
-                                (sample * 0.82f) + (prevSample * 0.18f)
-                            }
-                            "Fenrir" -> {
-                                // Authoritative & Bold: firm dynamic presence
-                                val diff = sample - prevSample
-                                (sample * 0.90f) + (diff * 0.18f)
-                            }
-                            "Kore" -> {
-                                // Gentle & Calm: gentle softening
-                                (sample * 0.75f) + (prevSample * 0.25f)
-                            }
-                            else -> sample
-                        }
-                        prevSample = sample
-
-                        // 2. Volume Gain Scaling with Soft Limiter
                         val scaled = (sample * gain).coerceIn(-32767f, 32767f).toInt()
-
                         processedChunk[byteIndex] = (scaled and 0xFF).toByte()
                         processedChunk[byteIndex + 1] = ((scaled shr 8) and 0xFF).toByte()
                     }
@@ -165,17 +144,40 @@ class AudioPlayerManager(private val context: Context) {
     }
 
     fun playAudioData(data: ByteArray) {
-        audioChannel.trySend(data)
+        if (!isStarted) return
+        audioChannel?.trySend(data)
+    }
+
+    /**
+     * Immediately drops queued audio and flushes the AudioTrack on Gemini barge-in/interruption.
+     */
+    fun flush() {
+        val channel = audioChannel
+        if (channel != null) {
+            while (channel.tryReceive().isSuccess) {
+                // Drain stale chunks
+            }
+        }
+        try {
+            audioTrack?.let { track ->
+                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.pause()
+                    track.flush()
+                    track.play()
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error flushing AudioTrack", e)
+        }
     }
 
     fun setDubbingAudio(volume: Float, isMuted: Boolean) {
         currentVolume = volume.coerceIn(0f, 1f)
         isDubbingMuted = isMuted
-        val targetHardwareVolume = if (isMuted) 0f else volume.coerceIn(0f, 1f)
         try {
-            audioTrack?.setVolume(targetHardwareVolume)
+            audioTrack?.setVolume(if (isMuted) 0f else 1f)
         } catch (e: Exception) {
-            Log.e(TAG, "Error setting dubbing volume", e)
+            Log.e(TAG, "Error setting dubbing mute state", e)
         }
     }
 
@@ -194,7 +196,9 @@ class AudioPlayerManager(private val context: Context) {
     }
 
     fun stop() {
-        // Restore original system music volume
+        if (!isStarted) return
+        isStarted = false
+
         if (initialMusicVolume >= 0) {
             try {
                 audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, initialMusicVolume, 0)
@@ -205,7 +209,10 @@ class AudioPlayerManager(private val context: Context) {
 
         playbackJob?.cancel()
         playbackJob = null
-        playerScope.cancel()
+        audioChannel?.close()
+        audioChannel = null
+        playerScope?.cancel()
+        playerScope = null
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             focusRequest?.let { audioManager?.abandonAudioFocusRequest(it) }
@@ -213,6 +220,7 @@ class AudioPlayerManager(private val context: Context) {
             @Suppress("DEPRECATION")
             audioManager?.abandonAudioFocus { }
         }
+        focusRequest = null
 
         try {
             audioTrack?.stop()

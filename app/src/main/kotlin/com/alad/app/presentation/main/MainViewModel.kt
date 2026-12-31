@@ -23,6 +23,7 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
     val isConnected: StateFlow<Boolean> = DubbingSessionRepository.isDubbingRunning
     val audioAmplitude: StateFlow<Float> = DubbingSessionRepository.audioAmplitude
     val statusMessage: StateFlow<String> = DubbingSessionRepository.connectionStatus
+    val activeCaptureBackend: StateFlow<String> = DubbingSessionRepository.activeCaptureBackend
     val liveSubtitleText: StateFlow<String> = DubbingSessionRepository.liveSubtitleText
     val liveSourceSubtitleText: StateFlow<String> = DubbingSessionRepository.liveSourceSubtitleText
 
@@ -37,7 +38,7 @@ class MainViewModel(private val repository: UserPreferencesRepository) : ViewMod
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "en")
 
     val targetLang: StateFlow<String> = repository.targetLangFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "fa")
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "zh")
 
     val targetDialect: StateFlow<String> = repository.targetDialectFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")

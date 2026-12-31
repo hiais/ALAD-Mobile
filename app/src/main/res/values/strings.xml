@@ -55,4 +55,15 @@
     <string name="dual_subtitles_desc">Display original spoken speech above translated subtitles</string>
     <string name="mute_dubbing">Mute AI Voice</string>
     <string name="mute_original">Mute Original Media</string>
+    <string name="api_key_required_toast">Please set your Gemini API Key in Settings first</string>
+    <string name="model_and_endpoint">Model &amp; Proxy Endpoint</string>
+    <string name="model_and_endpoint_desc">Switch Gemini Live model, proxy gateway, or custom instructions</string>
+    <string name="model_name_label">Gemini Live Model</string>
+    <string name="custom_ws_url_label">Custom WebSocket Proxy URL (Optional)</string>
+    <string name="custom_prompt_label">Custom Prompt / Glossary (Optional)</string>
+    <string name="custom_prompt_hint">e.g. Keep tech terms in English</string>
+    <string name="capture_backend_title">Audio Capture Backend</string>
+    <string name="capture_mode_auto">Auto (Shizuku first, fallback to Screen Capture)</string>
+    <string name="capture_mode_media_projection">Standard Screen Capture (MediaProjection)</string>
+    <string name="authorize_shizuku">Authorize</string>
 </resources>

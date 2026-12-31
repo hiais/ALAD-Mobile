@@ -44,16 +44,20 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.alad.app.R
+import com.alad.app.core.audio.shizuku.ShizukuHelper
 import com.alad.app.data.repository.DubbingSessionRepository
+import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class OverlayWidgetService : LifecycleService() {
@@ -132,10 +136,21 @@ class OverlayWidgetService : LifecycleService() {
                                 }
                                 startService(intent)
                             } else {
-                                val intent = Intent(this@OverlayWidgetService, com.alad.app.TransparentCaptureActivity::class.java).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                lifecycleScope.launch {
+                                    val repo = UserPreferencesRepository(applicationContext)
+                                    val captureMode = repo.captureModeFlow.first()
+                                    if (captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO && ShizukuHelper.hasPermission()) {
+                                        val intent = Intent(this@OverlayWidgetService, AudioDubbingForegroundService::class.java).apply {
+                                            action = AudioDubbingForegroundService.ACTION_START_SHIZUKU
+                                        }
+                                        ContextCompat.startForegroundService(this@OverlayWidgetService, intent)
+                                    } else {
+                                        val intent = Intent(this@OverlayWidgetService, com.alad.app.TransparentCaptureActivity::class.java).apply {
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        startActivity(intent)
+                                    }
                                 }
-                                startActivity(intent)
                             }
                         }
                     )
