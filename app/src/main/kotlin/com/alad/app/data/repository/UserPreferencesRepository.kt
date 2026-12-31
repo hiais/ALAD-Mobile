@@ -97,9 +97,9 @@ class UserPreferencesRepository(private val context: Context) {
     val overlaySubXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_X] ?: 0 }.distinctUntilChanged()
     val overlaySubYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_Y] ?: 100 }.distinctUntilChanged()
     val overlaySubLandXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_LAND_X] ?: 0 }.distinctUntilChanged()
-    val overlaySubLandYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_LAND_Y] ?: 32 }.distinctUntilChanged()
+    val overlaySubLandYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_LAND_Y] ?: 28 }.distinctUntilChanged()
     val subtitleFontSizeFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_FONT_SIZE] ?: 15f }.distinctUntilChanged()
-    val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: 0.86f }.distinctUntilChanged()
+    val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: 0.68f }.distinctUntilChanged()
     val subtitleWidthDpFlow: Flow<Int> = context.dataStore.data.map { it[SUBTITLE_WIDTH_DP] ?: 330 }.distinctUntilChanged()
 
     suspend fun updateWsUrl(url: String) { context.dataStore.edit { it[WS_URL] = url.trim() } }

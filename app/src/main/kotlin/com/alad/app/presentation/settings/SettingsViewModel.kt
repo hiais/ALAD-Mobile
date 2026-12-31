@@ -78,7 +78,7 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val _subtitleFontSize = MutableStateFlow(15f)
     val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
 
-    private val _subtitleBgAlpha = MutableStateFlow(0.86f)
+    private val _subtitleBgAlpha = MutableStateFlow(0.68f)
     val subtitleBgAlpha: StateFlow<Float> = _subtitleBgAlpha.asStateFlow()
 
     private val _subtitleWidthDp = MutableStateFlow(330)

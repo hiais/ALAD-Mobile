@@ -83,7 +83,7 @@ object DubbingSessionRepository {
     private val _subtitleFontSize = MutableStateFlow(15f)
     val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
 
-    private val _subtitleBgAlpha = MutableStateFlow(0.86f)
+    private val _subtitleBgAlpha = MutableStateFlow(0.68f)
     val subtitleBgAlpha: StateFlow<Float> = _subtitleBgAlpha.asStateFlow()
 
     private val _subtitleWidthDp = MutableStateFlow(330)
@@ -119,8 +119,8 @@ object DubbingSessionRepository {
         current: String,
         rawChunk: String,
         isNewTurn: Boolean,
-        maxVisualUnits: Float = 150f,
-        keepVisualUnits: Float = 115f
+        maxVisualUnits: Float = 105f,
+        keepVisualUnits: Float = 78f
     ): String {
         if (rawChunk.isEmpty()) return current
 
@@ -211,8 +211,8 @@ object DubbingSessionRepository {
             current = _liveSourceSubtitleText.value,
             rawChunk = textChunk,
             isNewTurn = isNewSourceTurn,
-            maxVisualUnits = 120f,
-            keepVisualUnits = 85f
+            maxVisualUnits = 85f,
+            keepVisualUnits = 62f
         )
         if (merged.isNotEmpty()) {
             isNewSourceTurn = false
