@@ -1222,7 +1222,7 @@ private fun FloatingCinemaSubtitlesContent(
                     }
                 }
 
-                // Compact elastic cinema slots + smooth tail-scroll + top fade mask (zero hard mid-glyph clipping)
+                // Fixed compact cinema slots + bottom-anchored text (0px vertical jitter across line wraps)
                 val density = LocalDensity.current
                 val sourceFontValue = cinemaSourceFontSp(subtitleFontSize)
                 val sourceFontSp = sourceFontValue.sp
@@ -1230,9 +1230,14 @@ private fun FloatingCinemaSubtitlesContent(
                 val targetFontSp = subtitleFontSize.sp
                 val targetLineSp = (subtitleFontSize * 1.42f).sp
 
-                val sourceMaxHeight = with(density) { (sourceLineSp * 2.05f).toDp() }
-                val targetMaxHeight = with(density) {
-                    (targetLineSp * if (isLandscape) 2.08f else 3.05f).toDp()
+                val sourceSlotHeight = with(density) {
+                    (sourceLineSp * if (isLandscape) 1.15f else 2.05f).toDp()
+                }
+                val targetSlotHeight = with(density) { (targetLineSp * 2.08f).toDp() }
+                val totalContentHeight = if (showDualSubtitles) {
+                    sourceSlotHeight + 7.dp + targetSlotHeight
+                } else {
+                    targetSlotHeight
                 }
                 val topFadePx = with(density) { 14.dp.toPx() }
 
@@ -1240,80 +1245,98 @@ private fun FloatingCinemaSubtitlesContent(
                 val targetScroll = rememberScrollState()
                 val showSourceTopFade by remember { derivedStateOf { sourceScroll.value > 0 } }
                 val showTargetTopFade by remember { derivedStateOf { targetScroll.value > 0 } }
-                // Trigger tail-scroll ONLY when maxValue increases (new wrapped line), avoiding jitter on same-line deltas
-                LaunchedEffect(sourceScroll.maxValue) {
+                LaunchedEffect(liveSourceSubtitleText, sourceScroll.maxValue) {
                     if (sourceScroll.value != sourceScroll.maxValue) {
                         sourceScroll.animateScrollTo(sourceScroll.maxValue, tween(90))
                     }
                 }
-                LaunchedEffect(targetScroll.maxValue) {
+                LaunchedEffect(liveSubtitleText, targetScroll.maxValue) {
                     if (targetScroll.value != targetScroll.maxValue) {
                         targetScroll.animateScrollTo(targetScroll.maxValue, tween(90))
                     }
                 }
 
-                when {
-                    isErrorOrReconnecting -> {
-                        Text(
-                            text = connectionStatus,
-                            color = OverlayCinemaColors.StopRedEnd,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                    hasAnyText -> {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            if (hasSourceText) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(max = sourceMaxHeight)
-                                        .topFadeEdge(enabled = showSourceTopFade, fadePx = topFadePx)
-                                        .verticalScroll(sourceScroll, enabled = false)
-                                ) {
-                                    CinemaSubtitleText(
-                                        text = liveSourceSubtitleText,
-                                        color = OverlayCinemaColors.SubtitleSourceText,
-                                        fontSize = sourceFontSp,
-                                        lineHeight = sourceLineSp,
-                                        fontWeight = FontWeight.Normal,
-                                        bgAlpha = subtitleBgAlpha
-                                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(totalContentHeight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    when {
+                        isErrorOrReconnecting -> {
+                            Text(
+                                text = connectionStatus,
+                                color = OverlayCinemaColors.StopRedEnd,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        hasAnyText -> {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                if (showDualSubtitles) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(sourceSlotHeight),
+                                        contentAlignment = Alignment.BottomCenter
+                                    ) {
+                                        if (hasSourceText) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .topFadeEdge(enabled = showSourceTopFade, fadePx = topFadePx)
+                                                    .verticalScroll(sourceScroll, enabled = false)
+                                            ) {
+                                                CinemaSubtitleText(
+                                                    text = liveSourceSubtitleText,
+                                                    color = OverlayCinemaColors.SubtitleSourceText,
+                                                    fontSize = sourceFontSp,
+                                                    lineHeight = sourceLineSp,
+                                                    fontWeight = FontWeight.Normal,
+                                                    bgAlpha = subtitleBgAlpha
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    CinemaSubtitleDivider()
                                 }
-                            }
 
-                            if (hasSourceText && hasTargetText) {
-                                CinemaSubtitleDivider()
-                            }
-
-                            if (hasTargetText) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(max = targetMaxHeight)
-                                        .topFadeEdge(enabled = showTargetTopFade, fadePx = topFadePx)
-                                        .verticalScroll(targetScroll, enabled = false)
+                                        .height(targetSlotHeight),
+                                    contentAlignment = Alignment.BottomCenter
                                 ) {
-                                    CinemaSubtitleText(
-                                        text = liveSubtitleText,
-                                        color = OverlayCinemaColors.SubtitlePrimaryText,
-                                        fontSize = targetFontSp,
-                                        lineHeight = targetLineSp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        bgAlpha = subtitleBgAlpha
-                                    )
+                                    if (hasTargetText) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .topFadeEdge(enabled = showTargetTopFade, fadePx = topFadePx)
+                                                .verticalScroll(targetScroll, enabled = false)
+                                        ) {
+                                            CinemaSubtitleText(
+                                                text = liveSubtitleText,
+                                                color = OverlayCinemaColors.SubtitlePrimaryText,
+                                                fontSize = targetFontSp,
+                                                lineHeight = targetLineSp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                bgAlpha = subtitleBgAlpha
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                    else -> {
-                        // Only reached while unlocked (!isLocked) so the user can see and drag the box
-                        WaitingSubtitleLabel(modifier = Modifier.fillMaxWidth())
+                        else -> {
+                            // Only reached while unlocked (!isLocked) so the user can see and drag the box
+                            WaitingSubtitleLabel(modifier = Modifier.fillMaxWidth())
+                        }
                     }
                 }
             }
