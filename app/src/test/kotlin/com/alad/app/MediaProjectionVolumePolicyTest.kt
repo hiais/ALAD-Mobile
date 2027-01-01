@@ -14,13 +14,15 @@ class MediaProjectionVolumePolicyTest {
         val policy = MediaProjectionVolumePolicy()
         assertEquals(38 to 160, policy.captureBaseline(currentSysVol = 38, maxSysVol = 160))
 
-        // 0% original volume ducks system STREAM_MUSIC to 0
-        assertEquals(0, policy.computeTargetVolume(currentSysVol = 38, maxSysVol = 160, ratio = 0f, isMuted = false))
-        policy.recordAppliedVolume(actualSysVol = 0, previousSysVol = 38)
+        // 0% original volume is clamped to 1 (minimum non-zero STREAM_MUSIC) to avoid muting capture
+        assertEquals(1, policy.computeTargetVolume(currentSysVol = 38, maxSysVol = 160, ratio = 0f, isMuted = false))
+        policy.recordAppliedVolume(actualSysVol = 1, previousSysVol = 38)
+        assertEquals(38, policy.pendingRestoreVolume())
         // Repeated call at same state is a no-op
-        assertNull(policy.computeTargetVolume(currentSysVol = 0, maxSysVol = 160, ratio = 0f, isMuted = false))
+        assertNull(policy.computeTargetVolume(currentSysVol = 1, maxSysVol = 160, ratio = 0f, isMuted = false))
         // Stop restores exact pre-session volume (38)
-        assertEquals(38, policy.computeRestoreVolumeAndReset(currentSysVol = 0))
+        assertEquals(38, policy.computeRestoreVolumeAndReset(currentSysVol = 1))
+        assertNull(policy.pendingRestoreVolume())
         // Subsequent restore after reset is a no-op
         assertNull(policy.computeRestoreVolumeAndReset(currentSysVol = 38))
     }
@@ -70,9 +72,10 @@ class MediaProjectionVolumePolicyTest {
         val policy = MediaProjectionVolumePolicy()
         policy.captureBaseline(currentSysVol = 38, maxSysVol = 160)
 
-        // App attempts to duck 38 -> 0, but OEM AudioService silently ignores the write (stays 38)
-        assertEquals(0, policy.computeTargetVolume(currentSysVol = 38, maxSysVol = 160, ratio = 0f, isMuted = false))
+        // App attempts to duck 38 -> 1, but OEM AudioService silently ignores the write (stays 38)
+        assertEquals(1, policy.computeTargetVolume(currentSysVol = 38, maxSysVol = 160, ratio = 0f, isMuted = false))
         policy.recordAppliedVolume(actualSysVol = 38, previousSysVol = 38)
+        assertNull(policy.pendingRestoreVolume())
 
         // Next slider move must NOT treat 38 - 0 as a +38 hardware delta (which would explode baseline to 76)
         val target = policy.computeTargetVolume(currentSysVol = 38, maxSysVol = 160, ratio = 0.5f, isMuted = false)

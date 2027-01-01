@@ -69,6 +69,28 @@ class AudioDubbingForegroundService : Service() {
         const val EXTRA_RESULT_DATA = "EXTRA_RESULT_DATA"
         const val EXTRA_AUTO_START_OVERLAY = "EXTRA_AUTO_START_OVERLAY"
         private const val TAG = "DubbingService"
+        private const val VOLUME_GUARD_PREFS = "alad_volume_guard"
+        private const val KEY_PENDING_RESTORE_VOLUME = "pending_restore_music_vol"
+
+        /**
+         * Restores STREAM_MUSIC if a previous MediaProjection session was killed before onDestroy().
+         */
+        fun restoreOrphanedMusicVolume(context: Context) {
+            if (DubbingSessionRepository.isDubbingRunning.value) return
+            try {
+                val prefs = context.applicationContext.getSharedPreferences(VOLUME_GUARD_PREFS, Context.MODE_PRIVATE)
+                val saved = prefs.getInt(KEY_PENDING_RESTORE_VOLUME, -1)
+                if (saved < 0) return
+                val am = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val target = saved.coerceIn(0, maxVol)
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                prefs.edit().remove(KEY_PENDING_RESTORE_VOLUME).apply()
+                Log.i(TAG, "Recovered orphaned STREAM_MUSIC volume -> $target")
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to recover orphaned STREAM_MUSIC volume", e)
+            }
+        }
 
         val isRunning: StateFlow<Boolean> get() = DubbingSessionRepository.isDubbingRunning
         val audioAmplitude: StateFlow<Float> get() = DubbingSessionRepository.audioAmplitude
@@ -177,6 +199,7 @@ class AudioDubbingForegroundService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        restoreOrphanedMusicVolume(this)
         createNotificationChannel()
     }
 
@@ -788,6 +811,7 @@ class AudioDubbingForegroundService : Service() {
                 am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
                 val actualAfter = am.getStreamVolume(AudioManager.STREAM_MUSIC)
                 musicVolumePolicy.recordAppliedVolume(actualAfter, currentSysVol)
+                persistPendingRestoreVolume(musicVolumePolicy.pendingRestoreVolume())
                 Log.d(TAG, "Applied STREAM_MUSIC: $currentSysVol -> $targetVol (actual=$actualAfter ratio=${ratio.coerceIn(0f, 1f)} muted=$isMuted)")
             }
         } catch (e: Exception) {
@@ -804,9 +828,22 @@ class AudioDubbingForegroundService : Service() {
                 am.setStreamVolume(AudioManager.STREAM_MUSIC, restoreVol, 0)
                 Log.d(TAG, "Restored STREAM_MUSIC baseline: $currentSysVol -> $restoreVol")
             }
+            persistPendingRestoreVolume(null)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to restore STREAM_MUSIC baseline", e)
         }
+    }
+
+    private fun persistPendingRestoreVolume(volume: Int?) {
+        try {
+            val editor = getSharedPreferences(VOLUME_GUARD_PREFS, Context.MODE_PRIVATE).edit()
+            if (volume != null && volume >= 0) {
+                editor.putInt(KEY_PENDING_RESTORE_VOLUME, volume)
+            } else {
+                editor.remove(KEY_PENDING_RESTORE_VOLUME)
+            }
+            editor.apply()
+        } catch (_: Exception) {}
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

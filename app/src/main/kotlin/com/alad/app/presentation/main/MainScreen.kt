@@ -739,26 +739,31 @@ private fun AudioMixerCard(viewModel: MainViewModel) {
             // Track 2: Original Media Audio
             AudioMixerTrackRow(
                 label = stringResource(R.string.original_media_volume),
-                volume = originalVol,
-                isMuted = isOriginalMuted,
+                volume = if (warnOnZeroOriginal) originalVol.coerceAtLeast(0.01f) else originalVol,
+                isMuted = if (warnOnZeroOriginal) false else isOriginalMuted,
                 activeColor = colors.mixerOriginal,
                 muteContentDescription = stringResource(R.string.mute_original),
                 onToggleMute = {
                     haptic.tick()
-                    val willMute = !isOriginalMuted
-                    viewModel.toggleOriginalMute()
-                    if (willMute && warnOnZeroOriginal && !zeroWarnShown) {
-                        zeroWarnShown = true
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.original_zero_hint),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                    if (warnOnZeroOriginal) {
+                        if (isOriginalMuted) viewModel.setOriginalMuted(false)
+                        viewModel.setOriginalVolumeRatio(0.01f)
+                        if (!zeroWarnShown) {
+                            zeroWarnShown = true
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.original_zero_hint),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } else {
+                        viewModel.toggleOriginalMute()
                     }
                 },
                 onVolumeChange = { v ->
-                    if (isOriginalMuted && v > 0f) viewModel.setOriginalMuted(false)
-                    viewModel.setOriginalVolumeRatio(v)
+                    val nextVol = if (warnOnZeroOriginal) v.coerceAtLeast(0.01f) else v
+                    if (isOriginalMuted && nextVol > 0f) viewModel.setOriginalMuted(false)
+                    viewModel.setOriginalVolumeRatio(nextVol)
                     if (v <= 0.01f && warnOnZeroOriginal && !zeroWarnShown) {
                         zeroWarnShown = true
                         Toast.makeText(

@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        AudioDubbingForegroundService.restoreOrphanedMusicVolume(this)
         repository = UserPreferencesRepository(applicationContext)
         mainViewModel = ViewModelProvider(this, MainViewModelFactory(repository))[MainViewModel::class.java]
         savedInstanceState?.getString(STATE_CURRENT_SCREEN)?.let { saved ->
