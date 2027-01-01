@@ -1,19 +1,10 @@
 package com.alad.app.core.service
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -28,10 +19,7 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -50,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -62,6 +49,8 @@ import com.alad.app.ui.theme.OverlayCinemaColors
 import com.alad.app.ui.theme.rememberALADHaptic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+
+private const val AUTO_TUCK_DELAY_MS = 3500L
 
 @Composable
 fun FloatingControllerCapsule(
@@ -84,19 +73,18 @@ fun FloatingControllerCapsule(
     val inForeground by DubbingSessionRepository.isAppInForeground.collectAsState()
     val isControllerVisible = OverlayPolicy.shouldShowController(controllerEnabled, inForeground)
     val isSubtitleVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
-    val showDualSubtitles by DubbingSessionRepository.showDualSubtitles.collectAsState()
     val dubbingMode by DubbingSessionRepository.dubbingMode.collectAsState()
     val isDubbingMuted by DubbingSessionRepository.isDubbingMuted.collectAsState()
     val isDubbingEffectivelyMuted = isDubbingMuted ||
         dubbingMode == UserPreferencesRepository.MODE_SUBTITLE_ONLY
-    val subtitleState = OverlayPolicy.currentSubtitleDisplayState(
+    val isSubtitleOn = OverlayPolicy.isSubtitleEffectivelyVisible(
         dubbingMode = dubbingMode,
-        isSubtitleVisible = isSubtitleVisible,
-        showDualSubtitles = showDualSubtitles
+        isSubtitleVisible = isSubtitleVisible
     )
 
     val haptic = rememberALADHaptic()
     var isTucked by remember { mutableStateOf(false) }
+    var isDragging by remember { mutableStateOf(false) }
     var interactionTick by remember { mutableIntStateOf(0) }
 
     // Reset edge-tuck when user disables controller so re-enabling opens expanded
@@ -107,21 +95,16 @@ fun FloatingControllerCapsule(
         }
     }
 
-    // Tell capture hot-path whether equalizer bars are visibly rendering amplitude
-    LaunchedEffect(isRunning, isTucked, isControllerVisible) {
-        DubbingSessionRepository.setOverlayCapsuleExpanded(isRunning && !isTucked && isControllerVisible)
-    }
     DisposableEffect(Unit) {
         onDispose {
-            DubbingSessionRepository.setOverlayCapsuleExpanded(false)
             onTuckedChanged(false)
         }
     }
 
-    // Auto-tuck to nearest screen edge after 5.5s idle ONLY while visibly outside the app
-    LaunchedEffect(isRunning, isTucked, isControllerVisible, interactionTick) {
-        if (isRunning && !isTucked && isControllerVisible) {
-            delay(5500L)
+    // Auto-tuck to nearest screen edge after 3.5s idle while visibly outside the app
+    LaunchedEffect(isRunning, isTucked, isControllerVisible, isDragging, interactionTick) {
+        if (isRunning && !isTucked && isControllerVisible && !isDragging) {
+            delay(AUTO_TUCK_DELAY_MS)
             onSnapToEdge {
                 isTucked = true
                 onTuckedChanged(true)
@@ -134,23 +117,23 @@ fun FloatingControllerCapsule(
 
     if (isTucked) {
         val handleShape = if (dockSide == OverlayDockSide.RIGHT) {
-            RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp)
+            RoundedCornerShape(topStart = 11.dp, bottomStart = 11.dp)
         } else {
-            RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
+            RoundedCornerShape(topEnd = 11.dp, bottomEnd = 11.dp)
         }
         // Subtle cinema-friendly edge handle with system back-gesture exclusion
         Box(
             modifier = Modifier
-                .width(15.dp)
-                .height(54.dp)
+                .width(14.dp)
+                .height(48.dp)
                 .systemGestureExclusion()
                 .clip(handleShape)
                 .background(Color(0x660B0E14))
                 .border(
                     BorderStroke(
                         1.dp,
-                        if (isRunning) OverlayCinemaColors.AccentCyan.copy(alpha = 0.44f)
-                        else Color.White.copy(alpha = 0.24f)
+                        if (isRunning) OverlayCinemaColors.AccentCyan.copy(alpha = 0.40f)
+                        else Color.White.copy(alpha = 0.22f)
                     ),
                     handleShape
                 )
@@ -166,7 +149,7 @@ fun FloatingControllerCapsule(
             Box(
                 modifier = Modifier
                     .width(2.5.dp)
-                    .height(20.dp)
+                    .height(18.dp)
                     .clip(CircleShape)
                     .background(
                         if (isRunning) OverlayCinemaColors.AccentCyan.copy(alpha = 0.72f)
@@ -188,88 +171,73 @@ fun FloatingControllerCapsule(
                 )
             )
             .border(
-                BorderStroke(
-                    1.dp,
-                    if (isRunning) OverlayCinemaColors.CapsuleBorderLive else OverlayCinemaColors.CapsuleBorderIdle
-                ),
+                BorderStroke(1.dp, OverlayCinemaColors.CapsuleBorderIdle),
                 shape = CircleShape
             )
             .padding(horizontal = 6.dp, vertical = 5.dp)
-            .pointerInput(isRunning) {
-                detectTapGestures(
-                    onDoubleTap = {
-                        interactionTick++
-                        haptic.confirm()
-                        onToggle(isRunning)
-                    }
-                )
-            }
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = {
-                        interactionTick++
+                        isDragging = true
                         onDragStart()
                     },
-                    onDragEnd = { onDragEnd() },
-                    onDragCancel = { onDragEnd() }
+                    onDragEnd = {
+                        isDragging = false
+                        interactionTick++
+                        onDragEnd()
+                    },
+                    onDragCancel = {
+                        isDragging = false
+                        interactionTick++
+                        onDragEnd()
+                    }
                 ) { change, dragAmount ->
                     change.consume()
                     onDrag(dragAmount.x, dragAmount.y)
                 }
             },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // 1. Play / Stop Button with GPU-only pulsing halo (zero idle spin, zero layout pass)
+        // 1. Start / Stop Button (calm solid/gradient circle, zero pulsing halo)
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(42.dp)
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        if (isRunning) {
+                            listOf(OverlayCinemaColors.StopRedStart, OverlayCinemaColors.StopRedEnd)
+                        } else {
+                            listOf(Color(0xFF0284C7), Color(0xFF4F46E5))
+                        }
+                    )
+                )
+                .clickable {
+                    interactionTick++
+                    haptic.confirm()
+                    onToggle(isRunning)
+                }
         ) {
             if (isRunning) {
-                LivePulsingHalo()
-            }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            if (isRunning) {
-                                listOf(OverlayCinemaColors.StopRedStart, OverlayCinemaColors.StopRedEnd)
-                            } else {
-                                listOf(Color(0xFF0284C7), Color(0xFF4F46E5))
-                            }
-                        )
-                    )
-                    .clickable {
-                        interactionTick++
-                        haptic.confirm()
-                        onToggle(isRunning)
-                    }
-            ) {
-                if (isRunning) {
-                    Box(
-                        modifier = Modifier
-                            .size(11.dp)
-                            .background(Color.White, shape = RoundedCornerShape(2.5.dp))
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = stringResource(R.string.btn_start),
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Box(
+                    modifier = Modifier
+                        .size(11.dp)
+                        .background(Color.White, shape = RoundedCornerShape(2.5.dp))
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.btn_start),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
 
-        // 2. When running: isolated GPU-only 3-Bar Equalizer + Mute + Subtitle + Click-Through Lock
+        // 2. When running: compact 3-button capsule (Stop + Mute + Subtitles On/Off)
         if (isRunning) {
-            LiveEqualizerBars()
-
-            // Mute AI Voice
             CapsuleActionIcon(
                 icon = if (isDubbingEffectivelyMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = stringResource(R.string.mute_dubbing),
@@ -282,55 +250,21 @@ fun FloatingControllerCapsule(
                 }
             )
 
-            // Subtitle 3-State Cycle: Dual (Cyan) -> Translation Only (Purple) -> Off (Dimmed)
-            val subIcon = when (subtitleState) {
-                SubtitleDisplayState.OFF -> Icons.Default.VisibilityOff
-                SubtitleDisplayState.DUAL -> Icons.Default.Subtitles
-                SubtitleDisplayState.SINGLE -> Icons.Default.ClosedCaption
-            }
-            val subTint = when (subtitleState) {
-                SubtitleDisplayState.OFF -> Color.White.copy(alpha = 0.55f)
-                SubtitleDisplayState.DUAL -> OverlayCinemaColors.AccentCyan
-                SubtitleDisplayState.SINGLE -> OverlayCinemaColors.AccentPurple
-            }
-            val subBg = when (subtitleState) {
-                SubtitleDisplayState.OFF -> Color.White.copy(alpha = 0.09f)
-                SubtitleDisplayState.DUAL -> OverlayCinemaColors.AccentCyan.copy(alpha = 0.22f)
-                SubtitleDisplayState.SINGLE -> OverlayCinemaColors.AccentPurple.copy(alpha = 0.22f)
-            }
-            val subDesc = when (subtitleState) {
-                SubtitleDisplayState.OFF -> stringResource(R.string.overlay_subtitle_off)
-                SubtitleDisplayState.DUAL -> stringResource(R.string.overlay_subtitle_dual)
-                SubtitleDisplayState.SINGLE -> stringResource(R.string.overlay_subtitle_single)
-            }
             CapsuleActionIcon(
-                icon = subIcon,
-                contentDescription = subDesc,
-                tint = subTint,
-                bg = subBg,
+                icon = if (isSubtitleOn) Icons.Default.Subtitles else Icons.Default.VisibilityOff,
+                contentDescription = stringResource(
+                    if (isSubtitleOn) R.string.overlay_subtitle_on else R.string.overlay_subtitle_off
+                ),
+                tint = if (isSubtitleOn) OverlayCinemaColors.AccentCyan else Color.White.copy(alpha = 0.55f),
+                bg = if (isSubtitleOn) OverlayCinemaColors.AccentCyan.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.09f),
                 onClick = {
                     interactionTick++
                     haptic.tick()
                     onToggleSubtitle()
                 }
             )
-
-            // Manual Tuck-to-Nearest-Edge chevron
-            CapsuleActionIcon(
-                icon = if (dockSide == OverlayDockSide.RIGHT) Icons.Default.ChevronRight else Icons.Default.ChevronLeft,
-                contentDescription = stringResource(R.string.hide),
-                tint = Color.White.copy(alpha = 0.72f),
-                bg = Color.Transparent,
-                onClick = {
-                    haptic.tick()
-                    onSnapToEdge {
-                        isTucked = true
-                        onTuckedChanged(true)
-                    }
-                }
-            )
         } else {
-            // Only show Close button when idle (prevents accidental stop/close while watching video)
+            // Only show Close button when idle (prevents accidental close while watching video)
             CapsuleActionIcon(
                 icon = Icons.Default.Close,
                 contentDescription = stringResource(R.string.close),
@@ -342,94 +276,6 @@ fun FloatingControllerCapsule(
                 }
             )
         }
-    }
-}
-
-@Composable
-private fun LivePulsingHalo() {
-    val infiniteTransition = rememberInfiniteTransition(label = "capsule_halo_pulse")
-    val pulseScale = infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.24f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(750, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "halo_scale"
-    )
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .graphicsLayer {
-                val s = pulseScale.value
-                scaleX = s
-                scaleY = s
-            }
-            .clip(CircleShape)
-            .background(OverlayCinemaColors.StopRedEnd.copy(alpha = 0.26f))
-    )
-}
-
-/**
- * Isolated 3-Bar equalizer using graphicsLayer { scaleY } so 25Hz amplitude updates
- * never trigger WindowManager measure/layout passes or recompose the outer capsule.
- */
-@Composable
-private fun LiveEqualizerBars() {
-    val amplitude by DubbingSessionRepository.audioAmplitude.collectAsState()
-    val smoothAmp = animateFloatAsState(
-        targetValue = (amplitude * 1.5f).coerceIn(0.2f, 1f),
-        animationSpec = tween(70, easing = LinearEasing),
-        label = "eq_amp"
-    )
-    val infiniteTransition = rememberInfiniteTransition(label = "capsule_eq_pulse")
-    val pulse = infiniteTransition.animateFloat(
-        initialValue = 0.85f,
-        targetValue = 1.15f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(720, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "eq_pulse"
-    )
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-        modifier = Modifier
-            .height(22.dp)
-            .padding(horizontal = 3.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .height(18.dp)
-                .graphicsLayer {
-                    scaleY = ((0.32f + 0.56f * smoothAmp.value) * pulse.value).coerceIn(0.25f, 1f)
-                }
-                .clip(RoundedCornerShape(1.5.dp))
-                .background(OverlayCinemaColors.AccentCyan)
-        )
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .height(22.dp)
-                .graphicsLayer {
-                    scaleY = ((0.36f + 0.58f * smoothAmp.value) * (2f - pulse.value)).coerceIn(0.25f, 1f)
-                }
-                .clip(RoundedCornerShape(1.5.dp))
-                .background(OverlayCinemaColors.AccentPurple)
-        )
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .height(16.dp)
-                .graphicsLayer {
-                    scaleY = ((0.30f + 0.54f * smoothAmp.value) * pulse.value).coerceIn(0.25f, 1f)
-                }
-                .clip(RoundedCornerShape(1.5.dp))
-                .background(OverlayCinemaColors.AccentCyan)
-        )
     }
 }
 

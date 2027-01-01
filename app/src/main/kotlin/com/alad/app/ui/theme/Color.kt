@@ -81,13 +81,10 @@ object OverlayCinemaColors {
     val CapsuleBgTop = Color(0xEB121826)
     val CapsuleBgBottom = Color(0xF2090D16)
     val CapsuleBorderIdle = Color(0x2EFFFFFF)
-    val CapsuleBorderLive = Color(0x70F43F5E)
     val SubtitleBgBase = Color(0xFF0B0E14)
     val SubtitlePrimaryText = Color(0xFFFFFFFF)
     val SubtitleSourceText = Color(0xB3CBD5E1)
     val AccentCyan = Color(0xFF38BDF8)
-    val AccentPurple = Color(0xFFA78BFA)
-    val LiveGreen = Color(0xFF34D399)
     val StopRedStart = Color(0xFFE11D48)
     val StopRedEnd = Color(0xFFF43F5E)
 }

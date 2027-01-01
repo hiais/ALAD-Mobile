@@ -141,8 +141,7 @@
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">Subtítulos activados · cambiado a Voz + Sub</string>
     <string name="overlay_voice_switched_to_hybrid">Voz IA activada · cambiado a Voz + Sub</string>
-    <string name="overlay_subtitle_dual">Subtítulos bilingües (Original + Traducción)</string>
-    <string name="overlay_subtitle_single">Solo subtítulos traducidos</string>
+    <string name="overlay_subtitle_on">Subtítulos visibles</string>
     <string name="overlay_subtitle_off">Subtítulos ocultos</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->

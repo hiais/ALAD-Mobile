@@ -7,22 +7,14 @@ enum class OverlayDockSide {
     RIGHT
 }
 
-enum class SubtitleDisplayState {
-    DUAL,
-    SINGLE,
-    OFF
-}
-
-data class SubtitleCycleResult(
-    val nextState: SubtitleDisplayState,
+data class SubtitleToggleResult(
     val isSubtitleVisible: Boolean,
-    val showDualSubtitles: Boolean,
     val switchModeToHybrid: Boolean
 )
 
 /**
  * Pure, unit-testable policies for floating controller edge docking,
- * service keep-alive lifecycle, and 3-state subtitle cycling.
+ * service keep-alive lifecycle, and 2-state subtitle visibility toggling.
  */
 object OverlayPolicy {
 
@@ -69,48 +61,28 @@ object OverlayPolicy {
         }
     }
 
-    fun currentSubtitleDisplayState(
+    fun isSubtitleEffectivelyVisible(
         dubbingMode: String,
-        isSubtitleVisible: Boolean,
-        showDualSubtitles: Boolean
-    ): SubtitleDisplayState {
-        val isEffectivelyVisible = isSubtitleVisible &&
-            dubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY
-        return when {
-            !isEffectivelyVisible -> SubtitleDisplayState.OFF
-            showDualSubtitles -> SubtitleDisplayState.DUAL
-            else -> SubtitleDisplayState.SINGLE
-        }
-    }
+        isSubtitleVisible: Boolean
+    ): Boolean = isSubtitleVisible && dubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY
 
     /**
-     * 3-state subtitle cycle shared by both the floating capsule and foreground notification:
-     * OFF (or AUDIO_ONLY) -> DUAL -> SINGLE -> OFF.
+     * Simple 2-state subtitle toggle for the floating capsule:
+     * Visible -> Hidden; Hidden (or AUDIO_ONLY) -> Visible (exiting AUDIO_ONLY to HYBRID).
      */
-    fun nextSubtitleCycleState(
+    fun toggleSubtitleVisibility(
         dubbingMode: String,
-        isSubtitleVisible: Boolean,
-        showDualSubtitles: Boolean
-    ): SubtitleCycleResult {
-        val isAudioOnly = dubbingMode == UserPreferencesRepository.MODE_AUDIO_ONLY
-        return when (currentSubtitleDisplayState(dubbingMode, isSubtitleVisible, showDualSubtitles)) {
-            SubtitleDisplayState.OFF -> SubtitleCycleResult(
-                nextState = SubtitleDisplayState.DUAL,
-                isSubtitleVisible = true,
-                showDualSubtitles = true,
-                switchModeToHybrid = isAudioOnly
-            )
-            SubtitleDisplayState.DUAL -> SubtitleCycleResult(
-                nextState = SubtitleDisplayState.SINGLE,
-                isSubtitleVisible = true,
-                showDualSubtitles = false,
-                switchModeToHybrid = false
-            )
-            SubtitleDisplayState.SINGLE -> SubtitleCycleResult(
-                nextState = SubtitleDisplayState.OFF,
+        isSubtitleVisible: Boolean
+    ): SubtitleToggleResult {
+        return if (isSubtitleEffectivelyVisible(dubbingMode, isSubtitleVisible)) {
+            SubtitleToggleResult(
                 isSubtitleVisible = false,
-                showDualSubtitles = false,
                 switchModeToHybrid = false
+            )
+        } else {
+            SubtitleToggleResult(
+                isSubtitleVisible = true,
+                switchModeToHybrid = dubbingMode == UserPreferencesRepository.MODE_AUDIO_ONLY
             )
         }
     }

@@ -3,7 +3,6 @@ package com.alad.app
 import com.alad.app.core.service.OverlayDockSide
 import com.alad.app.core.service.OverlayPolicy
 import com.alad.app.core.service.OverlayWidgetService
-import com.alad.app.core.service.SubtitleDisplayState
 import com.alad.app.data.repository.UserPreferencesRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -112,48 +111,37 @@ class OverlayLifecyclePolicyTest {
     }
 
     @Test
-    fun nextSubtitleCycleState_cyclesDualSingleOffAndExitsAudioOnly() {
-        // DUAL -> SINGLE
-        val fromDual = OverlayPolicy.nextSubtitleCycleState(
+    fun toggleSubtitleVisibility_togglesOnOffAndExitsAudioOnly() {
+        // Visible in HYBRID -> Hidden
+        val hideFromHybrid = OverlayPolicy.toggleSubtitleVisibility(
             dubbingMode = UserPreferencesRepository.MODE_HYBRID,
-            isSubtitleVisible = true,
-            showDualSubtitles = true
+            isSubtitleVisible = true
         )
-        assertEquals(SubtitleDisplayState.SINGLE, fromDual.nextState)
-        assertTrue(fromDual.isSubtitleVisible)
-        assertFalse(fromDual.showDualSubtitles)
-        assertFalse(fromDual.switchModeToHybrid)
+        assertFalse(hideFromHybrid.isSubtitleVisible)
+        assertFalse(hideFromHybrid.switchModeToHybrid)
 
-        // SINGLE -> OFF
-        val fromSingle = OverlayPolicy.nextSubtitleCycleState(
+        // Hidden in HYBRID -> Visible (stays HYBRID)
+        val showFromHidden = OverlayPolicy.toggleSubtitleVisibility(
             dubbingMode = UserPreferencesRepository.MODE_HYBRID,
-            isSubtitleVisible = true,
-            showDualSubtitles = false
+            isSubtitleVisible = false
         )
-        assertEquals(SubtitleDisplayState.OFF, fromSingle.nextState)
-        assertFalse(fromSingle.isSubtitleVisible)
-        assertFalse(fromSingle.switchModeToHybrid)
+        assertTrue(showFromHidden.isSubtitleVisible)
+        assertFalse(showFromHidden.switchModeToHybrid)
 
-        // OFF -> DUAL (stays in current mode when not AUDIO_ONLY)
-        val fromOff = OverlayPolicy.nextSubtitleCycleState(
-            dubbingMode = UserPreferencesRepository.MODE_HYBRID,
-            isSubtitleVisible = false,
-            showDualSubtitles = false
-        )
-        assertEquals(SubtitleDisplayState.DUAL, fromOff.nextState)
-        assertTrue(fromOff.isSubtitleVisible)
-        assertTrue(fromOff.showDualSubtitles)
-        assertFalse(fromOff.switchModeToHybrid)
-
-        // AUDIO_ONLY -> DUAL + switches mode back to HYBRID
-        val fromAudioOnly = OverlayPolicy.nextSubtitleCycleState(
+        // AUDIO_ONLY -> Visible + switches mode back to HYBRID
+        val showFromAudioOnly = OverlayPolicy.toggleSubtitleVisibility(
             dubbingMode = UserPreferencesRepository.MODE_AUDIO_ONLY,
-            isSubtitleVisible = true,
-            showDualSubtitles = true
+            isSubtitleVisible = true
         )
-        assertEquals(SubtitleDisplayState.DUAL, fromAudioOnly.nextState)
-        assertTrue(fromAudioOnly.isSubtitleVisible)
-        assertTrue(fromAudioOnly.showDualSubtitles)
-        assertTrue(fromAudioOnly.switchModeToHybrid)
+        assertTrue(showFromAudioOnly.isSubtitleVisible)
+        assertTrue(showFromAudioOnly.switchModeToHybrid)
+
+        // SUBTITLE_ONLY -> Hidden (stays SUBTITLE_ONLY)
+        val hideFromSubtitleOnly = OverlayPolicy.toggleSubtitleVisibility(
+            dubbingMode = UserPreferencesRepository.MODE_SUBTITLE_ONLY,
+            isSubtitleVisible = true
+        )
+        assertFalse(hideFromSubtitleOnly.isSubtitleVisible)
+        assertFalse(hideFromSubtitleOnly.switchModeToHybrid)
     }
 }

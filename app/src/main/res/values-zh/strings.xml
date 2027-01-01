@@ -141,8 +141,7 @@
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">已开启字幕，同步切换为「语音+字幕」模式</string>
     <string name="overlay_voice_switched_to_hybrid">已开启配音，同步切换为「语音+字幕」模式</string>
-    <string name="overlay_subtitle_dual">双语字幕（原文+译文）</string>
-    <string name="overlay_subtitle_single">仅译文字幕</string>
+    <string name="overlay_subtitle_on">已显示字幕</string>
     <string name="overlay_subtitle_off">已隐藏字幕</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->

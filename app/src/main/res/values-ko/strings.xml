@@ -141,8 +141,7 @@
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">자막 켜짐 · 음성 + 자막 모드로 전환됨</string>
     <string name="overlay_voice_switched_to_hybrid">AI 음성 켜짐 · 음성 + 자막 모드로 전환됨</string>
-    <string name="overlay_subtitle_dual">이중 언어 자막 (원문 + 번역)</string>
-    <string name="overlay_subtitle_single">번역 자막만 표시</string>
+    <string name="overlay_subtitle_on">자막 표시</string>
     <string name="overlay_subtitle_off">자막 숨김</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->

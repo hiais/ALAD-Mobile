@@ -141,8 +141,7 @@
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">字幕を有効化し「音声 + 字幕」へ切り替えました</string>
     <string name="overlay_voice_switched_to_hybrid">AI 音声を有効化し「音声 + 字幕」へ切り替えました</string>
-    <string name="overlay_subtitle_dual">二言語字幕（原文 + 翻訳）</string>
-    <string name="overlay_subtitle_single">翻訳字幕のみ</string>
+    <string name="overlay_subtitle_on">字幕を表示しました</string>
     <string name="overlay_subtitle_off">字幕を非表示にしました</string>
 
     <!-- Notification, Quick Settings Tile & Permission Toasts -->

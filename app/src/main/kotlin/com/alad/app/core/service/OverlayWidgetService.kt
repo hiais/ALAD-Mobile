@@ -471,48 +471,26 @@ class OverlayWidgetService : LifecycleService() {
                             }
                         },
                         onToggleSubtitle = {
-                            val result = OverlayPolicy.nextSubtitleCycleState(
+                            val result = OverlayPolicy.toggleSubtitleVisibility(
                                 dubbingMode = DubbingSessionRepository.dubbingMode.value,
-                                isSubtitleVisible = DubbingSessionRepository.isSubtitleOverlayVisible.value,
-                                showDualSubtitles = DubbingSessionRepository.showDualSubtitles.value
+                                isSubtitleVisible = DubbingSessionRepository.isSubtitleOverlayVisible.value
                             )
-                            when (result.nextState) {
-                                SubtitleDisplayState.DUAL -> {
-                                    DubbingSessionRepository.setShowDualSubtitles(true)
-                                    DubbingSessionRepository.setSubtitleOverlayVisibility(true)
-                                    if (result.switchModeToHybrid) {
-                                        DubbingSessionRepository.setDubbingMode(UserPreferencesRepository.MODE_HYBRID)
+                            DubbingSessionRepository.setSubtitleOverlayVisibility(result.isSubtitleVisible)
+                            if (result.switchModeToHybrid) {
+                                DubbingSessionRepository.setDubbingMode(UserPreferencesRepository.MODE_HYBRID)
+                                lifecycleScope.launch {
+                                    try {
+                                        prefsRepo.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
+                                    } catch (e: Exception) {
+                                        android.util.Log.w("OverlayWidgetService", "Failed to switch mode to HYBRID on subtitle enable", e)
                                     }
-                                    lifecycleScope.launch {
-                                        try {
-                                            prefsRepo.updateShowDualSubtitles(true)
-                                            if (result.switchModeToHybrid) {
-                                                prefsRepo.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
-                                            }
-                                        } catch (e: Exception) {
-                                            android.util.Log.w("OverlayWidgetService", "Failed to enable dual subtitles", e)
-                                        }
-                                    }
-                                    showShortToast(
-                                        if (result.switchModeToHybrid) R.string.overlay_switched_to_hybrid
-                                        else R.string.overlay_subtitle_dual
-                                    )
                                 }
-                                SubtitleDisplayState.SINGLE -> {
-                                    DubbingSessionRepository.setShowDualSubtitles(false)
-                                    lifecycleScope.launch {
-                                        try {
-                                            prefsRepo.updateShowDualSubtitles(false)
-                                        } catch (e: Exception) {
-                                            android.util.Log.w("OverlayWidgetService", "Failed to switch to single subtitle", e)
-                                        }
-                                    }
-                                    showShortToast(R.string.overlay_subtitle_single)
-                                }
-                                SubtitleDisplayState.OFF -> {
-                                    DubbingSessionRepository.setSubtitleOverlayVisibility(false)
-                                    showShortToast(R.string.overlay_subtitle_off)
-                                }
+                                showShortToast(R.string.overlay_switched_to_hybrid)
+                            } else {
+                                showShortToast(
+                                    if (result.isSubtitleVisible) R.string.overlay_subtitle_on
+                                    else R.string.overlay_subtitle_off
+                                )
                             }
                         },
                         onToggle = { isCurrentlyRunning ->
@@ -714,7 +692,6 @@ class OverlayWidgetService : LifecycleService() {
                     if (!isControllerViewAttached) return@collect
                     if (!showController) {
                         snapAnimator?.cancel()
-                        DubbingSessionRepository.setOverlayCapsuleExpanded(false)
                     }
                     controllerParams?.let { params ->
                         if (showController) {
@@ -803,7 +780,6 @@ class OverlayWidgetService : LifecycleService() {
         snapAnimator?.cancel()
         snapAnimator = null
         isControllerTucked = false
-        DubbingSessionRepository.setOverlayCapsuleExpanded(false)
         isWidgetActive.value = false
         if (isControllerViewAttached && ::controllerComposeView.isInitialized) {
             try { windowManager.removeView(controllerComposeView) } catch (_: Exception) {}
