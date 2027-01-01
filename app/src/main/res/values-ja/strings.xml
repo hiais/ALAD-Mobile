@@ -21,7 +21,6 @@
     <string name="btn_stop">ライブ吹き替えを停止</string>
     <string name="btn_start">ライブ吹き替えを開始</string>
     <string name="settings">設定</string>
-    <string name="settings_subtitle">外観は即時反映 · ネットワーク項目はテスト後に適用</string>
     <string name="gemini_api_key">Gemini API キー</string>
     <string name="dubbing_volume">AI 吹き替え音量: %1$d%%</string>
     <string name="original_volume">元動画の音量: %1$d%%</string>
@@ -60,16 +59,11 @@
     <string name="subtitles_preview">ライブ翻訳</string>
     <string name="subtitles_waiting">音声入力を待機中...</string>
 
-    <string name="preset_video">動画</string>
-    <string name="preset_podcast">ポッドキャスト</string>
-    <string name="preset_study">語学学習</string>
-
     <string name="audio_mixer">デュアルオーディオミキサー</string>
     <string name="dubbed_voice_volume">AI 吹き替え</string>
     <string name="original_media_volume">元メディア</string>
     <string name="muted_label">ミュート</string>
     <string name="original_zero_hint" formatted="false">ヒント：一部端末では元音量 0% で内部録音が無音になるため 15% 推奨</string>
-    <string name="transcript_coming_soon">書き起こし · 近日公開</string>
     <string name="target_dialect">地域アクセント / 方言</string>
     <string name="select_dialect">方言を選択（任意）</string>
     <string name="standard_dialect">標準</string>
@@ -81,7 +75,6 @@
 
     <!-- Appearance & Theme -->
     <string name="appearance_mode">外観モード</string>
-    <string name="appearance_overlay_note">フローティング字幕は常にダーク表示</string>
     <string name="theme_system">システム</string>
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
@@ -113,7 +106,6 @@
     <string name="custom_prompt_hint">例：英語の技術用語はそのまま残す</string>
     <string name="prompt_templates_label">クイックテンプレート</string>
     <string name="badge_experimental">実験</string>
-    <string name="badge_coming_soon">近日</string>
     <string name="clear_text">クリア</string>
 
     <string name="capture_backend_title">音声キャプチャ方式</string>
@@ -128,15 +120,6 @@
     <string name="subtitle_box_width">字幕ボックス幅</string>
     <string name="preview_bright_scene">明るい場面</string>
     <string name="preview_dark_scene">暗い場面</string>
-
-    <string name="labs_title">フラッグシップラボ</string>
-    <string name="labs_desc">無音スリープ · ポッドキャスト保護 · SRT 書き出し</string>
-    <string name="labs_vad_title">無音スリープ（VAD）</string>
-    <string name="labs_vad_desc">動画一時停止中に音声送信を止め、API 使用量を節約</string>
-    <string name="labs_podcast_title">ポッドキャスト自動停止を防止</string>
-    <string name="labs_podcast_desc">Spotify やポッドキャストアプリの自動一時停止を防ぎます</string>
-    <string name="labs_transcript_title">二言語書き起こし &amp; SRT 出力</string>
-    <string name="labs_transcript_desc">セッション全体のタイムラインを保存し復習・出力</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">字幕を有効化し「音声 + 字幕」へ切り替えました</string>

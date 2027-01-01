@@ -7,12 +7,13 @@ import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,7 +76,6 @@ fun MainScreen(
 ) {
     val isConnected by viewModel.isConnected.collectAsState()
     val statusMessage by viewModel.statusMessage.collectAsState()
-    val activeBackend by viewModel.activeCaptureBackend.collectAsState()
     val selectedVoice by viewModel.voicePersona.collectAsState()
     val selectedMode by viewModel.dubbingMode.collectAsState()
     val targetLang by viewModel.targetLang.collectAsState()
@@ -436,47 +436,17 @@ fun MainScreen(
                         }
                     }
 
-                    // Top Morphing Slot: Idle = 3 Compact Scene Presets | Live = Compact Waveform + Subtitles
-                    AnimatedContent(
-                        targetState = isConnected,
-                        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
-                        label = "top_hero_slot"
-                    ) { live ->
-                        if (!live) {
-                            ScenePresetRow(
-                                selectedMode = selectedMode,
-                                onSelectVideo = {
-                                    haptic.tick()
-                                    viewModel.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
-                                    viewModel.setDubbingMuted(false)
-                                    if (viewModel.dubbingVolume.value < 0.15f) viewModel.setDubbingVolume(0.85f)
-                                    viewModel.setOriginalMuted(false)
-                                    viewModel.setOriginalVolumeRatio(0.25f)
-                                },
-                                onSelectPodcast = {
-                                    haptic.tick()
-                                    viewModel.updateDubbingMode(UserPreferencesRepository.MODE_AUDIO_ONLY)
-                                    viewModel.setDubbingMuted(false)
-                                    if (viewModel.dubbingVolume.value < 0.15f) viewModel.setDubbingVolume(0.90f)
-                                    viewModel.setOriginalMuted(false)
-                                    viewModel.setOriginalVolumeRatio(0.15f)
-                                },
-                                onSelectStudy = {
-                                    haptic.tick()
-                                    viewModel.updateDubbingMode(UserPreferencesRepository.MODE_SUBTITLE_ONLY)
-                                    viewModel.setOriginalMuted(false)
-                                    viewModel.setOriginalVolumeRatio(0.75f)
-                                }
-                            )
-                        } else {
-                            // Isolated Live Hero Card so 25Hz amplitude & subtitle deltas never recompose MainScreen
-                            LiveHeroCard(
-                                viewModel = viewModel,
-                                activeBackend = activeBackend,
-                                selectedVoice = selectedVoice,
-                                selectedMode = selectedMode
-                            )
-                        }
+                    // Live Hero Card (shown only while dubbing; isolated so 25Hz amplitude/subtitles never recompose MainScreen)
+                    AnimatedVisibility(
+                        visible = isConnected,
+                        enter = fadeIn(tween(200)) + expandVertically(tween(220)),
+                        exit = fadeOut(tween(160)) + shrinkVertically(tween(180))
+                    ) {
+                        LiveHeroCard(
+                            viewModel = viewModel,
+                            selectedVoice = selectedVoice,
+                            selectedMode = selectedMode
+                        )
                     }
 
                     // Card 1: Unified Core Setup Bento (Language + Mode 3-Segment + Voice & Overlay Dual Chips)
@@ -732,49 +702,21 @@ private fun AudioMixerCard(viewModel: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Tune,
-                        contentDescription = null,
-                        tint = colors.mixerDubbing,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.audio_mixer),
-                        color = colors.textPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                // Honest roadmap badge for upcoming transcript history
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(colors.subtleFill)
-                        .clickable {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.labs_transcript_desc),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.transcript_coming_soon),
-                        color = colors.textMuted,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = null,
+                    tint = colors.mixerDubbing,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(R.string.audio_mixer),
+                    color = colors.textPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
 
             // Track 1: AI Dubbed Voice
@@ -834,7 +776,6 @@ private fun AudioMixerCard(viewModel: MainViewModel) {
 @Composable
 private fun LiveHeroCard(
     viewModel: MainViewModel,
-    activeBackend: String,
     selectedVoice: String,
     selectedMode: String
 ) {
@@ -842,15 +783,6 @@ private fun LiveHeroCard(
     val liveSubtitleText by viewModel.liveSubtitleText.collectAsState()
     val liveSourceSubtitleText by viewModel.liveSourceSubtitleText.collectAsState()
     val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
-    val displayBackend = when {
-        activeBackend.equals("MediaProjection", ignoreCase = true) -> "MediaProj"
-        else -> activeBackend
-    }
-    val headerLabel = if (displayBackend.isNotBlank()) {
-        "${stringResource(R.string.live_subtitles)} · $displayBackend"
-    } else {
-        stringResource(R.string.live_subtitles)
-    }
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -878,7 +810,7 @@ private fun LiveHeroCard(
                             .background(colors.statusLive)
                     )
                     Text(
-                        text = headerLabel,
+                        text = stringResource(R.string.live_subtitles),
                         color = colors.mixerDubbing,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -931,64 +863,6 @@ private fun LiveHeroCard(
                     fontSize = 12.sp,
                     maxLines = 1
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScenePresetRow(
-    selectedMode: String,
-    onSelectVideo: () -> Unit,
-    onSelectPodcast: () -> Unit,
-    onSelectStudy: () -> Unit
-) {
-    val colors = ALADThemeTokens.colors
-    val activeKey = when (selectedMode) {
-        UserPreferencesRepository.MODE_SUBTITLE_ONLY -> "study"
-        UserPreferencesRepository.MODE_AUDIO_ONLY -> "podcast"
-        else -> "video"
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        val items = listOf(
-            Triple("video", "🎬 ${stringResource(R.string.preset_video)}", onSelectVideo),
-            Triple("podcast", "🎧 ${stringResource(R.string.preset_podcast)}", onSelectPodcast),
-            Triple("study", "📖 ${stringResource(R.string.preset_study)}", onSelectStudy)
-        )
-        items.forEach { (key, label, onClick) ->
-            val selected = activeKey == key
-            val interactionSource = remember { MutableInteractionSource() }
-            GlassCard(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(42.dp)
-                    .tactilePressScale(interactionSource, pressedScale = 0.96f),
-                shape = RoundedCornerShape(14.dp),
-                borderAccent = if (selected) colors.mixerDubbing else null
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            role = Role.Button,
-                            onClick = onClick
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        color = if (selected) colors.textPrimary else colors.textSecondary,
-                        fontSize = 12.5.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1
-                    )
-                }
             }
         }
     }

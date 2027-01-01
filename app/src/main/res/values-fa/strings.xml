@@ -21,7 +21,6 @@
     <string name="btn_stop">توقف دوبله زنده</string>
     <string name="btn_start">شروع دوبله زنده</string>
     <string name="settings">تنظیمات</string>
-    <string name="settings_subtitle">ظاهر آنی · شبکه پس از تست اعمال می‌شود</string>
     <string name="gemini_api_key">کلید API جمینای</string>
     <string name="dubbing_volume">صدای هوش مصنوعی: %1$d%%</string>
     <string name="original_volume">صدای اصلی ویدیو: %1$d%%</string>
@@ -60,16 +59,11 @@
     <string name="subtitles_preview">رونوشت زنده</string>
     <string name="subtitles_waiting">در انتظار دریافت گفتار...</string>
 
-    <string name="preset_video">ویدیو</string>
-    <string name="preset_podcast">پادکست</string>
-    <string name="preset_study">آموزش</string>
-
     <string name="audio_mixer">میکسر دوگانه صدا</string>
     <string name="dubbed_voice_volume">دوبله هوش مصنوعی</string>
     <string name="original_media_volume">صدای اصلی</string>
     <string name="muted_label">بی‌صدا</string>
     <string name="original_zero_hint">نکته: صفر کردن صدای اصلی ممکن است در برخی گوشی‌ها ضبط داخلی را قطع کند</string>
-    <string name="transcript_coming_soon">آرشیو متن · به‌زودی</string>
     <string name="target_dialect">لهجه و گویش محلی</string>
     <string name="select_dialect">انتخاب لهجه (اختیاری)</string>
     <string name="standard_dialect">معیار</string>
@@ -81,7 +75,6 @@
 
     <!-- Appearance & Theme -->
     <string name="appearance_mode">پوسته نمایش</string>
-    <string name="appearance_overlay_note">زیرنویس شناور همیشه تاریک سینمایی است</string>
     <string name="theme_system">خودکار سیستم</string>
     <string name="theme_light">روشن</string>
     <string name="theme_dark">تاریک</string>
@@ -113,7 +106,6 @@
     <string name="custom_prompt_hint">مثلاً: اصطلاحات فنی انگلیسی را ترجمه نکن</string>
     <string name="prompt_templates_label">الگوهای سریع</string>
     <string name="badge_experimental">آزمایشی</string>
-    <string name="badge_coming_soon">به‌زودی</string>
     <string name="clear_text">پاک کردن</string>
 
     <string name="capture_backend_title">موتور ضبط صدای داخلی</string>
@@ -128,15 +120,6 @@
     <string name="subtitle_box_width">عرض کادر زیرنویس</string>
     <string name="preview_bright_scene">صحنه روشن</string>
     <string name="preview_dark_scene">صحنه تاریک</string>
-
-    <string name="labs_title">آزمایشگاه امکانات</string>
-    <string name="labs_desc">خواب هوشمند سکوت · محافظ پادکست · خروجی SRT</string>
-    <string name="labs_vad_title">خواب هوشمند سکوت (VAD)</string>
-    <string name="labs_vad_desc">توقف ارسال صدا هنگام توقف ویدیو برای حفظ سهمیه API</string>
-    <string name="labs_podcast_title">عدم توقف برنامه‌های پادکست</string>
-    <string name="labs_podcast_desc">جلوگیری از توقف خودکار Spotify و پادکست‌ها</string>
-    <string name="labs_transcript_title">آرشیو متن دوزبانه و خروجی SRT</string>
-    <string name="labs_transcript_desc">ذخیره کامل ترجمه جلسه برای مرور و خروجی</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">زیرنویس فعال شد · تغییر به حالت صدا + زیرنویس</string>

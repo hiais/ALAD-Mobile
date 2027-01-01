@@ -21,7 +21,6 @@
     <string name="btn_stop">Stop Live Dubbing</string>
     <string name="btn_start">Start Live Dubbing</string>
     <string name="settings">Settings</string>
-    <string name="settings_subtitle">Instant UI · Tap apply for network</string>
     <string name="gemini_api_key">Gemini API Key</string>
     <string name="dubbing_volume">AI Dubbing Volume: %1$d%%</string>
     <string name="original_volume">Original Video Volume: %1$d%%</string>
@@ -60,16 +59,11 @@
     <string name="subtitles_preview">Live Translation</string>
     <string name="subtitles_waiting">Listening for speech...</string>
 
-    <string name="preset_video">Video</string>
-    <string name="preset_podcast">Podcast</string>
-    <string name="preset_study">Study</string>
-
     <string name="audio_mixer">Dual Audio Mixer</string>
     <string name="dubbed_voice_volume">AI Dubbing</string>
     <string name="original_media_volume">Original Media</string>
     <string name="muted_label">Muted</string>
     <string name="original_zero_hint">Tip: 0% media volume may mute internal capture on some devices</string>
-    <string name="transcript_coming_soon">Transcript · Soon</string>
     <string name="target_dialect">Regional Accent / Dialect</string>
     <string name="select_dialect">Select Dialect (Optional)</string>
     <string name="standard_dialect">Standard</string>
@@ -81,7 +75,6 @@
 
     <!-- Appearance & Theme -->
     <string name="appearance_mode">Appearance</string>
-    <string name="appearance_overlay_note">Floating subtitles stay Cinema Dark</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -113,7 +106,6 @@
     <string name="custom_prompt_hint">e.g. Keep technical terms in English</string>
     <string name="prompt_templates_label">Quick Templates</string>
     <string name="badge_experimental">Beta</string>
-    <string name="badge_coming_soon">Soon</string>
     <string name="clear_text">Clear</string>
 
     <string name="capture_backend_title">Audio Capture Backend</string>
@@ -128,15 +120,6 @@
     <string name="subtitle_box_width">Box Width</string>
     <string name="preview_bright_scene">Bright</string>
     <string name="preview_dark_scene">Dark</string>
-
-    <string name="labs_title">Flagship Labs</string>
-    <string name="labs_desc">VAD silence sleep · Podcast focus · Transcript export</string>
-    <string name="labs_vad_title">Silence Sleep (VAD)</string>
-    <string name="labs_vad_desc">Pause audio upload when video pauses to save API quota</string>
-    <string name="labs_podcast_title">No-Pause Podcast Focus</string>
-    <string name="labs_podcast_desc">Prevent Spotify / podcast apps from auto-pausing</string>
-    <string name="labs_transcript_title">Session Transcript &amp; SRT Export</string>
-    <string name="labs_transcript_desc">Save full bilingual timeline for review and export</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">Subtitles enabled · switched to Voice + Sub</string>

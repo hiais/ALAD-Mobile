@@ -21,7 +21,6 @@
     <string name="btn_stop">إيقاف الدبلجة المباشرة</string>
     <string name="btn_start">بدء الدبلجة المباشرة</string>
     <string name="settings">الإعدادات</string>
-    <string name="settings_subtitle">المظهر فوري · الشبكة بعد الاختبار</string>
     <string name="gemini_api_key">مفتاح Gemini API</string>
     <string name="dubbing_volume">صوت دبلجة الذكاء الاصطناعي: %1$d%%</string>
     <string name="original_volume">صوت الفيديو الأصلي: %1$d%%</string>
@@ -60,16 +59,11 @@
     <string name="subtitles_preview">الترجمة الفورية</string>
     <string name="subtitles_waiting">جارٍ الاستماع للكلام...</string>
 
-    <string name="preset_video">فيديو</string>
-    <string name="preset_podcast">بودكاست</string>
-    <string name="preset_study">دراسة</string>
-
     <string name="audio_mixer">مازج الصوت المزدوج</string>
     <string name="dubbed_voice_volume">دبلجة AI</string>
     <string name="original_media_volume">الصوت الأصلي</string>
     <string name="muted_label">صامت</string>
     <string name="original_zero_hint">تلميح: ضبط الصوت الأصلي على 0% قد يكتم الالتقاط الداخلي في بعض الأجهزة</string>
-    <string name="transcript_coming_soon">النص الكامل · قريباً</string>
     <string name="target_dialect">اللهجة الإقليمية</string>
     <string name="select_dialect">اختر اللهجة (اختياري)</string>
     <string name="standard_dialect">فصحى</string>
@@ -81,7 +75,6 @@
 
     <!-- Appearance & Theme -->
     <string name="appearance_mode">المظهر</string>
-    <string name="appearance_overlay_note">تبقى الترجمة العائمة داكنة سينمائية</string>
     <string name="theme_system">النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
@@ -113,7 +106,6 @@
     <string name="custom_prompt_hint">مثال: أبقِ المصطلحات التقنية بالإنجليزية</string>
     <string name="prompt_templates_label">قوالب سريعة</string>
     <string name="badge_experimental">تجريبي</string>
-    <string name="badge_coming_soon">قريباً</string>
     <string name="clear_text">مسح</string>
 
     <string name="capture_backend_title">محرك التقاط الصوت الداخلي</string>
@@ -128,15 +120,6 @@
     <string name="subtitle_box_width">عرض مربع الترجمة</string>
     <string name="preview_bright_scene">مشهد ساطع</string>
     <string name="preview_dark_scene">مشهد داكن</string>
-
-    <string name="labs_title">مختبر الميزات</string>
-    <string name="labs_desc">سكون الصمت · حماية البودكاست · تصدير SRT</string>
-    <string name="labs_vad_title">سكون الصمت (VAD)</string>
-    <string name="labs_vad_desc">إيقاف إرسال الصوت عند توقف الفيديو لتوفير حصة API</string>
-    <string name="labs_podcast_title">عدم إيقاف تطبيقات البودكاست</string>
-    <string name="labs_podcast_desc">منع التوقف التلقائي لتطبيقات Spotify والبودكاست</string>
-    <string name="labs_transcript_title">سجل الترجمة الثنائية وتصدير SRT</string>
-    <string name="labs_transcript_desc">حفظ الخط الزمني الثنائي للجلسة للمراجعة والتصدير</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">تم تفعيل الترجمة · التبديل إلى صوت + ترجمة</string>

@@ -21,7 +21,6 @@
     <string name="btn_stop">Detener doblaje en vivo</string>
     <string name="btn_start">Iniciar doblaje en vivo</string>
     <string name="settings">Ajustes</string>
-    <string name="settings_subtitle">Interfaz instantánea · Red tras probar</string>
     <string name="gemini_api_key">Clave API de Gemini</string>
     <string name="dubbing_volume">Volumen de voz IA: %1$d%%</string>
     <string name="original_volume">Volumen original: %1$d%%</string>
@@ -60,16 +59,11 @@
     <string name="subtitles_preview">Traducción en vivo</string>
     <string name="subtitles_waiting">Escuchando voz...</string>
 
-    <string name="preset_video">Video</string>
-    <string name="preset_podcast">Pódcast</string>
-    <string name="preset_study">Estudio</string>
-
     <string name="audio_mixer">Mezclador dual de audio</string>
     <string name="dubbed_voice_volume">Voz IA</string>
     <string name="original_media_volume">Audio original</string>
     <string name="muted_label">Silenciado</string>
     <string name="original_zero_hint">Consejo: 0% de volumen original puede silenciar la captura interna en algunos dispositivos</string>
-    <string name="transcript_coming_soon">Transcripción · Pronto</string>
     <string name="target_dialect">Acento regional / Dialecto</string>
     <string name="select_dialect">Seleccionar dialecto (Opcional)</string>
     <string name="standard_dialect">Estándar</string>
@@ -81,7 +75,6 @@
 
     <!-- Appearance & Theme -->
     <string name="appearance_mode">Apariencia</string>
-    <string name="appearance_overlay_note">Los subtítulos flotantes siguen en modo cine oscuro</string>
     <string name="theme_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
@@ -113,7 +106,6 @@
     <string name="custom_prompt_hint">Ej.: Mantener los términos técnicos en inglés</string>
     <string name="prompt_templates_label">Plantillas rápidas</string>
     <string name="badge_experimental">Beta</string>
-    <string name="badge_coming_soon">Pronto</string>
     <string name="clear_text">Limpiar</string>
 
     <string name="capture_backend_title">Motor de captura de audio</string>
@@ -128,15 +120,6 @@
     <string name="subtitle_box_width">Ancho del cuadro</string>
     <string name="preview_bright_scene">Claro</string>
     <string name="preview_dark_scene">Oscuro</string>
-
-    <string name="labs_title">Laboratorio</string>
-    <string name="labs_desc">Reposo en silencio · Enfoque pódcast · Exportar SRT</string>
-    <string name="labs_vad_title">Reposo en silencio (VAD)</string>
-    <string name="labs_vad_desc">Pausa el envío de audio cuando el video se detiene para ahorrar cuota</string>
-    <string name="labs_podcast_title">No pausar apps de pódcast</string>
-    <string name="labs_podcast_desc">Evita que Spotify o apps de pódcast se pausen automáticamente</string>
-    <string name="labs_transcript_title">Transcripción bilingüe y exportación SRT</string>
-    <string name="labs_transcript_desc">Guarda la línea de tiempo bilingüe completa para revisar y exportar</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">Subtítulos activados · cambiado a Voz + Sub</string>

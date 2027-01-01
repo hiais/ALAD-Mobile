@@ -66,7 +66,7 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val _captureMode = MutableStateFlow(UserPreferencesRepository.CAPTURE_MODE_AUTO)
     val captureMode: StateFlow<String> = _captureMode.asStateFlow()
 
-    private val _voicePersona = MutableStateFlow("Puck")
+    private val _voicePersona = MutableStateFlow(UserPreferencesRepository.VOICE_AUTO)
     val voicePersona: StateFlow<String> = _voicePersona.asStateFlow()
 
     private val _dubbingMode = MutableStateFlow(UserPreferencesRepository.MODE_HYBRID)

@@ -132,7 +132,7 @@ Unlike traditional subtitle apps or delayed translators, ALAD delivers **zero-la
 
 ### 🎛️ 2. Decoupled Floating Controller & Cinema Subtitles
 - **Independent Lifecycles:** Toggle the floating controller capsule on/off without hiding live floating subtitles in Hybrid or Subtitles-Only modes.
-- **👆 Double-Tap & Edge-Tuck Capsule:** Double-tap to start/stop dubbing, quick-toggle mute/subtitles, and auto-tuck to screen edge when idle.
+- **Edge-Tuck 3-Button Capsule:** Compact Start/Stop, AI Mute, and Subtitles On/Off controls that auto-tuck to the nearest screen edge after 3.5s idle.
 - **Zero-Bounce Cinema Subtitles:** Bottom-anchored fixed dual-slot viewport with crisp outline stroke, direct vertical dragging, independent portrait/landscape positions, and live font/opacity/width controls.
 - **Foreground & PiP Aware:** Automatically hides overlays and suspends animations inside ALAD+ or PiP transitions to save power.
 

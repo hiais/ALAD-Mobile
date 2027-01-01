@@ -21,7 +21,6 @@
     <string name="btn_stop">停止即時口譯</string>
     <string name="btn_start">開始即時口譯</string>
     <string name="settings">設定</string>
-    <string name="settings_subtitle">外觀即時生效 · 網路項目測試後生效</string>
     <string name="gemini_api_key">Gemini API Key</string>
     <string name="dubbing_volume">AI 配音音量: %1$d%%</string>
     <string name="original_volume">原影片音量: %1$d%%</string>
@@ -60,16 +59,11 @@
     <string name="subtitles_preview">即時翻譯字幕</string>
     <string name="subtitles_waiting">正在聆聽語音輸入...</string>
 
-    <string name="preset_video">看影片</string>
-    <string name="preset_podcast">聽 Podcast</string>
-    <string name="preset_study">學外語</string>
-
     <string name="audio_mixer">雙軌混音</string>
     <string name="dubbed_voice_volume">AI 配音</string>
     <string name="original_media_volume">原媒體聲</string>
     <string name="muted_label">已靜音</string>
     <string name="original_zero_hint">提示：部分機型原聲設為 0% 可能導致系統內錄靜音，建議保留 15%</string>
-    <string name="transcript_coming_soon">字幕本 · 即將推出</string>
     <string name="target_dialect">地區口音 / 方言</string>
     <string name="select_dialect">選擇方言（選填）</string>
     <string name="standard_dialect">標準</string>
@@ -81,7 +75,6 @@
 
     <!-- Appearance & Theme -->
     <string name="appearance_mode">外觀模式</string>
-    <string name="appearance_overlay_note">懸浮字幕維持影院暗色</string>
     <string name="theme_system">跟隨系統</string>
     <string name="theme_light">淺色</string>
     <string name="theme_dark">深色</string>
@@ -113,7 +106,6 @@
     <string name="custom_prompt_hint">例如：保留英文技術術語不要意譯</string>
     <string name="prompt_templates_label">快捷範本</string>
     <string name="badge_experimental">實驗</string>
-    <string name="badge_coming_soon">即將推出</string>
     <string name="clear_text">清空</string>
 
     <string name="capture_backend_title">音訊擷取後端</string>
@@ -128,15 +120,6 @@
     <string name="subtitle_box_width">字幕框寬度</string>
     <string name="preview_bright_scene">亮畫面</string>
     <string name="preview_dark_scene">暗畫面</string>
-
-    <string name="labs_title">旗艦實驗室</string>
-    <string name="labs_desc">靜音休眠省流 · Podcast 防暫停 · 字幕本匯出</string>
-    <string name="labs_vad_title">靜音休眠省流（VAD）</string>
-    <string name="labs_vad_desc">影片暫停即停止音訊上傳，節省 BYOK 額度</string>
-    <string name="labs_podcast_title">不搶占 Podcast 音訊焦點</string>
-    <string name="labs_podcast_desc">防止 Spotify / Podcast App 自動暫停</string>
-    <string name="labs_transcript_title">工作階段雙語字幕本 &amp; SRT 匯出</string>
-    <string name="labs_transcript_desc">保留本次完整雙語時間軸，支援回看與匯出</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">已開啟字幕，同步切換為「語音+字幕」模式</string>

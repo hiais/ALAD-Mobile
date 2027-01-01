@@ -21,7 +21,6 @@
     <string name="btn_stop">실시간 더빙 중지</string>
     <string name="btn_start">실시간 더빙 시작</string>
     <string name="settings">설정</string>
-    <string name="settings_subtitle">외관 즉시 적용 · 네트워크 항목은 테스트 후 적용</string>
     <string name="gemini_api_key">Gemini API 키</string>
     <string name="dubbing_volume">AI 더빙 음량: %1$d%%</string>
     <string name="original_volume">원본 영상 음량: %1$d%%</string>
@@ -60,16 +59,11 @@
     <string name="subtitles_preview">실시간 번역</string>
     <string name="subtitles_waiting">음성 입력을 기다리는 중...</string>
 
-    <string name="preset_video">영상</string>
-    <string name="preset_podcast">팟캐스트</string>
-    <string name="preset_study">어학 학습</string>
-
     <string name="audio_mixer">듀얼 오디오 믹서</string>
     <string name="dubbed_voice_volume">AI 더빙</string>
     <string name="original_media_volume">원본 미디어</string>
     <string name="muted_label">음소거</string>
     <string name="original_zero_hint" formatted="false">팁: 일부 기기에서는 원본 음량 0% 시 내부 녹음이 무음될 수 있어 15% 권장</string>
-    <string name="transcript_coming_soon">대본 기록 · 곧 출시</string>
     <string name="target_dialect">지역 억양 / 방언</string>
     <string name="select_dialect">방언 선택 (선택 사항)</string>
     <string name="standard_dialect">표준</string>
@@ -81,7 +75,6 @@
 
     <!-- Appearance & Theme -->
     <string name="appearance_mode">화면 테마</string>
-    <string name="appearance_overlay_note">플로팅 자막은 항상 시네마 다크 유지</string>
     <string name="theme_system">시스템</string>
     <string name="theme_light">라이트</string>
     <string name="theme_dark">다크</string>
@@ -113,7 +106,6 @@
     <string name="custom_prompt_hint">예: 영문 기술 용어는 원문 그대로 유지</string>
     <string name="prompt_templates_label">빠른 템플릿</string>
     <string name="badge_experimental">실험</string>
-    <string name="badge_coming_soon">예정</string>
     <string name="clear_text">지우기</string>
 
     <string name="capture_backend_title">오디오 캡처 방식</string>
@@ -128,15 +120,6 @@
     <string name="subtitle_box_width">자막 상자 너비</string>
     <string name="preview_bright_scene">밝은 화면</string>
     <string name="preview_dark_scene">어두운 화면</string>
-
-    <string name="labs_title">플래그십 랩스</string>
-    <string name="labs_desc">무음 절전 · 팟캐스트 보호 · SRT 내보내기</string>
-    <string name="labs_vad_title">무음 절전 (VAD)</string>
-    <string name="labs_vad_desc">영상 일시정지 시 오디오 업로드를 멈춰 API 사용량 절약</string>
-    <string name="labs_podcast_title">팟캐스트 자동 일시정지 방지</string>
-    <string name="labs_podcast_desc">Spotify 및 팟캐스트 앱의 자동 멈춤 방지</string>
-    <string name="labs_transcript_title">세션 이중 자막 기록 &amp; SRT 내보내기</string>
-    <string name="labs_transcript_desc">전체 이중 언어 타임라인을 저장하여 복습 및 내보내기</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">자막 켜짐 · 음성 + 자막 모드로 전환됨</string>

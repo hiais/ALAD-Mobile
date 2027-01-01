@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 
 private enum class ActiveSettingsSheet {
-    NONE, LANGUAGE, CONNECTION, PROMPT, CAPTURE, SUBTITLE_STYLE, LABS
+    NONE, LANGUAGE, CONNECTION, PROMPT, CAPTURE, SUBTITLE_STYLE
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -190,9 +190,6 @@ fun SettingsScreen(
                 onDismiss = { activeSheet = ActiveSettingsSheet.NONE }
             )
         }
-        ActiveSettingsSheet.LABS -> {
-            FlagshipLabsSheet(onDismiss = { activeSheet = ActiveSettingsSheet.NONE })
-        }
         ActiveSettingsSheet.NONE -> Unit
     }
 
@@ -218,19 +215,12 @@ fun SettingsScreen(
                             tint = colors.textPrimary,
                             size = 42.dp
                         )
-                        Column {
-                            Text(
-                                text = stringResource(R.string.settings),
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                fontSize = 19.sp
-                            )
-                            Text(
-                                text = stringResource(R.string.settings_subtitle),
-                                color = colors.textMuted,
-                                fontSize = 11.sp
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.settings),
+                            fontWeight = FontWeight.Bold,
+                            color = colors.textPrimary,
+                            fontSize = 19.sp
+                        )
                     }
                 }
             }
@@ -251,7 +241,7 @@ fun SettingsScreen(
                         .padding(horizontal = 18.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Card 1: General — Appearance Mode & App Language
+                    // Card 1: Display & Subtitles — Appearance Mode, App Language, Floating Subtitle Style
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp)
@@ -261,23 +251,12 @@ fun SettingsScreen(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.appearance_mode),
-                                        color = colors.textPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.appearance_overlay_note),
-                                        color = colors.textMuted,
-                                        fontSize = 11.sp
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(R.string.appearance_mode),
+                                    color = colors.textPrimary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
 
                                 val options = listOf(
                                     UserPreferencesRepository.THEME_SYSTEM to stringResource(R.string.theme_system),
@@ -308,10 +287,17 @@ fun SettingsScreen(
                                 badgeColor = colors.textSecondary,
                                 onClick = { activeSheet = ActiveSettingsSheet.LANGUAGE }
                             )
+
+                            HorizontalDivider(color = colors.divider, thickness = 1.dp)
+
+                            SubtitleStyleSettingsRow(
+                                viewModel = viewModel,
+                                onClick = { activeSheet = ActiveSettingsSheet.SUBTITLE_STYLE }
+                            )
                         }
                     }
 
-                    // Card 2: AI Connection, Translation Prompt, and Audio Capture (cleanly separated rows)
+                    // Card 2: AI Connection, Translation Prompt, and Audio Capture
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp)
@@ -328,7 +314,7 @@ fun SettingsScreen(
 
                             HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
-                            // Row 2: Translation Prompt / Glossary (cleanly separated from capture)
+                            // Row 2: Translation Prompt / Glossary
                             SettingsActionRow(
                                 title = stringResource(R.string.prompt_glossary_title),
                                 subtitle = customPrompt.ifBlank { stringResource(R.string.prompt_glossary_empty) },
@@ -337,7 +323,7 @@ fun SettingsScreen(
 
                             HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
-                            // Row 3: Audio Capture Backend (cleanly separated from glossary)
+                            // Row 3: Audio Capture Backend
                             val isAutoCapture = captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO
                             SettingsActionRow(
                                 title = stringResource(R.string.capture_backend_title),
@@ -348,29 +334,6 @@ fun SettingsScreen(
                                     refreshShizukuAsync()
                                     activeSheet = ActiveSettingsSheet.CAPTURE
                                 }
-                            )
-                        }
-                    }
-
-                    // Card 3: Floating Subtitle Style (WYSIWYG) & Flagship Labs (Experimental / Coming Soon)
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            SubtitleStyleSettingsRow(
-                                viewModel = viewModel,
-                                onClick = { activeSheet = ActiveSettingsSheet.SUBTITLE_STYLE }
-                            )
-
-                            HorizontalDivider(color = colors.divider, thickness = 1.dp)
-
-                            SettingsActionRow(
-                                title = stringResource(R.string.labs_title),
-                                subtitle = stringResource(R.string.labs_desc),
-                                badgeText = "${stringResource(R.string.badge_experimental)} / ${stringResource(R.string.badge_coming_soon)}",
-                                badgeColor = colors.statusWarn,
-                                onClick = { activeSheet = ActiveSettingsSheet.LABS }
                             )
                         }
                     }
@@ -1167,112 +1130,6 @@ private fun StyleSliderRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(30.dp)
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FlagshipLabsSheet(onDismiss: () -> Unit) {
-    val colors = ALADThemeTokens.colors
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = colors.sheetSurface,
-        scrimColor = colors.scrim,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.labs_title),
-                    color = colors.textPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                TextButton(onClick = onDismiss) {
-                    Text(
-                        text = stringResource(R.string.close),
-                        color = colors.mixerDubbing,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            LabsRoadmapItem(
-                title = stringResource(R.string.labs_vad_title),
-                desc = stringResource(R.string.labs_vad_desc),
-                badge = stringResource(R.string.badge_experimental)
-            )
-            LabsRoadmapItem(
-                title = stringResource(R.string.labs_podcast_title),
-                desc = stringResource(R.string.labs_podcast_desc),
-                badge = stringResource(R.string.badge_experimental)
-            )
-            LabsRoadmapItem(
-                title = stringResource(R.string.labs_transcript_title),
-                desc = stringResource(R.string.labs_transcript_desc),
-                badge = stringResource(R.string.badge_coming_soon)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-private fun LabsRoadmapItem(
-    title: String,
-    desc: String,
-    badge: String
-) {
-    val colors = ALADThemeTokens.colors
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.subtleFill)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = title,
-                color = colors.textPrimary,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(colors.statusWarnBg)
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = badge,
-                    color = colors.statusWarn,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-        Text(
-            text = desc,
-            color = colors.textMuted,
-            fontSize = 12.sp,
-            lineHeight = 17.sp
         )
     }
 }
