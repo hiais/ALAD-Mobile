@@ -834,36 +834,28 @@ private fun LiveHeroCard(
                 modifier = Modifier.height(42.dp)
             )
 
-            if (liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())) {
-                if (showDualSubtitles && liveSourceSubtitleText.isNotEmpty()) {
-                    Text(
-                        text = liveSourceSubtitleText,
-                        color = colors.textSecondary,
-                        fontSize = 11.5.sp,
-                        lineHeight = 15.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (liveSubtitleText.isNotEmpty()) {
-                    Text(
-                        text = liveSubtitleText,
-                        color = colors.textPrimary,
-                        fontSize = 13.5.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            } else {
+            val hasSubtitleContent = liveSubtitleText.isNotEmpty() || (showDualSubtitles && liveSourceSubtitleText.isNotEmpty())
+            if (showDualSubtitles) {
                 Text(
-                    text = stringResource(R.string.subtitles_waiting),
-                    color = colors.textMuted,
-                    fontSize = 12.sp,
-                    maxLines = 1
+                    text = liveSourceSubtitleText,
+                    color = colors.textSecondary,
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
+                    minLines = 1,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            Text(
+                text = if (hasSubtitleContent) liveSubtitleText else stringResource(R.string.subtitles_waiting),
+                color = if (hasSubtitleContent) colors.textPrimary else colors.textMuted,
+                fontSize = 13.5.sp,
+                lineHeight = 19.sp,
+                fontWeight = if (hasSubtitleContent) FontWeight.SemiBold else FontWeight.Normal,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/hiais/ALAD-Mobile/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.3.0_Release-FF5722?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" /></a>
+  <a href="https://github.com/hiais/ALAD-Mobile/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.3.1_Release-FF5722?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" /></a>
   &nbsp;
   <a href="https://github.com/hiais/ALAD-Mobile/releases"><img src="https://img.shields.io/github/downloads/hiais/ALAD-Mobile/total?style=for-the-badge&logo=github&logoColor=white&color=2ea44f" alt="Total Downloads" /></a>
 </p>
@@ -106,7 +106,18 @@ Unlike traditional subtitle apps or delayed translators, ALAD delivers **zero-la
 
 ---
 
-## 🌟 What's New in v1.3.0 (ALAD+)
+## 🌟 What's New in v1.3.1 (ALAD+)
+
+**ALAD+ v1.3.1** (`com.alad.plus`) refines audio quality, overlay ergonomics, and stability on top of v1.3.0:
+
+| Improvement | Description |
+|---|---|
+| 🎵 **Cleaner Dubbing Timbre & Resampling** | Switched playback content type to `CONTENT_TYPE_MOVIE`, refined gain headroom, and upgraded 48kHz → 16kHz downsampling to a 21-tap FIR filter. |
+| 🎛️ **Slimmer Capsule & Direct-Drag Subtitles** | Floating controller capsule slimmed to 3 calm buttons with 3.5s auto-tuck; cinema subtitles drop borders/dividers for direct vertical drag; notification simplified to Stop-only. |
+| 🛡️ **MediaProjection & UI Stability** | Hardened `MediaProjection` consent, callback lifecycle, and volume policy; defaulted voice persona to `AUTO`; fixed subtitle preview height jump in `MainScreen`; added conditional reset in Subtitle Style sheet. |
+
+<details>
+<summary><b>v1.3.0 Highlights (ALAD+)</b></summary>
 
 **ALAD+ v1.3.0** (`com.alad.plus`) brings a complete audio, overlay, localization, and reliability overhaul:
 
@@ -119,6 +130,8 @@ Unlike traditional subtitle apps or delayed translators, ALAD delivers **zero-la
 | 🗣️ **8-Language In-App Switcher & System Integration** | Instant UI switching across **English, 简体中文, 繁體中文, 日本語, 한국어, Español, فارسی, العربية**, Light/Dark/System themes, Adaptive Icon, Quick Settings Tile, and localized foreground notifications. |
 | ⚡ **R8 Shrinking, Stability & Power** | R8 minification & resource shrinking (~2.9 MB signed APK), serialized async session teardown, automatic `AudioTrack` recovery on Bluetooth/route changes, and a 3s digital-silence gate saving ~98% idle upstream bandwidth. |
 | 📦 **Side-by-Side Package (`com.alad.plus`)** | Rebranded to **ALAD+** with independent application ID so it installs cleanly alongside legacy `com.alad.app` builds. |
+
+</details>
 
 ---
 
@@ -187,7 +200,7 @@ Unlike traditional subtitle apps or delayed translators, ALAD delivers **zero-la
 
 ### Quick Installation
 1. Go to the [Releases](https://github.com/hiais/ALAD-Mobile/releases/latest) page.
-2. Download **`ALAD-Plus-v1.3.0.apk`**.
+2. Download **`ALAD-Plus-v1.3.1.apk`**.
 3. Install the APK on your device (`com.alad.plus` installs side-by-side without overwriting legacy `com.alad.app`).
 4. Open ALAD+, tap ⚙️ **Settings**, paste your **Gemini API Key** (and optional WSS proxy), tap **Apply & Test**, and pick your preferred **Voice Persona** (or **Auto · Match Original**).
 5. Select your target language and dialect on the main screen, tap **Start Dubbing** (or use the Quick Settings Tile), and enjoy!
@@ -290,6 +303,7 @@ flowchart TD
 - [x] **v1.2.0:** Dual Live Subtitles (Simultaneous Source Speech + Translated Subtitles)
 - [x] **v1.2.0:** Zero-Interruption architecture & liquid glass visual polish
 - [x] **v1.3.0 (ALAD+):** Shizuku 48kHz `LOOP_BACK` dual-track `USAGE_MEDIA` mixer, Auto voice replication, decoupled cinema subtitles, custom WSS proxy/models, 8-language UI switcher, QS Tile, R8 shrinking & power hardening
+- [x] **v1.3.1 (ALAD+):** 21-tap FIR downsampler & `CONTENT_TYPE_MOVIE` timbre tuning, 3-button auto-tuck capsule, borderless direct-drag subtitles, hardened `MediaProjection` lifecycle & volume policy, UI/stability fixes
 - [ ] **v1.4.0:** Bluetooth headset microphone input support & automatic Shizuku `LOOP_BACK_RENDER` fallback
 
 ---
