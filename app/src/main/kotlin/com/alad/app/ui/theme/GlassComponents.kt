@@ -508,6 +508,7 @@ fun <T> SpringSegmentedControl(
 }
 
 val CINEMA_SUBTITLE_CORNER_DP = 12.dp
+val CINEMA_SUBTITLE_GAP_DP = 4.dp
 
 fun cinemaSourceFontSp(targetFontSize: Float): Float =
     (targetFontSize - 2.5f).coerceAtLeast(10f)
@@ -589,23 +590,6 @@ fun CinemaSubtitleText(
             textAlign = textAlign,
             style = TextStyle(shadow = shadow),
             modifier = modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Composable
-fun CinemaSubtitleDivider(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.22f)
-                .height(1.dp)
-                .background(OverlayCinemaColors.SubtitleDivider)
         )
     }
 }

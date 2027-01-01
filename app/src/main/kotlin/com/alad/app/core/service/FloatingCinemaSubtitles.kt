@@ -4,12 +4,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,7 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.CINEMA_SUBTITLE_CORNER_DP
-import com.alad.app.ui.theme.CinemaSubtitleDivider
+import com.alad.app.ui.theme.CINEMA_SUBTITLE_GAP_DP
 import com.alad.app.ui.theme.CinemaSubtitleText
 import com.alad.app.ui.theme.OverlayCinemaColors
 import com.alad.app.ui.theme.cinemaSourceFontSp
@@ -110,15 +109,6 @@ private fun FloatingCinemaSubtitlesContent(
     val hasAnyText = hasSourceText || hasTargetText
     val shouldRenderCard = hasAnyText || isErrorOrReconnecting
 
-    val borderMod = if (subtitleBgAlpha >= 0.15f) {
-        Modifier.border(
-            BorderStroke(1.dp, OverlayCinemaColors.SubtitleBorder),
-            shape = RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP)
-        )
-    } else {
-        Modifier
-    }
-
     val dragMod = Modifier.pointerInput(Unit) {
         detectDragGestures(
             onDragStart = { onDragStart() },
@@ -140,7 +130,6 @@ private fun FloatingCinemaSubtitlesContent(
                 .width(effectiveWidth)
                 .clip(RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP))
                 .background(OverlayCinemaColors.SubtitleBgBase.copy(alpha = subtitleBgAlpha))
-                .then(borderMod)
                 .then(dragMod)
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
@@ -158,7 +147,7 @@ private fun FloatingCinemaSubtitlesContent(
                 }
                 val targetSlotHeight = with(density) { (targetLineSp * 2.08f).toDp() }
                 val totalContentHeight = if (showDualSubtitles) {
-                    sourceSlotHeight + 7.dp + targetSlotHeight
+                    sourceSlotHeight + CINEMA_SUBTITLE_GAP_DP + targetSlotHeight
                 } else {
                     targetSlotHeight
                 }
@@ -227,7 +216,7 @@ private fun FloatingCinemaSubtitlesContent(
                                         }
                                     }
 
-                                    CinemaSubtitleDivider()
+                                    Spacer(modifier = Modifier.height(CINEMA_SUBTITLE_GAP_DP))
                                 }
 
                                 Box(

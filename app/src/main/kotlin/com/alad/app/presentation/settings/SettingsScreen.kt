@@ -1035,7 +1035,7 @@ private fun SubtitleStyleSheet(
                     }
                 }
 
-                // Live Preview Subtitle Card (Always Cinema Dark tokens — 100% parity with live overlay)
+                // Live Preview Subtitle (Always Cinema Dark tokens — 100% parity with live overlay)
                 val widthFraction = ((widthDp - 240f) / 180f).coerceIn(0f, 1f) * 0.32f + 0.62f
                 val sourceFontSp = cinemaSourceFontSp(fontSize)
                 Box(
@@ -1043,16 +1043,6 @@ private fun SubtitleStyleSheet(
                         .fillMaxWidth(widthFraction)
                         .clip(RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP))
                         .background(OverlayCinemaColors.SubtitleBgBase.copy(alpha = bgAlpha))
-                        .then(
-                            if (bgAlpha >= 0.15f) {
-                                Modifier.border(
-                                    BorderStroke(1.dp, OverlayCinemaColors.SubtitleBorder),
-                                    RoundedCornerShape(CINEMA_SUBTITLE_CORNER_DP)
-                                )
-                            } else {
-                                Modifier
-                            }
-                        )
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1066,7 +1056,7 @@ private fun SubtitleStyleSheet(
                                 fontWeight = FontWeight.Normal,
                                 bgAlpha = bgAlpha
                             )
-                            CinemaSubtitleDivider()
+                            Spacer(modifier = Modifier.height(CINEMA_SUBTITLE_GAP_DP))
                         }
                         CinemaSubtitleText(
                             text = stringResource(R.string.subtitles_preview),
