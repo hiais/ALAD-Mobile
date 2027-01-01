@@ -65,4 +65,41 @@ if [ "$failed" -ne 0 ]; then
     exit 1
 fi
 
+# 3. Non-blocking reminders for docs/changelog sync
+has_agents_md=0
+has_changelog=0
+needs_agents_note=0
+needs_changelog_note=0
+
+old_ifs=$IFS
+IFS='
+'
+for file in $staged_files; do
+    case "$file" in
+        AGENTS.md) has_agents_md=1 ;;
+        CHANGELOG.md) has_changelog=1 ;;
+        app/src/main/AndroidManifest.xml|app/proguard-rules.pro|.github/workflows/build.yml|app/build.gradle.kts)
+            needs_agents_note=1
+            ;;
+        app/src/main/kotlin/com/alad/app/core/*)
+            needs_agents_note=1
+            ;;
+    esac
+done
+IFS=$old_ifs
+
+if [ "$needs_agents_note" -eq 1 ] && [ "$has_agents_md" -eq 0 ]; then
+    echo "[pre-commit] NOTE: Structural/contract files changed without updating AGENTS.md — double-check if Snapshot or Hard Invariants need updating." >&2
+fi
+
+if printf '%s\n' "$staged_files" | grep -qx 'app/build.gradle.kts'; then
+    if git diff --cached -U0 -- app/build.gradle.kts | grep -Eq '^\+.*version(Code|Name)[[:space:]]*='; then
+        needs_changelog_note=1
+    fi
+fi
+
+if [ "$needs_changelog_note" -eq 1 ] && [ "$has_changelog" -eq 0 ]; then
+    echo "[pre-commit] NOTE: App version changed without updating CHANGELOG.md." >&2
+fi
+
 exit 0
