@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -62,6 +63,7 @@ fun SettingsScreen(
     val modelName by viewModel.modelName.collectAsState()
     val customPrompt by viewModel.customPrompt.collectAsState()
     val captureMode by viewModel.captureMode.collectAsState()
+    val autoCheckUpdates by viewModel.autoCheckUpdates.collectAsState()
     val testState by viewModel.connectionTestState.collectAsState()
 
     val colors = ALADThemeTokens.colors
@@ -349,16 +351,64 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp)
                     ) {
-                        SettingsActionRow(
-                            title = stringResource(R.string.update_check_title),
-                            subtitle = stringResource(R.string.update_check_desc),
-                            badgeText = versionInfo,
-                            badgeColor = colors.textSecondary,
-                            onClick = {
-                                haptic.tick()
-                                onCheckUpdates()
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            SettingsActionRow(
+                                title = stringResource(R.string.update_check_title),
+                                subtitle = stringResource(R.string.update_check_desc),
+                                badgeText = versionInfo,
+                                badgeColor = colors.textSecondary,
+                                onClick = {
+                                    haptic.tick()
+                                    onCheckUpdates()
+                                }
+                            )
+
+                            HorizontalDivider(color = colors.divider, thickness = 1.dp)
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(
+                                        value = autoCheckUpdates,
+                                        role = Role.Switch,
+                                        onValueChange = { enabled ->
+                                            haptic.tick()
+                                            viewModel.updateAutoCheckUpdates(enabled)
+                                        }
+                                    )
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.update_auto_check_title),
+                                        color = colors.textPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = stringResource(R.string.update_auto_check_desc),
+                                        color = colors.textMuted,
+                                        fontSize = 11.5.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Switch(
+                                    checked = autoCheckUpdates,
+                                    onCheckedChange = null,
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = colors.mixerDubbing
+                                    )
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }

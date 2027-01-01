@@ -146,6 +146,8 @@
     <string name="toast_shizuku_fallback">مجوز Shizuku رد شد، استفاده از ضبط استاندارد</string>
     <string name="update_check_title">بررسی به‌روزرسانی</string>
     <string name="update_check_desc">بررسی نسخه جدیدتر در GitHub Releases</string>
+    <string name="update_auto_check_title">بررسی خودکار هنگام اجرا</string>
+    <string name="update_auto_check_desc">بررسی روزانه GitHub Releases (به‌طور پیش‌فرض خاموش)</string>
     <string name="update_dialog_title">به‌روزرسانی برنامه</string>
     <string name="update_checking">در حال بررسی به‌روزرسانی...</string>
     <string name="update_up_to_date">شما از آخرین نسخه استفاده می‌کنید (v%1$s).</string>

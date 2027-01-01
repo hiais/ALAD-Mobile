@@ -51,6 +51,7 @@ class UserPreferencesRepository(private val context: Context) {
         val SUBTITLE_WIDTH_DP = intPreferencesKey("subtitle_width_dp")
 
         // App update check persistence
+        val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
         val LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
         val SKIPPED_UPDATE_TAG = stringPreferencesKey("skipped_update_tag")
 
@@ -118,6 +119,7 @@ class UserPreferencesRepository(private val context: Context) {
     val subtitleFontSizeFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_FONT_SIZE] ?: DEFAULT_SUBTITLE_FONT_SIZE }.distinctUntilChanged()
     val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: DEFAULT_SUBTITLE_BG_ALPHA }.distinctUntilChanged()
     val subtitleWidthDpFlow: Flow<Int> = context.dataStore.data.map { it[SUBTITLE_WIDTH_DP] ?: DEFAULT_SUBTITLE_WIDTH_DP }.distinctUntilChanged()
+    val autoCheckUpdatesFlow: Flow<Boolean> = context.dataStore.data.map { it[AUTO_CHECK_UPDATES] ?: false }.distinctUntilChanged()
     val lastUpdateCheckMsFlow: Flow<Long> = context.dataStore.data.map { it[LAST_UPDATE_CHECK_MS] ?: 0L }.distinctUntilChanged()
     val skippedUpdateTagFlow: Flow<String> = context.dataStore.data.map { it[SKIPPED_UPDATE_TAG] ?: "" }.distinctUntilChanged()
 
@@ -171,6 +173,9 @@ class UserPreferencesRepository(private val context: Context) {
             it[SUBTITLE_BG_ALPHA] = bgAlpha.coerceIn(0.0f, 0.95f)
             it[SUBTITLE_WIDTH_DP] = widthDp.coerceIn(240, 420)
         }
+    }
+    suspend fun updateAutoCheckUpdates(enabled: Boolean) {
+        context.dataStore.edit { it[AUTO_CHECK_UPDATES] = enabled }
     }
     suspend fun updateLastUpdateCheckMs(timestampMs: Long) {
         context.dataStore.edit { it[LAST_UPDATE_CHECK_MS] = timestampMs }

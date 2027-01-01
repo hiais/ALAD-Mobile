@@ -71,10 +71,12 @@ object AppUpdateChecker {
     }
 
     internal fun shouldAutoCheck(
+        enabled: Boolean,
         lastCheckMs: Long,
         nowMs: Long,
         intervalMs: Long = AUTO_CHECK_INTERVAL_MS
     ): Boolean {
+        if (!enabled) return false
         if (lastCheckMs <= 0L) return true
         return (nowMs - lastCheckMs) >= intervalMs
     }

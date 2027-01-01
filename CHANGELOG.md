@@ -3,6 +3,16 @@
 All notable changes to **ALAD+** (`com.alad.plus`) are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.4] - 2027-01-01
+
+### Added
+- Visible **Auto-check on startup** toggle in Settings (off by default, opt-in) controlling the 24-hour GitHub Releases background check; manual **Check for Updates** remains available anytime
+- Obtainium subscription instructions in `README.md` and `README-zh.md`, plus dynamic latest-release download badge
+- Fastlane store metadata (`fastlane/metadata/android/en-US` with icon and screenshots, and `zh-CN` text) for F-Droid / IzzyOnDroid compatibility
+
+### Changed
+- Startup update checks are now disabled by default until explicitly enabled by the user
+
 ## [1.3.3] - 2027-01-01
 
 ### Added

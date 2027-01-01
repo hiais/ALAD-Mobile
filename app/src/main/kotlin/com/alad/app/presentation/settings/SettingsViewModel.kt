@@ -81,6 +81,9 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val _subtitleWidthDp = MutableStateFlow(UserPreferencesRepository.DEFAULT_SUBTITLE_WIDTH_DP)
     val subtitleWidthDp: StateFlow<Int> = _subtitleWidthDp.asStateFlow()
 
+    private val _autoCheckUpdates = MutableStateFlow(false)
+    val autoCheckUpdates: StateFlow<Boolean> = _autoCheckUpdates.asStateFlow()
+
     private val _connectionTestState = MutableStateFlow<ConnectionTestState>(ConnectionTestState.Idle)
     val connectionTestState: StateFlow<ConnectionTestState> = _connectionTestState.asStateFlow()
 
@@ -98,6 +101,7 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
                 _subtitleFontSize.value = repository.subtitleFontSizeFlow.first()
                 _subtitleBgAlpha.value = repository.subtitleBgAlphaFlow.first()
                 _subtitleWidthDp.value = repository.subtitleWidthDpFlow.first()
+                _autoCheckUpdates.value = repository.autoCheckUpdatesFlow.first()
             } catch (e: Exception) {
                 Log.e("SettingsViewModel", "Failed to load preferences", e)
             }
@@ -123,6 +127,11 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     fun updateCaptureMode(mode: String) {
         _captureMode.value = mode
         viewModelScope.launch(exceptionHandler) { repository.updateCaptureMode(mode) }
+    }
+
+    fun updateAutoCheckUpdates(enabled: Boolean) {
+        _autoCheckUpdates.value = enabled
+        viewModelScope.launch(exceptionHandler) { repository.updateAutoCheckUpdates(enabled) }
     }
 
     fun updateShowDualSubtitles(show: Boolean) {

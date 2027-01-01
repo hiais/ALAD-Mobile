@@ -146,6 +146,8 @@
     <string name="toast_shizuku_fallback">تم رفض Shizuku، التبديل إلى الالتقاط القياسي</string>
     <string name="update_check_title">التحقق من التحديثات</string>
     <string name="update_check_desc">التحقق من الإصدارات الجديدة على GitHub Releases</string>
+    <string name="update_auto_check_title">التحقق التلقائي عند التشغيل</string>
+    <string name="update_auto_check_desc">التحقق يوميًا من GitHub Releases (متوقف افتراضيًا)</string>
     <string name="update_dialog_title">تحديث التطبيق</string>
     <string name="update_checking">جارٍ التحقق من التحديثات...</string>
     <string name="update_up_to_date">أنت تستخدم أحدث إصدار (v%1$s).</string>

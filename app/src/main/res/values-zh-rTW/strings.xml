@@ -146,6 +146,8 @@
     <string name="toast_shizuku_fallback">Shizuku 授權未通過，將改用標準螢幕擷取</string>
     <string name="update_check_title">檢查更新</string>
     <string name="update_check_desc">從 GitHub Releases 檢查新版本</string>
+    <string name="update_auto_check_title">啟動時自動檢查更新</string>
+    <string name="update_auto_check_desc">每天自動檢查 GitHub Releases（預設關閉）</string>
     <string name="update_dialog_title">應用程式更新</string>
     <string name="update_checking">正在檢查更新...</string>
     <string name="update_up_to_date">目前已是最新版本（v%1$s）。</string>

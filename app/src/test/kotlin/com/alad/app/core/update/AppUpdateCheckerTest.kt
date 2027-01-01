@@ -56,11 +56,13 @@ class AppUpdateCheckerTest {
     }
 
     @Test
-    fun shouldAutoCheck_respects24HourInterval() {
+    fun shouldAutoCheck_respectsEnabledFlagAnd24HourInterval() {
         val now = 1_700_000_000_000L
-        assertTrue(AppUpdateChecker.shouldAutoCheck(0L, now))
-        assertFalse(AppUpdateChecker.shouldAutoCheck(now - 10_000L, now))
-        assertTrue(AppUpdateChecker.shouldAutoCheck(now - AppUpdateChecker.AUTO_CHECK_INTERVAL_MS, now))
+        assertFalse(AppUpdateChecker.shouldAutoCheck(false, 0L, now))
+        assertFalse(AppUpdateChecker.shouldAutoCheck(false, now - AppUpdateChecker.AUTO_CHECK_INTERVAL_MS, now))
+        assertTrue(AppUpdateChecker.shouldAutoCheck(true, 0L, now))
+        assertFalse(AppUpdateChecker.shouldAutoCheck(true, now - 10_000L, now))
+        assertTrue(AppUpdateChecker.shouldAutoCheck(true, now - AppUpdateChecker.AUTO_CHECK_INTERVAL_MS, now))
     }
 
     @Test

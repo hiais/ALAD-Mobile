@@ -84,8 +84,10 @@ object AppUpdateManager {
             try {
                 val now = System.currentTimeMillis()
                 if (!isManual) {
+                    val autoCheckEnabled = repository.autoCheckUpdatesFlow.first()
+                    if (!autoCheckEnabled) return@launch
                     val lastCheck = repository.lastUpdateCheckMsFlow.first()
-                    if (!AppUpdateChecker.shouldAutoCheck(lastCheck, now)) return@launch
+                    if (!AppUpdateChecker.shouldAutoCheck(autoCheckEnabled, lastCheck, now)) return@launch
                 } else {
                     _state.value = AppUpdateState.Checking
                     _showDialog.value = true
