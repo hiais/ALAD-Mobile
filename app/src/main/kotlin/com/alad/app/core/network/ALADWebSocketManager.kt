@@ -194,7 +194,7 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
         apiKey: String,
         sourceLang: String,
         targetLang: String,
-        voicePersona: String = "Puck",
+        voicePersona: String = UserPreferencesRepository.VOICE_AUTO,
         dubbingMode: String = "HYBRID",
         targetDialect: String = "",
         customWsUrl: String = "",
@@ -255,7 +255,13 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
                     customPrompt = params.customPrompt,
                     resumptionHandle = handle
                 )
-                Log.d(TAG, "Sending setup for model=${params.modelName}, target=${params.targetLang}")
+                val hasSpeechConfig = payload.optJSONObject("setup")
+                    ?.optJSONObject("generationConfig")
+                    ?.has("speechConfig") == true
+                Log.d(
+                    TAG,
+                    "Sending setup for model=${params.modelName}, target=${params.targetLang}, voice=${params.voicePersona}, speechConfig=$hasSpeechConfig"
+                )
                 webSocket.send(payload.toString())
             }
 
