@@ -71,7 +71,12 @@ fun FloatingControllerCapsule(
     val dockSide by dockSideFlow.collectAsState()
     val isRunning by DubbingSessionRepository.isDubbingRunning.collectAsState()
     val inForeground by DubbingSessionRepository.isAppInForeground.collectAsState()
-    val isControllerVisible = OverlayPolicy.shouldShowController(controllerEnabled, inForeground)
+    val isCaptureConsentActive by DubbingSessionRepository.isCaptureConsentActive.collectAsState()
+    val isControllerVisible = OverlayPolicy.shouldShowController(
+        controllerEnabled = controllerEnabled,
+        inForeground = inForeground,
+        captureConsentActive = isCaptureConsentActive
+    )
     val isSubtitleVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
     val dubbingMode by DubbingSessionRepository.dubbingMode.collectAsState()
     val isDubbingMuted by DubbingSessionRepository.isDubbingMuted.collectAsState()
@@ -87,11 +92,22 @@ fun FloatingControllerCapsule(
     var isDragging by remember { mutableStateOf(false) }
     var interactionTick by remember { mutableIntStateOf(0) }
 
-    // Reset edge-tuck when user disables controller so re-enabling opens expanded
-    LaunchedEffect(controllerEnabled) {
-        if (!controllerEnabled && isTucked) {
-            isTucked = false
-            onTuckedChanged(false)
+    // Reset transient drag state when hidden so auto-tuck never gets stuck if hidden mid-drag
+    LaunchedEffect(isControllerVisible) {
+        if (!isControllerVisible) {
+            isDragging = false
+            onCancelSnap()
+        }
+    }
+
+    // Reset edge-tuck and cancel any in-flight snap when controller is disabled or session stops
+    LaunchedEffect(controllerEnabled, isRunning) {
+        if (!controllerEnabled || !isRunning) {
+            onCancelSnap()
+            if (isTucked) {
+                isTucked = false
+                onTuckedChanged(false)
+            }
         }
     }
 
@@ -106,8 +122,10 @@ fun FloatingControllerCapsule(
         if (isRunning && !isTucked && isControllerVisible && !isDragging) {
             delay(AUTO_TUCK_DELAY_MS)
             onSnapToEdge {
-                isTucked = true
-                onTuckedChanged(true)
+                if (DubbingSessionRepository.isDubbingRunning.value && controllerEnabledFlow.value) {
+                    isTucked = true
+                    onTuckedChanged(true)
+                }
             }
         }
     }
@@ -215,6 +233,7 @@ fun FloatingControllerCapsule(
                     )
                 )
                 .clickable {
+                    onCancelSnap()
                     interactionTick++
                     haptic.confirm()
                     onToggle(isRunning)
@@ -244,6 +263,7 @@ fun FloatingControllerCapsule(
                 tint = if (isDubbingEffectivelyMuted) OverlayCinemaColors.StopRedEnd else Color.White.copy(alpha = 0.9f),
                 bg = if (isDubbingEffectivelyMuted) OverlayCinemaColors.StopRedEnd.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.09f),
                 onClick = {
+                    onCancelSnap()
                     interactionTick++
                     haptic.tick()
                     onToggleMute()
@@ -258,6 +278,7 @@ fun FloatingControllerCapsule(
                 tint = if (isSubtitleOn) OverlayCinemaColors.AccentCyan else Color.White.copy(alpha = 0.55f),
                 bg = if (isSubtitleOn) OverlayCinemaColors.AccentCyan.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.09f),
                 onClick = {
+                    onCancelSnap()
                     interactionTick++
                     haptic.tick()
                     onToggleSubtitle()

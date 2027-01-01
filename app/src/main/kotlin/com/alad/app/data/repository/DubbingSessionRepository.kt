@@ -36,6 +36,9 @@ object DubbingSessionRepository {
     private val _isAppInForeground = MutableStateFlow(false)
     val isAppInForeground: StateFlow<Boolean> = _isAppInForeground.asStateFlow()
 
+    private val _isCaptureConsentActive = MutableStateFlow(false)
+    val isCaptureConsentActive: StateFlow<Boolean> = _isCaptureConsentActive.asStateFlow()
+
     /**
      * True only when MainScreen is in foreground rendering live audio amplitude.
      * Allows capture thread to skip 25Hz RMS when the app is backgrounded.
@@ -182,6 +185,10 @@ object DubbingSessionRepository {
 
     fun setAppInForeground(inForeground: Boolean) {
         _isAppInForeground.value = inForeground
+    }
+
+    fun setCaptureConsentActive(active: Boolean) {
+        _isCaptureConsentActive.value = active
     }
 
     fun appendSubtitleText(textChunk: String) {

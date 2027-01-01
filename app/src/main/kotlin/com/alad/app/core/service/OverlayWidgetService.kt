@@ -59,10 +59,12 @@ class OverlayWidgetService : LifecycleService() {
 
         internal fun shouldShowController(
             controllerEnabled: Boolean,
-            inForeground: Boolean
+            inForeground: Boolean,
+            captureConsentActive: Boolean = false
         ): Boolean = OverlayPolicy.shouldShowController(
             controllerEnabled = controllerEnabled,
-            inForeground = inForeground
+            inForeground = inForeground,
+            captureConsentActive = captureConsentActive
         )
     }
 
@@ -679,15 +681,17 @@ class OverlayWidgetService : LifecycleService() {
             }
         }
 
-        // Decoupled controller visibility: show only when user enabled the controller capsule AND app is backgrounded
+        // Decoupled controller visibility: show only when user enabled the controller capsule,
+        // app is backgrounded, and no system MediaProjection consent dialog is currently active.
         lifecycleScope.launch {
             try {
                 combine(
                     prefsRepo.overlayEnabledFlow,
-                    DubbingSessionRepository.isAppInForeground
-                ) { enabled, inForeground ->
+                    DubbingSessionRepository.isAppInForeground,
+                    DubbingSessionRepository.isCaptureConsentActive
+                ) { enabled, inForeground, consentActive ->
                     controllerEnabledState.value = enabled
-                    shouldShowController(enabled, inForeground)
+                    shouldShowController(enabled, inForeground, consentActive)
                 }.collect { showController ->
                     if (!isControllerViewAttached) return@collect
                     if (!showController) {

@@ -842,8 +842,12 @@ private fun LiveHeroCard(
     val liveSubtitleText by viewModel.liveSubtitleText.collectAsState()
     val liveSourceSubtitleText by viewModel.liveSourceSubtitleText.collectAsState()
     val showDualSubtitles by viewModel.showDualSubtitles.collectAsState()
-    val headerLabel = if (activeBackend.isNotBlank()) {
-        "${stringResource(R.string.live_subtitles)} · $activeBackend"
+    val displayBackend = when {
+        activeBackend.equals("MediaProjection", ignoreCase = true) -> "MediaProj"
+        else -> activeBackend
+    }
+    val headerLabel = if (displayBackend.isNotBlank()) {
+        "${stringResource(R.string.live_subtitles)} · $displayBackend"
     } else {
         stringResource(R.string.live_subtitles)
     }
@@ -860,11 +864,12 @@ private fun LiveHeroCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Box(
                         modifier = Modifier
@@ -885,7 +890,9 @@ private fun LiveHeroCard(
                     text = "${localizedVoiceShortName(selectedVoice)} · ${localizedModeShortName(selectedMode)}",
                     color = colors.textMuted,
                     fontSize = 11.sp,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 185.dp)
                 )
             }
 

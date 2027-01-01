@@ -30,8 +30,9 @@ object OverlayPolicy {
 
     fun shouldShowController(
         controllerEnabled: Boolean,
-        inForeground: Boolean
-    ): Boolean = controllerEnabled && !inForeground
+        inForeground: Boolean,
+        captureConsentActive: Boolean = false
+    ): Boolean = controllerEnabled && !inForeground && !captureConsentActive
 
     fun resolveNearestDockSide(
         currentX: Int,

@@ -46,6 +46,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.alad.app.core.audio.AudioCaptureManager
 import com.alad.app.core.audio.shizuku.ShizukuHelper
 import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.service.AudioDubbingForegroundService
@@ -353,7 +354,7 @@ class MainActivity : ComponentActivity() {
 
     private fun launchScreenCapture() {
         val mediaProjectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        screenCaptureLauncher.launch(mediaProjectionManager.createScreenCaptureIntent())
+        screenCaptureLauncher.launch(AudioCaptureManager.createScreenCaptureIntent(mediaProjectionManager))
     }
 
     private fun startShizukuDubbingService() {

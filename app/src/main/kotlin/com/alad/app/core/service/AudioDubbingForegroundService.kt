@@ -27,6 +27,7 @@ import com.alad.app.core.audio.AudioCaptureManager
 import com.alad.app.core.audio.AudioCaptureSource
 import com.alad.app.core.audio.AudioPlayerManager
 import com.alad.app.core.audio.AudioUtils
+import com.alad.app.core.audio.MediaProjectionVolumePolicy
 import com.alad.app.core.audio.shizuku.ShizukuAudioCaptureSource
 import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.network.ALADWebSocketManager
@@ -52,7 +53,6 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
-import kotlin.math.pow
 
 class AudioDubbingForegroundService : Service() {
 
@@ -117,6 +117,8 @@ class AudioDubbingForegroundService : Service() {
     @Volatile
     private var mediaProjection: MediaProjection? = null
     @Volatile
+    private var mediaProjectionCallback: MediaProjection.Callback? = null
+    @Volatile
     private var captureSource: AudioCaptureSource? = null
     @Volatile
     private var audioPlayerManager: AudioPlayerManager? = null
@@ -154,11 +156,9 @@ class AudioDubbingForegroundService : Service() {
         isMuted = isMuted
     )
 
-    // Session-scoped STREAM_MUSIC volume baseline (captured once on session start, restored once on stop)
+    // Thread-safe session-scoped STREAM_MUSIC baseline/ducking policy (MediaProjection fallback only).
     // Decoupled from AudioPlayerManager lifecycle so switching HYBRID <-> SUBTITLE_ONLY never blasts volume.
-    private var sessionInitialMusicVolume: Int = -1
-    private var sessionMaxMusicVolume: Int = 15
-    private var lastAppliedMusicVolume: Int = -1
+    private val musicVolumePolicy = MediaProjectionVolumePolicy()
 
     private data class ConnectionConfig(
         val apiKey: String,
@@ -202,13 +202,26 @@ class AudioDubbingForegroundService : Service() {
                 }
             }
             ACTION_START -> {
-                startAsForeground(useMediaProjection = true)
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
                 @Suppress("DEPRECATION")
                 val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
                 if (resultCode != 0 && data != null) {
-                    startDubbingWithMediaProjection(resultCode, data)
+                    val promoted = try {
+                        startAsForeground(useMediaProjection = true)
+                        true
+                    } catch (e: SecurityException) {
+                        Log.e(TAG, "MediaProjection FGS promotion denied", e)
+                        startAsForeground(useMediaProjection = false)
+                        false
+                    }
+                    if (promoted) {
+                        startDubbingWithMediaProjection(resultCode, data)
+                    } else {
+                        DubbingSessionRepository.setConnectionStatus("Error: Screen capture permission expired")
+                        stopAndExit(preserveError = true)
+                    }
                 } else {
+                    startAsForeground(useMediaProjection = false)
                     DubbingSessionRepository.setConnectionStatus("Error: Capture permission missing")
                     stopAndExit(preserveError = true)
                 }
@@ -264,17 +277,22 @@ class AudioDubbingForegroundService : Service() {
             return
         }
 
-        // CRITICAL FOR ANDROID 14+: Register MediaProjection.Callback before starting capture
+        // CRITICAL FOR ANDROID 14+: Register MediaProjection.Callback before starting capture.
+        // Guard against stale callbacks from a previously stopped projection killing a newer session.
         val projectionCallback = object : MediaProjection.Callback() {
             override fun onStop() {
+                if (mediaProjection !== projection) return
                 Log.d(TAG, "MediaProjection stopped by system")
                 Handler(Looper.getMainLooper()).post {
-                    stopAndExit(preserveError = false)
+                    if (mediaProjection === projection) {
+                        stopAndExit(preserveError = false)
+                    }
                 }
             }
         }
         projection.registerCallback(projectionCallback, Handler(Looper.getMainLooper()))
         mediaProjection = projection
+        mediaProjectionCallback = projectionCallback
 
         val source = AudioCaptureManager().bind(projection, applicationInfo.uid)
         startDubbingSession(source)
@@ -716,6 +734,8 @@ class AudioDubbingForegroundService : Service() {
         okHttpClient = null
         val oldProjection = mediaProjection
         mediaProjection = null
+        val oldProjectionCallback = mediaProjectionCallback
+        mediaProjectionCallback = null
         lastNotificationSnapshot = null
 
         restoreSessionMusicBaseline()
@@ -731,6 +751,11 @@ class AudioDubbingForegroundService : Service() {
                     oldClient?.dispatcher?.executorService?.shutdown()
                     oldClient?.connectionPool?.evictAll()
                 } catch (_: Exception) {}
+                try {
+                    if (oldProjection != null && oldProjectionCallback != null) {
+                        oldProjection.unregisterCallback(oldProjectionCallback)
+                    }
+                } catch (_: Exception) {}
                 try { oldProjection?.stop() } catch (e: Exception) { Log.w(TAG, "Error stopping MediaProjection", e) }
             }
         }
@@ -739,15 +764,10 @@ class AudioDubbingForegroundService : Service() {
     private fun captureSessionMusicBaseline() {
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            sessionMaxMusicVolume = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
             val currentVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            sessionInitialMusicVolume = if (currentVol > 0) {
-                currentVol
-            } else {
-                (sessionMaxMusicVolume * 0.5f).toInt().coerceAtLeast(1)
-            }
-            lastAppliedMusicVolume = currentVol
-            Log.d(TAG, "Captured STREAM_MUSIC baseline: $sessionInitialMusicVolume / $sessionMaxMusicVolume")
+            val (restoreVol, safeMax) = musicVolumePolicy.captureBaseline(currentVol, maxVol)
+            Log.d(TAG, "Captured STREAM_MUSIC baseline: $restoreVol / $safeMax")
         } catch (e: Exception) {
             Log.w(TAG, "Failed to capture STREAM_MUSIC baseline", e)
         }
@@ -756,54 +776,36 @@ class AudioDubbingForegroundService : Service() {
     private fun applyOriginalMediaVolume(ratio: Float, isMuted: Boolean) {
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            if (sessionInitialMusicVolume <= 0) {
-                captureSessionMusicBaseline()
-            }
+            val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
             val currentSysVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            // If the user adjusted hardware volume buttons externally, apply an additive delta to the
-            // baseline (never divide by small ratios, which would explode baseline on stop/restore).
-            if (lastAppliedMusicVolume >= 0 && currentSysVol != lastAppliedMusicVolume) {
-                val delta = currentSysVol - lastAppliedMusicVolume
-                val updatedBaseline = (sessionInitialMusicVolume + delta)
-                    .coerceIn(1, sessionMaxMusicVolume)
-                Log.d(TAG, "Hardware volume changed externally ($lastAppliedMusicVolume -> $currentSysVol); shifted baseline $sessionInitialMusicVolume -> $updatedBaseline")
-                sessionInitialMusicVolume = updatedBaseline
-            }
-
-            val clampedRatio = ratio.coerceIn(0f, 1f)
-            val targetVol = if (isMuted || clampedRatio <= 0.005f) {
-                0
-            } else {
-                // Mild perceptual curve (ratio^0.65) prevents 25%-35% slider positions from
-                // dropping into the -60dB near-silent zone on OEM 160-step log volume scales.
-                val mapped = clampedRatio.toDouble().pow(0.65).toFloat()
-                (sessionInitialMusicVolume * mapped).toInt().coerceIn(1, sessionMaxMusicVolume)
-            }
-            if (targetVol != currentSysVol) {
+            val targetVol = musicVolumePolicy.computeTargetVolume(
+                currentSysVol = currentSysVol,
+                maxSysVol = maxVol,
+                ratio = ratio,
+                isMuted = isMuted
+            )
+            if (targetVol != null) {
                 am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
-                Log.d(TAG, "Applied STREAM_MUSIC: $currentSysVol -> $targetVol (ratio=$clampedRatio muted=$isMuted base=$sessionInitialMusicVolume)")
+                val actualAfter = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                musicVolumePolicy.recordAppliedVolume(actualAfter, currentSysVol)
+                Log.d(TAG, "Applied STREAM_MUSIC: $currentSysVol -> $targetVol (actual=$actualAfter ratio=${ratio.coerceIn(0f, 1f)} muted=$isMuted)")
             }
-            lastAppliedMusicVolume = targetVol
         } catch (e: Exception) {
             Log.w(TAG, "Error adjusting STREAM_MUSIC volume", e)
         }
     }
 
     private fun restoreSessionMusicBaseline() {
-        if (sessionInitialMusicVolume < 0) return
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             val currentSysVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            // Only restore if we were the ones holding ducked volume (avoid fighting manual hardware volume changes if already restored)
-            if (currentSysVol != sessionInitialMusicVolume) {
-                am.setStreamVolume(AudioManager.STREAM_MUSIC, sessionInitialMusicVolume, 0)
-                Log.d(TAG, "Restored STREAM_MUSIC baseline: $currentSysVol -> $sessionInitialMusicVolume")
+            val restoreVol = musicVolumePolicy.computeRestoreVolumeAndReset(currentSysVol)
+            if (restoreVol != null) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, restoreVol, 0)
+                Log.d(TAG, "Restored STREAM_MUSIC baseline: $currentSysVol -> $restoreVol")
             }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to restore STREAM_MUSIC baseline", e)
-        } finally {
-            sessionInitialMusicVolume = -1
-            lastAppliedMusicVolume = -1
         }
     }
 

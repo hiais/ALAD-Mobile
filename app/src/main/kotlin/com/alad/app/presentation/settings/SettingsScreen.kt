@@ -338,11 +338,12 @@ fun SettingsScreen(
                             HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
                             // Row 3: Audio Capture Backend (cleanly separated from glossary)
+                            val isAutoCapture = captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO
                             SettingsActionRow(
                                 title = stringResource(R.string.capture_backend_title),
-                                subtitle = shizukuSnapshot.label,
-                                badgeText = if (captureMode == UserPreferencesRepository.CAPTURE_MODE_AUTO) "Shizuku" else "MediaProj",
-                                badgeColor = if (shizukuSnapshot.hasPermission) colors.mixerDubbing else colors.textMuted,
+                                subtitle = if (isAutoCapture) shizukuSnapshot.label else stringResource(R.string.capture_mode_media_projection),
+                                badgeText = if (isAutoCapture) "Shizuku" else "MediaProj",
+                                badgeColor = if (isAutoCapture && shizukuSnapshot.hasPermission) colors.mixerDubbing else colors.textSecondary,
                                 onClick = {
                                     refreshShizukuAsync()
                                     activeSheet = ActiveSettingsSheet.CAPTURE

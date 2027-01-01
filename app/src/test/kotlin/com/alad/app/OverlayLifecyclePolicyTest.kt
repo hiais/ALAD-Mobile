@@ -80,6 +80,13 @@ class OverlayLifecyclePolicyTest {
         assertFalse(OverlayWidgetService.shouldShowController(controllerEnabled = true, inForeground = true))
         assertFalse(OverlayWidgetService.shouldShowController(controllerEnabled = false, inForeground = false))
         assertFalse(OverlayWidgetService.shouldShowController(controllerEnabled = false, inForeground = true))
+        assertFalse(
+            OverlayWidgetService.shouldShowController(
+                controllerEnabled = true,
+                inForeground = false,
+                captureConsentActive = true
+            )
+        )
     }
 
     @Test
