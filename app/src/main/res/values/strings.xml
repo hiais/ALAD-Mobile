@@ -144,4 +144,24 @@
     <string name="toast_screen_capture_denied">Screen capture permission denied</string>
     <string name="toast_audio_permission_required">Audio permission is required for live dubbing</string>
     <string name="toast_shizuku_fallback">Shizuku denied, falling back to Screen Capture</string>
+    <string name="update_check_title">Check for Updates</string>
+    <string name="update_check_desc">Check GitHub Releases for a newer version</string>
+    <string name="update_dialog_title">App Update</string>
+    <string name="update_checking">Checking for updates...</string>
+    <string name="update_up_to_date">You are up to date (v%1$s).</string>
+    <string name="update_available_title">Update Available: %1$s</string>
+    <string name="update_notes_empty">No release notes provided.</string>
+    <string name="update_debug_notice">Debug build detected (.dev). Please download from the browser.</string>
+    <string name="update_now">Update Now</string>
+    <string name="update_skip_version">Skip</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading %1$s...</string>
+    <string name="update_install_permission_title">Install Permission Required</string>
+    <string name="update_install_permission_desc">Allow ALAD+ to install unknown apps to apply this update.</string>
+    <string name="update_grant_permission">Grant Permission</string>
+    <string name="update_ready_desc">Download complete and verified. Ready to install.</string>
+    <string name="update_install_now">Install</string>
+    <string name="update_error_title">Update Failed</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_open_browser">Browser</string>
 </resources>

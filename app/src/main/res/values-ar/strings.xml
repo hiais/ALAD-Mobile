@@ -144,4 +144,24 @@
     <string name="toast_screen_capture_denied">تم رفض إذن التقاط الشاشة</string>
     <string name="toast_audio_permission_required">إذن الصوت مطلوب للدبلجة المباشرة</string>
     <string name="toast_shizuku_fallback">تم رفض Shizuku، التبديل إلى الالتقاط القياسي</string>
+    <string name="update_check_title">التحقق من التحديثات</string>
+    <string name="update_check_desc">التحقق من الإصدارات الجديدة على GitHub Releases</string>
+    <string name="update_dialog_title">تحديث التطبيق</string>
+    <string name="update_checking">جارٍ التحقق من التحديثات...</string>
+    <string name="update_up_to_date">أنت تستخدم أحدث إصدار (v%1$s).</string>
+    <string name="update_available_title">يتوفر تحديث: %1$s</string>
+    <string name="update_notes_empty">لا توجد ملاحظات إصدار.</string>
+    <string name="update_debug_notice">تم اكتشاف نسخة تصحيح (.dev). يرجى التنزيل من المتصفح.</string>
+    <string name="update_now">تحديث الآن</string>
+    <string name="update_skip_version">تخطي</string>
+    <string name="update_later">لاحقًا</string>
+    <string name="update_downloading">جارٍ تنزيل %1$s...</string>
+    <string name="update_install_permission_title">مطلوب إذن التثبيت</string>
+    <string name="update_install_permission_desc">اسمح لـ ALAD+ بتثبيت التطبيقات غير المعروفة لتطبيق هذا التحديث.</string>
+    <string name="update_grant_permission">منح الإذن</string>
+    <string name="update_ready_desc">اكتمل التنزيل والتحقق. جاهز للتثبيت.</string>
+    <string name="update_install_now">تثبيت</string>
+    <string name="update_error_title">فشل التحديث</string>
+    <string name="update_retry">إعادة المحاولة</string>
+    <string name="update_open_browser">المتصفح</string>
 </resources>

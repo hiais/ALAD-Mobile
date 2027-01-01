@@ -37,6 +37,7 @@ import com.alad.app.R
 import com.alad.app.core.audio.shizuku.ShizukuHelper
 import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.network.ALADWebSocketManager
+import com.alad.app.core.update.AppUpdateManager
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.ui.theme.*
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +53,8 @@ private enum class ActiveSettingsSheet {
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onCheckUpdates: () -> Unit = {}
 ) {
     val themeMode by viewModel.themeMode.collectAsState()
     val apiKey by viewModel.userApiKey.collectAsState()
@@ -336,6 +338,27 @@ fun SettingsScreen(
                                 }
                             )
                         }
+                    }
+
+                    // Card 3: App Version & Updates
+                    val versionInfo = remember(context) {
+                        val (verName, verCode) = AppUpdateManager.getCurrentVersionInfo(context)
+                        "v$verName ($verCode)"
+                    }
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp)
+                    ) {
+                        SettingsActionRow(
+                            title = stringResource(R.string.update_check_title),
+                            subtitle = stringResource(R.string.update_check_desc),
+                            badgeText = versionInfo,
+                            badgeColor = colors.textSecondary,
+                            onClick = {
+                                haptic.tick()
+                                onCheckUpdates()
+                            }
+                        )
                     }
                 }
             }

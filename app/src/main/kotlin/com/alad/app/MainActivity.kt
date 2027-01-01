@@ -51,11 +51,13 @@ import com.alad.app.core.audio.shizuku.ShizukuHelper
 import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.service.AudioDubbingForegroundService
 import com.alad.app.core.service.OverlayWidgetService
+import com.alad.app.core.update.AppUpdateManager
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
 import com.alad.app.presentation.main.MainScreen
 import com.alad.app.presentation.main.MainViewModel
 import com.alad.app.presentation.main.MainViewModelFactory
+import com.alad.app.presentation.settings.AppUpdateDialogHost
 import com.alad.app.presentation.settings.SettingsScreen
 import com.alad.app.presentation.settings.SettingsViewModel
 import com.alad.app.presentation.settings.SettingsViewModelFactory
@@ -141,6 +143,8 @@ class MainActivity : ComponentActivity() {
             Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         } catch (_: Throwable) {}
 
+        AppUpdateManager.checkForUpdates(applicationContext, repository, isManual = false)
+
         setContent {
             val themeMode by repository.themeModeFlow.collectAsState(initial = UserPreferencesRepository.THEME_SYSTEM)
             val systemDark = isSystemInDarkTheme()
@@ -223,12 +227,20 @@ class MainActivity : ComponentActivity() {
                                         )
                                         SettingsScreen(
                                             viewModel = settingsViewModel,
-                                            onBack = { currentScreen = "MAIN" }
+                                            onBack = { currentScreen = "MAIN" },
+                                            onCheckUpdates = {
+                                                AppUpdateManager.checkForUpdates(
+                                                    applicationContext,
+                                                    repository,
+                                                    isManual = true
+                                                )
+                                            }
                                         )
                                     }
                                 }
                             }
                         }
+                        AppUpdateDialogHost(repository = repository)
                     }
                 }
             }
@@ -257,6 +269,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         DubbingSessionRepository.setAppInForeground(true)
+        AppUpdateManager.onResumeCheckPendingPermission(this)
         restoreOverlayIfEnabled()
     }
 

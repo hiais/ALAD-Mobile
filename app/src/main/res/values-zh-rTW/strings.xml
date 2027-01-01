@@ -144,4 +144,24 @@
     <string name="toast_screen_capture_denied">已取消螢幕內錄授權</string>
     <string name="toast_audio_permission_required">需要錄音權限才能進行音訊內錄口譯</string>
     <string name="toast_shizuku_fallback">Shizuku 授權未通過，將改用標準螢幕擷取</string>
+    <string name="update_check_title">檢查更新</string>
+    <string name="update_check_desc">從 GitHub Releases 檢查新版本</string>
+    <string name="update_dialog_title">應用程式更新</string>
+    <string name="update_checking">正在檢查更新...</string>
+    <string name="update_up_to_date">目前已是最新版本（v%1$s）。</string>
+    <string name="update_available_title">發現新版本：%1$s</string>
+    <string name="update_notes_empty">尚無更新說明。</string>
+    <string name="update_debug_notice">目前為偵錯版本（.dev），請前往瀏覽器下載。</string>
+    <string name="update_now">立即更新</string>
+    <string name="update_skip_version">略過此版</string>
+    <string name="update_later">稍後</string>
+    <string name="update_downloading">正在下載 %1$s...</string>
+    <string name="update_install_permission_title">需要安裝權限</string>
+    <string name="update_install_permission_desc">請允許 ALAD+ 安裝不明來源應用程式以完成更新。</string>
+    <string name="update_grant_permission">前往授權</string>
+    <string name="update_ready_desc">下載並驗證完成，可以開始安裝。</string>
+    <string name="update_install_now">立即安裝</string>
+    <string name="update_error_title">更新失敗</string>
+    <string name="update_retry">重試</string>
+    <string name="update_open_browser">瀏覽器下載</string>
 </resources>

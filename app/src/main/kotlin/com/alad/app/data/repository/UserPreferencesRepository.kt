@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.alad.app.core.network.ALADWebSocketManager
@@ -48,6 +49,10 @@ class UserPreferencesRepository(private val context: Context) {
         val SUBTITLE_FONT_SIZE = floatPreferencesKey("subtitle_font_size")
         val SUBTITLE_BG_ALPHA = floatPreferencesKey("subtitle_bg_alpha")
         val SUBTITLE_WIDTH_DP = intPreferencesKey("subtitle_width_dp")
+
+        // App update check persistence
+        val LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
+        val SKIPPED_UPDATE_TAG = stringPreferencesKey("skipped_update_tag")
 
         const val MODE_HYBRID = "HYBRID"               // Voice dubbing + Live subtitles
         const val MODE_AUDIO_ONLY = "AUDIO_ONLY"       // Voice dubbing only
@@ -113,6 +118,8 @@ class UserPreferencesRepository(private val context: Context) {
     val subtitleFontSizeFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_FONT_SIZE] ?: DEFAULT_SUBTITLE_FONT_SIZE }.distinctUntilChanged()
     val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: DEFAULT_SUBTITLE_BG_ALPHA }.distinctUntilChanged()
     val subtitleWidthDpFlow: Flow<Int> = context.dataStore.data.map { it[SUBTITLE_WIDTH_DP] ?: DEFAULT_SUBTITLE_WIDTH_DP }.distinctUntilChanged()
+    val lastUpdateCheckMsFlow: Flow<Long> = context.dataStore.data.map { it[LAST_UPDATE_CHECK_MS] ?: 0L }.distinctUntilChanged()
+    val skippedUpdateTagFlow: Flow<String> = context.dataStore.data.map { it[SKIPPED_UPDATE_TAG] ?: "" }.distinctUntilChanged()
 
     suspend fun updateWsUrl(url: String) { context.dataStore.edit { it[WS_URL] = url.trim() } }
     suspend fun updateThemeMode(mode: String) { context.dataStore.edit { it[THEME_MODE] = mode } }
@@ -164,5 +171,11 @@ class UserPreferencesRepository(private val context: Context) {
             it[SUBTITLE_BG_ALPHA] = bgAlpha.coerceIn(0.0f, 0.95f)
             it[SUBTITLE_WIDTH_DP] = widthDp.coerceIn(240, 420)
         }
+    }
+    suspend fun updateLastUpdateCheckMs(timestampMs: Long) {
+        context.dataStore.edit { it[LAST_UPDATE_CHECK_MS] = timestampMs }
+    }
+    suspend fun updateSkippedUpdateTag(tagName: String) {
+        context.dataStore.edit { it[SKIPPED_UPDATE_TAG] = tagName.trim() }
     }
 }

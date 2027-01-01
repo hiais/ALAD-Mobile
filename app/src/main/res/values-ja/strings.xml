@@ -144,4 +144,24 @@
     <string name="toast_screen_capture_denied">画面キャプチャ権限が拒否されました</string>
     <string name="toast_audio_permission_required">ライブ吹き替えには音声録音権限が必要です</string>
     <string name="toast_shizuku_fallback">Shizuku が拒否されたため標準キャプチャへ切り替えます</string>
+    <string name="update_check_title">アップデートを確認</string>
+    <string name="update_check_desc">GitHub Releases で新しいバージョンを確認</string>
+    <string name="update_dialog_title">アプリの更新</string>
+    <string name="update_checking">更新を確認しています...</string>
+    <string name="update_up_to_date">最新バージョンです（v%1$s）。</string>
+    <string name="update_available_title">新しいバージョン: %1$s</string>
+    <string name="update_notes_empty">リリースノートはありません。</string>
+    <string name="update_debug_notice">デバッグ版（.dev）のため、ブラウザからダウンロードしてください。</string>
+    <string name="update_now">今すぐ更新</string>
+    <string name="update_skip_version">スキップ</string>
+    <string name="update_later">あとで</string>
+    <string name="update_downloading">%1$s をダウンロード中...</string>
+    <string name="update_install_permission_title">インストール権限が必要です</string>
+    <string name="update_install_permission_desc">更新を適用するには、不明なアプリのインストールを許可してください。</string>
+    <string name="update_grant_permission">許可する</string>
+    <string name="update_ready_desc">ダウンロードと検証が完了しました。インストールできます。</string>
+    <string name="update_install_now">インストール</string>
+    <string name="update_error_title">更新に失敗しました</string>
+    <string name="update_retry">再試行</string>
+    <string name="update_open_browser">ブラウザ</string>
 </resources>

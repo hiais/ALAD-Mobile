@@ -144,4 +144,24 @@
     <string name="toast_screen_capture_denied">مجوز ضبط صدای داخلی رد شد</string>
     <string name="toast_audio_permission_required">برای دوبله زنده مجوز دسترسی به صدا لازم است</string>
     <string name="toast_shizuku_fallback">مجوز Shizuku رد شد، استفاده از ضبط استاندارد</string>
+    <string name="update_check_title">بررسی به‌روزرسانی</string>
+    <string name="update_check_desc">بررسی نسخه جدیدتر در GitHub Releases</string>
+    <string name="update_dialog_title">به‌روزرسانی برنامه</string>
+    <string name="update_checking">در حال بررسی به‌روزرسانی...</string>
+    <string name="update_up_to_date">شما از آخرین نسخه استفاده می‌کنید (v%1$s).</string>
+    <string name="update_available_title">به‌روزرسانی موجود: %1$s</string>
+    <string name="update_notes_empty">توضیحات انتشار ارائه نشده است.</string>
+    <string name="update_debug_notice">نسخه دیباگ (.dev) شناسایی شد. لطفاً از مرورگر دانلود کنید.</string>
+    <string name="update_now">به‌روزرسانی</string>
+    <string name="update_skip_version">رد کردن</string>
+    <string name="update_later">بعداً</string>
+    <string name="update_downloading">در حال دانلود %1$s...</string>
+    <string name="update_install_permission_title">نیاز به مجوز نصب</string>
+    <string name="update_install_permission_desc">برای اعمال این به‌روزرسانی، به ALAD+ اجازه نصب برنامه‌های ناشناس را بدهید.</string>
+    <string name="update_grant_permission">اعطای مجوز</string>
+    <string name="update_ready_desc">دانلود و تأیید کامل شد. آماده نصب.</string>
+    <string name="update_install_now">نصب</string>
+    <string name="update_error_title">خطا در به‌روزرسانی</string>
+    <string name="update_retry">تلاش مجدد</string>
+    <string name="update_open_browser">مرورگر</string>
 </resources>
