@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alad.app.R
 import com.alad.app.core.update.ApkInstaller
+import com.alad.app.core.update.AppUpdateChecker
 import com.alad.app.core.update.AppUpdateManager
 import com.alad.app.core.update.AppUpdateState
 import com.alad.app.data.repository.UserPreferencesRepository
@@ -143,9 +144,8 @@ fun AppUpdateDialogHost(repository: UserPreferencesRepository) {
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = release.releaseNotes.ifBlank {
-                                stringResource(R.string.update_notes_empty)
-                            },
+                            text = AppUpdateChecker.formatReleaseNotesForDisplay(release.releaseNotes)
+                                .ifBlank { stringResource(R.string.update_notes_empty) },
                             color = colors.textSecondary,
                             fontSize = 13.sp,
                             lineHeight = 19.sp

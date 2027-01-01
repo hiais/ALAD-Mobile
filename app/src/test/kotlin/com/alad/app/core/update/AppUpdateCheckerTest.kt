@@ -129,4 +129,21 @@ class AppUpdateCheckerTest {
             fallback.apkUrl
         )
     }
+
+    @Test
+    fun formatReleaseNotesForDisplay_stripsMarkdownAndFullChangelog() {
+        val raw = """
+            ### Added
+            - Add **SHA-256** verification for `ALAD-Plus`
+            * Fallback to redirect
+
+            **Full Changelog**: https://github.com/hiais/ALAD-Mobile/compare/v1.3.1...v1.3.2
+        """.trimIndent()
+        val expected = """
+            Added
+            • Add SHA-256 verification for ALAD-Plus
+            • Fallback to redirect
+        """.trimIndent()
+        assertEquals(expected, AppUpdateChecker.formatReleaseNotesForDisplay(raw))
+    }
 }

@@ -92,6 +92,33 @@ object AppUpdateChecker {
         return true
     }
 
+    /**
+     * Converts basic Markdown release notes into clean plain text for mobile dialogs.
+     */
+    internal fun formatReleaseNotesForDisplay(raw: String): String {
+        if (raw.isBlank()) return ""
+        val lines = raw.lineSequence()
+            .map { it.trimEnd() }
+            .filterNot { line ->
+                val trimmed = line.trim().removePrefix("**").trimStart()
+                trimmed.startsWith("Full Changelog", ignoreCase = true)
+            }
+            .map { line ->
+                val trimmed = line.trim()
+                when {
+                    trimmed.startsWith("#") -> trimmed.trimStart('#').trim()
+                    trimmed.startsWith("- ") -> "• ${trimmed.removePrefix("- ")}"
+                    trimmed.startsWith("* ") -> "• ${trimmed.removePrefix("* ")}"
+                    else -> trimmed
+                }.replace("**", "").replace("`", "")
+            }
+            .toList()
+
+        return lines.joinToString("\n")
+            .replace(Regex("\n{3,}"), "\n\n")
+            .trim()
+    }
+
     internal fun parseLatestRelease(jsonText: String): UpdateRelease? {
         val root = try {
             JSONObject(jsonText)
