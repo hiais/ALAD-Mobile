@@ -3,6 +3,18 @@
 All notable changes to **ALAD+** (`com.alad.plus`) are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and uses [Semantic Versioning](https://semver.org/).
 
+## [1.3.3] - 2027-01-01
+
+### Added
+- In-app auto-update via GitHub Releases with streaming download progress, SHA-256 verification (`assets[].digest`), `FileProvider` install flow, and 24-hour throttled launch check
+- Manual **Check for Updates** card in Settings showing current version and build code
+- Rate-limit-free GitHub web `302` redirect fallback when `api.github.com` is throttled on shared VPN IPs
+- Clean Markdown formatting for release notes in the update dialog
+- Simplified Chinese documentation (`README-zh.md`), language switchers across READMEs, `CHANGELOG.md`, and GitHub Bug Report template
+
+### Changed
+- CI release workflow now extracts matching release notes from `CHANGELOG.md` and standardizes release titles as `ALAD+ vX.Y.Z`
+
 ## [1.3.2] - 2027-01-01
 
 ### Added
