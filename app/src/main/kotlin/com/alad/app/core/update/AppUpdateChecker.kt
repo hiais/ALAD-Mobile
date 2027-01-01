@@ -21,12 +21,25 @@ data class UpdateRelease(
 object AppUpdateChecker {
     const val REPO_LATEST_RELEASE_URL =
         "https://api.github.com/repos/hiais/ALAD-Mobile/releases/latest"
+    const val REPO_LATEST_REDIRECT_URL =
+        "https://github.com/hiais/ALAD-Mobile/releases/latest"
+    private const val REPO_RELEASE_DOWNLOAD_BASE =
+        "https://github.com/hiais/ALAD-Mobile/releases/download"
+    private const val REPO_RELEASE_TAG_BASE =
+        "https://github.com/hiais/ALAD-Mobile/releases/tag"
     const val AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L // 24 hours
 
     private val sharedClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private val noRedirectClient: OkHttpClient by lazy {
+        sharedClient.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
 
@@ -134,20 +147,66 @@ object AppUpdateChecker {
         )
     }
 
+    /**
+     * Parses the release tag from GitHub's /releases/latest 302 Location header.
+     */
+    internal fun parseRedirectTag(locationHeader: String?): String? {
+        if (locationHeader.isNullOrBlank()) return null
+        val clean = locationHeader.trim().substringBefore('?').substringBefore('#')
+        if (!clean.contains("/releases/tag/")) return null
+        val tag = clean.substringAfterLast("/releases/tag/").trim()
+        return tag.takeIf { it.isNotEmpty() && !it.contains('/') }
+    }
+
+    internal fun buildFallbackRelease(tagName: String): UpdateRelease {
+        val apkName = "ALAD-Plus-$tagName.apk"
+        return UpdateRelease(
+            tagName = tagName,
+            versionName = normalizeVersion(tagName),
+            releaseNotes = "",
+            htmlUrl = "$REPO_RELEASE_TAG_BASE/$tagName",
+            apkUrl = "$REPO_RELEASE_DOWNLOAD_BASE/$tagName/$apkName",
+            apkName = apkName,
+            apkSizeBytes = 0L,
+            sha256Hex = null
+        )
+    }
+
     suspend fun fetchLatestRelease(
         url: String = REPO_LATEST_RELEASE_URL,
         client: OkHttpClient = sharedClient
     ): UpdateRelease? = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
+        val apiRequest = Request.Builder()
             .url(url)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "ALAD-Plus-Android")
             .build()
 
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@withContext null
-            val body = response.body?.string() ?: return@withContext null
-            parseLatestRelease(body)
+        val apiRelease = try {
+            client.newCall(apiRequest).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val body = response.body?.string() ?: return@use null
+                parseLatestRelease(body)
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (apiRelease != null) return@withContext apiRelease
+
+        // Fallback to GitHub web redirect (avoids 60 req/hr unauthenticated API limit on shared VPN IPs)
+        val redirectRequest = Request.Builder()
+            .url(REPO_LATEST_REDIRECT_URL)
+            .head()
+            .header("User-Agent", "ALAD-Plus-Android")
+            .build()
+
+        try {
+            noRedirectClient.newCall(redirectRequest).execute().use { response ->
+                val tag = parseRedirectTag(response.header("Location")) ?: return@use null
+                buildFallbackRelease(tag)
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 }

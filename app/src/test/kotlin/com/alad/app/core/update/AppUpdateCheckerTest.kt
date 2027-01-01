@@ -106,4 +106,27 @@ class AppUpdateCheckerTest {
         assertNull(AppUpdateChecker.parseLatestRelease("""{"tag_name":"v1.4.0","assets":[{"name":"ALAD-Plus-v1.4.0.apk","browser_download_url":"http://insecure.example/app.apk"}]}"""))
         assertNull(AppUpdateChecker.parseLatestRelease("not json"))
     }
+
+    @Test
+    fun parseRedirectTag_andBuildFallbackRelease_workWithoutApi() {
+        assertEquals(
+            "v1.3.1",
+            AppUpdateChecker.parseRedirectTag("https://github.com/hiais/ALAD-Mobile/releases/tag/v1.3.1")
+        )
+        assertEquals(
+            "v1.3.2",
+            AppUpdateChecker.parseRedirectTag("/hiais/ALAD-Mobile/releases/tag/v1.3.2?foo=bar")
+        )
+        assertNull(AppUpdateChecker.parseRedirectTag("https://github.com/hiais/ALAD-Mobile/releases/latest"))
+        assertNull(AppUpdateChecker.parseRedirectTag(null))
+
+        val fallback = AppUpdateChecker.buildFallbackRelease("v1.3.1")
+        assertEquals("v1.3.1", fallback.tagName)
+        assertEquals("1.3.1", fallback.versionName)
+        assertEquals("ALAD-Plus-v1.3.1.apk", fallback.apkName)
+        assertEquals(
+            "https://github.com/hiais/ALAD-Mobile/releases/download/v1.3.1/ALAD-Plus-v1.3.1.apk",
+            fallback.apkUrl
+        )
+    }
 }
