@@ -7,9 +7,7 @@ import android.media.AudioFormat
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.projection.MediaProjection
-import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
-import android.os.Build
 import android.util.Log
 
 class AudioCaptureManager : AudioCaptureSource {
@@ -32,17 +30,10 @@ class AudioCaptureManager : AudioCaptureSource {
         const val CHUNK_SIZE = 1280 // 40ms of 16kHz 16-bit mono PCM for ultra-low latency streaming
 
         /**
-         * On Android 14+ (API 34+), request default display capture directly so the system consent
-         * dialog does not default to "A single app" (which breaks system-wide audio capture on app switch).
+         * Let the system consent dialog offer both "A single app" and "Entire screen" on Android 14+.
          */
         fun createScreenCaptureIntent(mediaProjectionManager: MediaProjectionManager): Intent {
-            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                mediaProjectionManager.createScreenCaptureIntent(
-                    MediaProjectionConfig.createConfigForDefaultDisplay()
-                )
-            } else {
-                mediaProjectionManager.createScreenCaptureIntent()
-            }
+            return mediaProjectionManager.createScreenCaptureIntent()
         }
     }
 

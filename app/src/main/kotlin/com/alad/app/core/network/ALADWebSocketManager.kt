@@ -44,6 +44,11 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
 
         private const val MAX_RECONNECT_ATTEMPTS = 8
         private const val INITIAL_RECONNECT_DELAY_MS = 1000L
+        // ~6s of queued 25Hz Base64 PCM JSON; avoids OkHttp 16MB hard-close and stale latency spikes on bad networks
+        internal const val MAX_PENDING_SEND_BYTES = 256 * 1024L
+
+        internal fun shouldDropAudioForBackpressure(queueSizeBytes: Long): Boolean =
+            queueSizeBytes > MAX_PENDING_SEND_BYTES
 
         /**
          * Normalizes a user-configured WSS proxy URL or falls back to Google's official endpoint.
@@ -498,21 +503,25 @@ class ALADWebSocketManager(private val client: OkHttpClient) {
     }
 
     fun sendAudioData(pcmData: ByteArray) {
-        val base64Audio = Base64.encodeToString(pcmData, Base64.NO_WRAP)
+        val ws = activeWebSocket ?: return
         if (!isSetupComplete) {
+            val base64Audio = Base64.encodeToString(pcmData, Base64.NO_WRAP)
             synchronized(pendingAudioLock) {
                 pendingAudio.add(base64Audio)
                 if (pendingAudio.size > 8) pendingAudio.removeAt(0)
             }
             return
         }
-        sendAudioNow(base64Audio)
+        if (shouldDropAudioForBackpressure(ws.queueSize())) return
+        val base64Audio = Base64.encodeToString(pcmData, Base64.NO_WRAP)
+        sendAudioNow(base64Audio, ws)
     }
 
-    private fun sendAudioNow(base64Audio: String) {
-        val ws = activeWebSocket ?: return
+    private fun sendAudioNow(base64Audio: String, ws: WebSocket? = activeWebSocket) {
+        val socket = ws ?: return
+        if (shouldDropAudioForBackpressure(socket.queueSize())) return
         // Fixed JSON template avoids allocating 3 JSONObject instances every 40ms (25Hz); Base64 NO_WRAP is JSON-safe
-        ws.send("""{"realtimeInput":{"audio":{"mimeType":"audio/pcm;rate=16000","data":"$base64Audio"}}}""")
+        socket.send("""{"realtimeInput":{"audio":{"mimeType":"audio/pcm;rate=16000","data":"$base64Audio"}}}""")
     }
 
     fun disconnect(notifyStatus: Boolean = true) {

@@ -101,4 +101,12 @@ class WebSocketConfigTest {
         assertFalse(genCfg.has("speechConfig"))
         assertTrue(genCfg.has("translationConfig"))
     }
+
+    @Test
+    fun audioBackpressureDropsOnlyAboveThreshold() {
+        val threshold = ALADWebSocketManager.MAX_PENDING_SEND_BYTES
+        assertFalse(ALADWebSocketManager.shouldDropAudioForBackpressure(0L))
+        assertFalse(ALADWebSocketManager.shouldDropAudioForBackpressure(threshold))
+        assertTrue(ALADWebSocketManager.shouldDropAudioForBackpressure(threshold + 1L))
+    }
 }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 object DubbingSessionRepository {
 
     private val repositoryScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val subtitleLock = Any()
     private var silenceJob: Job? = null
     private var isNewTurn = true
     private var isNewSourceTurn = true
@@ -193,47 +194,63 @@ object DubbingSessionRepository {
 
     fun appendSubtitleText(textChunk: String) {
         if (textChunk.isEmpty()) return
-        silenceJob?.cancel()
-        val merged = mergeSubtitleDelta(_liveSubtitleText.value, textChunk, isNewTurn)
-        if (merged.isNotEmpty()) {
-            isNewTurn = false
-            _liveSubtitleText.value = merged
+        synchronized(subtitleLock) {
+            silenceJob?.cancel()
+            silenceJob = null
+            val merged = mergeSubtitleDelta(_liveSubtitleText.value, textChunk, isNewTurn)
+            if (merged.isNotEmpty()) {
+                isNewTurn = false
+                _liveSubtitleText.value = merged
+            }
         }
     }
 
     fun appendSourceSubtitleText(textChunk: String) {
         if (textChunk.isEmpty()) return
-        silenceJob?.cancel()
-        val merged = mergeSubtitleDelta(
-            current = _liveSourceSubtitleText.value,
-            rawChunk = textChunk,
-            isNewTurn = isNewSourceTurn,
-            maxVisualUnits = 85f,
-            keepVisualUnits = 62f
-        )
-        if (merged.isNotEmpty()) {
-            isNewSourceTurn = false
-            _liveSourceSubtitleText.value = merged
+        synchronized(subtitleLock) {
+            silenceJob?.cancel()
+            silenceJob = null
+            val merged = mergeSubtitleDelta(
+                current = _liveSourceSubtitleText.value,
+                rawChunk = textChunk,
+                isNewTurn = isNewSourceTurn,
+                maxVisualUnits = 85f,
+                keepVisualUnits = 62f
+            )
+            if (merged.isNotEmpty()) {
+                isNewSourceTurn = false
+                _liveSourceSubtitleText.value = merged
+            }
         }
     }
 
     fun onTurnComplete() {
-        isNewTurn = true
-        isNewSourceTurn = true
-        silenceJob?.cancel()
-        silenceJob = repositoryScope.launch {
-            delay(4500)
-            _liveSubtitleText.value = ""
-            _liveSourceSubtitleText.value = ""
+        synchronized(subtitleLock) {
+            isNewTurn = true
+            isNewSourceTurn = true
+            silenceJob?.cancel()
+            silenceJob = repositoryScope.launch {
+                delay(4500)
+                synchronized(subtitleLock) {
+                    if (silenceJob === coroutineContext[Job]) {
+                        silenceJob = null
+                        _liveSubtitleText.value = ""
+                        _liveSourceSubtitleText.value = ""
+                    }
+                }
+            }
         }
     }
 
     fun clearSubtitle() {
-        silenceJob?.cancel()
-        _liveSubtitleText.value = ""
-        _liveSourceSubtitleText.value = ""
-        isNewTurn = true
-        isNewSourceTurn = true
+        synchronized(subtitleLock) {
+            silenceJob?.cancel()
+            silenceJob = null
+            _liveSubtitleText.value = ""
+            _liveSourceSubtitleText.value = ""
+            isNewTurn = true
+            isNewSourceTurn = true
+        }
     }
 
     fun toggleSubtitleOverlayVisibility() {
