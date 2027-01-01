@@ -38,7 +38,6 @@ class UserPreferencesRepository(private val context: Context) {
 
         // Overlay widget toggle, position & subtitle style persistence
         val OVERLAY_ENABLED = booleanPreferencesKey("overlay_enabled")
-        val SUBTITLE_LOCKED = booleanPreferencesKey("subtitle_locked")
         val OVERLAY_CTRL_X = intPreferencesKey("overlay_ctrl_x")
         val OVERLAY_CTRL_Y = intPreferencesKey("overlay_ctrl_y")
         val OVERLAY_SUB_X = intPreferencesKey("overlay_sub_x")
@@ -94,7 +93,6 @@ class UserPreferencesRepository(private val context: Context) {
     val dubbingModeFlow: Flow<String> = context.dataStore.data.map { it[DUBBING_MODE] ?: MODE_HYBRID }.distinctUntilChanged()
     val showDualSubtitlesFlow: Flow<Boolean> = context.dataStore.data.map { it[SHOW_DUAL_SUBTITLES] ?: true }.distinctUntilChanged()
     val overlayEnabledFlow: Flow<Boolean> = context.dataStore.data.map { it[OVERLAY_ENABLED] ?: false }.distinctUntilChanged()
-    val subtitleLockedFlow: Flow<Boolean> = context.dataStore.data.map { it[SUBTITLE_LOCKED] ?: true }.distinctUntilChanged()
     val overlayCtrlXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_CTRL_X] ?: 24 }.distinctUntilChanged()
     val overlayCtrlYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_CTRL_Y] ?: 220 }.distinctUntilChanged()
     val overlaySubXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_X] ?: 0 }.distinctUntilChanged()
@@ -122,7 +120,6 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateDubbingMode(mode: String) { context.dataStore.edit { it[DUBBING_MODE] = mode } }
     suspend fun updateShowDualSubtitles(show: Boolean) { context.dataStore.edit { it[SHOW_DUAL_SUBTITLES] = show } }
     suspend fun updateOverlayEnabled(enabled: Boolean) { context.dataStore.edit { it[OVERLAY_ENABLED] = enabled } }
-    suspend fun updateSubtitleLocked(locked: Boolean) { context.dataStore.edit { it[SUBTITLE_LOCKED] = locked } }
     suspend fun updateOverlayControllerPos(x: Int, y: Int) {
         context.dataStore.edit {
             it[OVERLAY_CTRL_X] = x

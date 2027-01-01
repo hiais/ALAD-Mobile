@@ -139,9 +139,6 @@
     <string name="labs_transcript_desc">ذخیره کامل ترجمه جلسه برای مرور و خروجی</string>
 
     <!-- Overlay Hints -->
-    <string name="overlay_locked_hint">زیرنویس قفل شد (لمس از زیرنویس عبور می‌کند)</string>
-    <string name="overlay_unlocked_hint">قفل زیرنویس باز شد (قابل جابه‌جایی)</string>
-    <string name="overlay_drag_tip">بکشید · برای عبور لمس قفل کنید</string>
     <string name="overlay_switched_to_hybrid">زیرنویس فعال شد · تغییر به حالت صدا + زیرنویس</string>
     <string name="overlay_voice_switched_to_hybrid">دوبله فعال شد · تغییر به حالت صدا + زیرنویس</string>
     <string name="overlay_subtitle_dual">زیرنویس دوزبانه (اصلی + ترجمه)</string>
@@ -152,23 +149,12 @@
     <string name="notif_channel_name">سرویس دوبله زنده</string>
     <string name="notif_channel_desc">وضعیت و کنترل‌های سریع هنگام فعال بودن دوبله زنده</string>
     <string name="notif_title">دوبله زنده ALAD+</string>
-    <string name="notif_status_initializing">در حال آماده‌سازی (%1$s)…</string>
-    <string name="notif_status_connected">زنده · %1$s</string>
-    <string name="notif_status_connected_muted">زنده · صدا بی‌صدا · %1$s</string>
-    <string name="notif_status_subtitle_only">فقط زیرنویس · %1$s</string>
+    <string name="notif_status_initializing">در حال اتصال…</string>
+    <string name="notif_status_connected">%1$s · %2$s</string>
+    <string name="notif_status_connected_muted">%1$s · %2$s · بی‌صدا</string>
     <string name="notif_status_reconnecting">در حال اتصال مجدد…</string>
-    <string name="notif_action_mute">بی‌صدا</string>
-    <string name="notif_action_unmute">پخش صدا</string>
-    <string name="notif_action_sub_dual">زیرنویس: دوزبانه</string>
-    <string name="notif_action_sub_single">زیرنویس: ترجمه</string>
-    <string name="notif_action_sub_off">زیرنویس: خاموش</string>
-    <string name="notif_action_sub_unlock">جابه‌جایی</string>
-    <string name="notif_action_sub_lock">قفل زیرنویس</string>
     <string name="notif_action_disconnect">توقف</string>
     <string name="notif_permission_disabled_banner">اعلان‌ها خاموش است · برای فعال‌سازی کنترل سریع ضربه بزنید</string>
-    <string name="subtitle_lock_title">قفل موقعیت زیرنویس</string>
-    <string name="subtitle_lock_desc_locked">عبور لمس فعال است · برای جابه‌جایی خاموش کنید</string>
-    <string name="subtitle_lock_desc_unlocked">قابل کشیدن روی ویدیو · برای قفل «تأیید» را بزنید</string>
     <string name="qs_tile_label">دوبله ALAD+</string>
     <string name="qs_tile_subtitle_active">فعال</string>
     <string name="qs_tile_subtitle_idle">شروع</string>

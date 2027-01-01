@@ -139,9 +139,6 @@
     <string name="labs_transcript_desc">Save full bilingual timeline for review and export</string>
 
     <!-- Overlay Hints -->
-    <string name="overlay_locked_hint">Subtitles locked (click-through enabled)</string>
-    <string name="overlay_unlocked_hint">Subtitles unlocked (drag to reposition)</string>
-    <string name="overlay_drag_tip">Drag · Tap lock to click through</string>
     <string name="overlay_switched_to_hybrid">Subtitles enabled · switched to Voice + Sub</string>
     <string name="overlay_voice_switched_to_hybrid">AI voice enabled · switched to Voice + Sub</string>
     <string name="overlay_subtitle_dual">Bilingual subtitles (Source + Translation)</string>
@@ -152,23 +149,12 @@
     <string name="notif_channel_name">Live Dubbing Service</string>
     <string name="notif_channel_desc">Persistent status and quick controls while live dubbing is active</string>
     <string name="notif_title">ALAD+ Live</string>
-    <string name="notif_status_initializing">Initializing (%1$s)…</string>
-    <string name="notif_status_connected">Live · %1$s</string>
-    <string name="notif_status_connected_muted">Live · AI Muted · %1$s</string>
-    <string name="notif_status_subtitle_only">Subtitles Only · %1$s</string>
+    <string name="notif_status_initializing">Connecting…</string>
+    <string name="notif_status_connected">%1$s · %2$s</string>
+    <string name="notif_status_connected_muted">%1$s · %2$s · Muted</string>
     <string name="notif_status_reconnecting">Reconnecting…</string>
-    <string name="notif_action_mute">Mute AI</string>
-    <string name="notif_action_unmute">Unmute AI</string>
-    <string name="notif_action_sub_dual">Sub: Dual</string>
-    <string name="notif_action_sub_single">Sub: Single</string>
-    <string name="notif_action_sub_off">Sub: Off</string>
-    <string name="notif_action_sub_unlock">Move Sub</string>
-    <string name="notif_action_sub_lock">Lock Sub</string>
     <string name="notif_action_disconnect">Stop</string>
     <string name="notif_permission_disabled_banner">Notifications are off — tap to enable live shade controls</string>
-    <string name="subtitle_lock_title">Lock Subtitle Position</string>
-    <string name="subtitle_lock_desc_locked">Click-through enabled · turn off to drag subtitles</string>
-    <string name="subtitle_lock_desc_unlocked">Draggable over videos · tap Done on subtitles to lock</string>
     <string name="qs_tile_label">ALAD+ Live</string>
     <string name="qs_tile_subtitle_active">Live</string>
     <string name="qs_tile_subtitle_idle">Tap to start</string>

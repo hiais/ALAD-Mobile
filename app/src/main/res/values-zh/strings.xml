@@ -139,9 +139,6 @@
     <string name="labs_transcript_desc">保留本次会话完整双语时间轴，支持回看与导出</string>
 
     <!-- Overlay Hints -->
-    <string name="overlay_locked_hint">字幕已锁定穿透：可直接操作后方视频</string>
-    <string name="overlay_unlocked_hint">字幕已解锁：可拖拽调整位置</string>
-    <string name="overlay_drag_tip">拖拽调位 · 点锁穿透视频</string>
     <string name="overlay_switched_to_hybrid">已开启字幕，同步切换为「语音+字幕」模式</string>
     <string name="overlay_voice_switched_to_hybrid">已开启配音，同步切换为「语音+字幕」模式</string>
     <string name="overlay_subtitle_dual">双语字幕（原文+译文）</string>
@@ -152,23 +149,12 @@
     <string name="notif_channel_name">实时同传服务</string>
     <string name="notif_channel_desc">实时同传运行时的状态显示与快捷控制</string>
     <string name="notif_title">ALAD+ 实时同传</string>
-    <string name="notif_status_initializing">正在初始化（%1$s）…</string>
-    <string name="notif_status_connected">同传中 · %1$s</string>
-    <string name="notif_status_connected_muted">同传中 · 配音已静音 · %1$s</string>
-    <string name="notif_status_subtitle_only">仅字幕模式 · %1$s</string>
+    <string name="notif_status_initializing">正在连接…</string>
+    <string name="notif_status_connected">译为%1$s · %2$s</string>
+    <string name="notif_status_connected_muted">译为%1$s · %2$s · 已静音</string>
     <string name="notif_status_reconnecting">正在重连…</string>
-    <string name="notif_action_mute">静音配音</string>
-    <string name="notif_action_unmute">恢复配音</string>
-    <string name="notif_action_sub_dual">字幕: 双语</string>
-    <string name="notif_action_sub_single">字幕: 单语</string>
-    <string name="notif_action_sub_off">字幕: 已关</string>
-    <string name="notif_action_sub_unlock">调整字幕</string>
-    <string name="notif_action_sub_lock">锁定字幕</string>
     <string name="notif_action_disconnect">停止</string>
     <string name="notif_permission_disabled_banner">通知权限已关闭，点击开启以显示通知栏快捷控制</string>
-    <string name="subtitle_lock_title">锁定字幕位置</string>
-    <string name="subtitle_lock_desc_locked">已开启穿透防误触 · 关闭后可拖拽调位</string>
-    <string name="subtitle_lock_desc_unlocked">看视频时可拖拽调位 · 点字幕框「完成」重锁</string>
     <string name="qs_tile_label">ALAD+ 同传</string>
     <string name="qs_tile_subtitle_active">同传中</string>
     <string name="qs_tile_subtitle_idle">点击开始</string>

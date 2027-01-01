@@ -104,8 +104,7 @@ class SubtitleMergeTest {
     }
 
     @Test
-    fun subtitleDefaultsToClickThroughLockedAndSourceFontIsBounded() {
-        assertTrue(DubbingSessionRepository.isSubtitleLocked.value)
+    fun cinemaSourceFontIsBounded() {
         assertEquals(12.5f, cinemaSourceFontSp(15f), 0.01f)
         assertEquals(10f, cinemaSourceFontSp(11f), 0.01f)
     }

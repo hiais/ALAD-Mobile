@@ -114,7 +114,7 @@ Unlike traditional subtitle apps or delayed translators, ALAD delivers **zero-la
 |---|---|
 | 🔊 **Shizuku Dual-Track `USAGE_MEDIA` Mixer** | Captures 48kHz stereo system audio via Shizuku `AudioPolicy` (`ROUTE_FLAG_LOOP_BACK`) with zero-echo UID exclusion — no repeated screen-capture prompts, works even on apps restricting `AudioPlaybackCapture`, and keeps 100% lossless feed to Gemini even when original audio is muted to 0%. Automatically falls back to `MediaProjection`. |
 | 🎙️ **Auto Voice Replication (`AUTO`) + 5 Personas** | New **`Auto · Match Original`** voice mode enables Gemini Live Translate's native instant voice replication, alongside **Puck**, **Charon**, **Aoede**, **Fenrir**, and **Kore**. |
-| 🎬 **Decoupled Overlay & Cinema Subtitles** | Floating controller capsule and bottom-anchored dual-language subtitles now run independently. Fixed dual-slot layout eliminates vertical bounce, with hard-stroke outlines, default click-through lock, portrait/landscape position persistence, PiP awareness, and live font/opacity/width controls. |
+| 🎬 **Decoupled Overlay & Cinema Subtitles** | Floating controller capsule and bottom-anchored dual-language subtitles now run independently. Fixed dual-slot layout eliminates vertical bounce, with hard-stroke outlines, direct vertical dragging, portrait/landscape position persistence, PiP awareness, and live font/opacity/width controls. |
 | 🌐 **Custom WSS Proxy, Models & Prompt** | Configure custom WebSocket proxy URLs, switch between Gemini Live Translate and generic Gemini Live audio models, add custom prompts/glossaries, and verify latency with a one-tap handshake test. |
 | 🗣️ **8-Language In-App Switcher & System Integration** | Instant UI switching across **English, 简体中文, 繁體中文, 日本語, 한국어, Español, فارسی, العربية**, Light/Dark/System themes, Adaptive Icon, Quick Settings Tile, and localized foreground notifications. |
 | ⚡ **R8 Shrinking, Stability & Power** | R8 minification & resource shrinking (~2.9 MB signed APK), serialized async session teardown, automatic `AudioTrack` recovery on Bluetooth/route changes, and a 3s digital-silence gate saving ~98% idle upstream bandwidth. |
@@ -132,8 +132,8 @@ Unlike traditional subtitle apps or delayed translators, ALAD delivers **zero-la
 
 ### 🎛️ 2. Decoupled Floating Controller & Cinema Subtitles
 - **Independent Lifecycles:** Toggle the floating controller capsule on/off without hiding live floating subtitles in Hybrid or Subtitles-Only modes.
-- **👆 Double-Tap & Edge-Tuck Capsule:** Double-tap to start/stop dubbing, quick-toggle mute/subtitles/lock, and auto-tuck to screen edge when idle.
-- **Zero-Bounce Cinema Subtitles:** Bottom-anchored fixed dual-slot viewport with crisp outline stroke, default click-through lock, independent portrait/landscape positions, and live font/opacity/width controls.
+- **👆 Double-Tap & Edge-Tuck Capsule:** Double-tap to start/stop dubbing, quick-toggle mute/subtitles, and auto-tuck to screen edge when idle.
+- **Zero-Bounce Cinema Subtitles:** Bottom-anchored fixed dual-slot viewport with crisp outline stroke, direct vertical dragging, independent portrait/landscape positions, and live font/opacity/width controls.
 - **Foreground & PiP Aware:** Automatically hides overlays and suspends animations inside ALAD+ or PiP transitions to save power.
 
 ### 📳 3. Tactile Haptic Feedback

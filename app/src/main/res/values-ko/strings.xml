@@ -139,9 +139,6 @@
     <string name="labs_transcript_desc">전체 이중 언어 타임라인을 저장하여 복습 및 내보내기</string>
 
     <!-- Overlay Hints -->
-    <string name="overlay_locked_hint">자막 잠금됨 (터치 통과 활성화)</string>
-    <string name="overlay_unlocked_hint">자막 잠금 해제됨 (드래그하여 위치 이동)</string>
-    <string name="overlay_drag_tip">드래그로 이동 · 잠금으로 터치 통과</string>
     <string name="overlay_switched_to_hybrid">자막 켜짐 · 음성 + 자막 모드로 전환됨</string>
     <string name="overlay_voice_switched_to_hybrid">AI 음성 켜짐 · 음성 + 자막 모드로 전환됨</string>
     <string name="overlay_subtitle_dual">이중 언어 자막 (원문 + 번역)</string>
@@ -152,23 +149,12 @@
     <string name="notif_channel_name">실시간 더빙 서비스</string>
     <string name="notif_channel_desc">실시간 더빙 실행 중 상태 표시 및 빠른 제어</string>
     <string name="notif_title">ALAD+ 실시간</string>
-    <string name="notif_status_initializing">초기화 중 (%1$s)…</string>
-    <string name="notif_status_connected">실행 중 · %1$s</string>
-    <string name="notif_status_connected_muted">실행 중 · AI 음소거 · %1$s</string>
-    <string name="notif_status_subtitle_only">자막 전용 · %1$s</string>
+    <string name="notif_status_initializing">연결 중…</string>
+    <string name="notif_status_connected">%1$s · %2$s</string>
+    <string name="notif_status_connected_muted">%1$s · %2$s · 음소거</string>
     <string name="notif_status_reconnecting">다시 연결 중…</string>
-    <string name="notif_action_mute">AI 음소거</string>
-    <string name="notif_action_unmute">AI 음소거 해제</string>
-    <string name="notif_action_sub_dual">자막: 이중</string>
-    <string name="notif_action_sub_single">자막: 번역만</string>
-    <string name="notif_action_sub_off">자막: 끄기</string>
-    <string name="notif_action_sub_unlock">자막 이동</string>
-    <string name="notif_action_sub_lock">자막 잠금</string>
     <string name="notif_action_disconnect">중지</string>
     <string name="notif_permission_disabled_banner">알림이 꺼져 있습니다 · 탭하여 알림창 빠른 제어 켜기</string>
-    <string name="subtitle_lock_title">자막 위치 잠금</string>
-    <string name="subtitle_lock_desc_locked">터치 통과 활성화 · 끄면 자막을 드래그해 이동</string>
-    <string name="subtitle_lock_desc_unlocked">영상 위에서 이동 가능 · 자막의 「완료」로 다시 잠금</string>
     <string name="qs_tile_label">ALAD+ 실시간</string>
     <string name="qs_tile_subtitle_active">실행 중</string>
     <string name="qs_tile_subtitle_idle">탭하여 시작</string>

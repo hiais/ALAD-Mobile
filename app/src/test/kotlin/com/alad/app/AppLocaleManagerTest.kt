@@ -1,10 +1,12 @@
 package com.alad.app
 
 import com.alad.app.core.locale.AppLocaleManager
+import com.alad.app.core.service.AudioDubbingForegroundService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 
 class AppLocaleManagerTest {
@@ -39,6 +41,18 @@ class AppLocaleManagerTest {
         // Unsupported UI language falls back to system default tag
         assertEquals("", AppLocaleManager.normalizeTag("fr-FR"))
         assertEquals("", AppLocaleManager.normalizeTag("de"))
+    }
+
+    @Test
+    fun resolveNotificationLanguageLabel_localizesTargetLanguageWithoutFlags() {
+        assertEquals("中文", AudioDubbingForegroundService.resolveNotificationLanguageLabel("zh", Locale.SIMPLIFIED_CHINESE))
+        assertEquals("英语", AudioDubbingForegroundService.resolveNotificationLanguageLabel("en", Locale.SIMPLIFIED_CHINESE))
+        assertEquals("Chinese", AudioDubbingForegroundService.resolveNotificationLanguageLabel("ZH", Locale.ENGLISH))
+        assertEquals("Japanese", AudioDubbingForegroundService.resolveNotificationLanguageLabel("ja", Locale.ENGLISH))
+        assertEquals("Hebrew", AudioDubbingForegroundService.resolveNotificationLanguageLabel("iw", Locale.ENGLISH))
+        assertEquals("Javanese", AudioDubbingForegroundService.resolveNotificationLanguageLabel("jw", Locale.ENGLISH))
+        assertEquals("Chinese", AudioDubbingForegroundService.resolveNotificationLanguageLabel("zh-CN", Locale.ENGLISH))
+        assertEquals("", AudioDubbingForegroundService.resolveNotificationLanguageLabel("  ", Locale.ENGLISH))
     }
 
     @Test

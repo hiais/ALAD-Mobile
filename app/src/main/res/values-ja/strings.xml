@@ -139,9 +139,6 @@
     <string name="labs_transcript_desc">セッション全体のタイムラインを保存し復習・出力</string>
 
     <!-- Overlay Hints -->
-    <string name="overlay_locked_hint">字幕をロックしました（背面タップ透過）</string>
-    <string name="overlay_unlocked_hint">字幕のロックを解除（ドラッグで移動可）</string>
-    <string name="overlay_drag_tip">ドラッグで移動 · ロックで操作透過</string>
     <string name="overlay_switched_to_hybrid">字幕を有効化し「音声 + 字幕」へ切り替えました</string>
     <string name="overlay_voice_switched_to_hybrid">AI 音声を有効化し「音声 + 字幕」へ切り替えました</string>
     <string name="overlay_subtitle_dual">二言語字幕（原文 + 翻訳）</string>
@@ -152,23 +149,12 @@
     <string name="notif_channel_name">ライブ吹き替えサービス</string>
     <string name="notif_channel_desc">ライブ吹き替え中のステータス表示とクイック操作</string>
     <string name="notif_title">ALAD+ ライブ</string>
-    <string name="notif_status_initializing">初期化中 (%1$s)…</string>
-    <string name="notif_status_connected">稼働中 · %1$s</string>
-    <string name="notif_status_connected_muted">稼働中 · AI ミュート · %1$s</string>
-    <string name="notif_status_subtitle_only">字幕のみ · %1$s</string>
+    <string name="notif_status_initializing">接続中…</string>
+    <string name="notif_status_connected">%1$s · %2$s</string>
+    <string name="notif_status_connected_muted">%1$s · %2$s · ミュート</string>
     <string name="notif_status_reconnecting">再接続中…</string>
-    <string name="notif_action_mute">AI ミュート</string>
-    <string name="notif_action_unmute">AI ミュート解除</string>
-    <string name="notif_action_sub_dual">字幕: 二言語</string>
-    <string name="notif_action_sub_single">字幕: 翻訳のみ</string>
-    <string name="notif_action_sub_off">字幕: オフ</string>
-    <string name="notif_action_sub_unlock">字幕を移動</string>
-    <string name="notif_action_sub_lock">字幕をロック</string>
     <string name="notif_action_disconnect">停止</string>
     <string name="notif_permission_disabled_banner">通知がオフです · タップして通知バー操作を有効化</string>
-    <string name="subtitle_lock_title">字幕位置をロック</string>
-    <string name="subtitle_lock_desc_locked">操作透過が有効 · オフで字幕をドラッグ移動</string>
-    <string name="subtitle_lock_desc_unlocked">動画上で移動可能 · 字幕の「完了」で再ロック</string>
     <string name="qs_tile_label">ALAD+ ライブ</string>
     <string name="qs_tile_subtitle_active">稼働中</string>
     <string name="qs_tile_subtitle_idle">タップして開始</string>

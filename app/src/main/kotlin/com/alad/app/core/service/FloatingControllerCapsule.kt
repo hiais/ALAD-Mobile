@@ -32,8 +32,6 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ClosedCaption
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -78,7 +76,6 @@ fun FloatingControllerCapsule(
     onClose: () -> Unit,
     onToggleMute: () -> Unit,
     onToggleSubtitle: () -> Unit,
-    onToggleLock: () -> Unit,
     onToggle: (Boolean) -> Unit
 ) {
     val controllerEnabled by controllerEnabledFlow.collectAsState()
@@ -89,7 +86,6 @@ fun FloatingControllerCapsule(
     val isSubtitleVisible by DubbingSessionRepository.isSubtitleOverlayVisible.collectAsState()
     val showDualSubtitles by DubbingSessionRepository.showDualSubtitles.collectAsState()
     val dubbingMode by DubbingSessionRepository.dubbingMode.collectAsState()
-    val isSubtitleLocked by DubbingSessionRepository.isSubtitleLocked.collectAsState()
     val isDubbingMuted by DubbingSessionRepository.isDubbingMuted.collectAsState()
     val isDubbingEffectivelyMuted = isDubbingMuted ||
         dubbingMode == UserPreferencesRepository.MODE_SUBTITLE_ONLY
@@ -316,19 +312,6 @@ fun FloatingControllerCapsule(
                     interactionTick++
                     haptic.tick()
                     onToggleSubtitle()
-                }
-            )
-
-            // Click-Through Subtitle Lock
-            CapsuleActionIcon(
-                icon = if (isSubtitleLocked) Icons.Default.Lock else Icons.Default.LockOpen,
-                contentDescription = stringResource(R.string.overlay_locked_hint),
-                tint = if (isSubtitleLocked) OverlayCinemaColors.AccentCyan else Color.White.copy(alpha = 0.85f),
-                bg = if (isSubtitleLocked) OverlayCinemaColors.AccentCyan.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.09f),
-                onClick = {
-                    interactionTick++
-                    haptic.tick()
-                    onToggleLock()
                 }
             )
 

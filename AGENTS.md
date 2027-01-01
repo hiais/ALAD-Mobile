@@ -27,7 +27,7 @@
 3. **Hot-path & Compose performance**:
    - 20ms/40ms PCM audio callbacks must avoid per-chunk allocations and noisy logging; keep the 3s digital-silence gate intact.
    - Respect `DubbingSessionRepository.isAmplitudeObserved` before publishing high-frequency amplitude updates.
-   - In `OverlayWidgetService`, hidden overlays must suspend animations; subtitles stay bottom-anchored with fixed slots and default click-through lock (`SUBTITLE_LOCKED = true`).
+   - In `OverlayWidgetService`, hidden overlays must suspend animations; subtitles stay bottom-anchored with fixed slots and direct vertical dragging.
 4. **Live-apply vs WebSocket-reconnect boundary**:
    - **No WS reconnect**: dubbing/original volume & mute, `dubbingMode`, `showDualSubtitles`, overlay position/style.
    - **Reconnects WS**: `apiKey`, `sourceLang`, `targetLang`, `targetDialect`, `voicePersona`, `wsUrl`, `modelName`, `customPrompt`.
@@ -55,5 +55,5 @@ Whenever a diff touches `core/audio/`, `core/service/`, `core/network/`, `Androi
 - [ ] `teardownExecutor` serialization and `excludeUid` echo exclusion preserved.
 - [ ] `SERVICE_VERSION` bumped and R8 keep rules intact if Shizuku/AIDL changed.
 - [ ] Coroutine scopes, `AudioTrack`, `ParcelFileDescriptor`, and `WindowManager` views cleaned up on all error/stop paths.
-- [ ] Overlay hidden state stops animations and preserves click-through / PiP behavior.
+- [ ] Overlay hidden state stops animations and preserves non-touchable hidden / PiP behavior.
 - [ ] All 9 `strings.xml` files updated if any UI copy changed.

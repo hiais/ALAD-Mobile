@@ -139,9 +139,6 @@
     <string name="labs_transcript_desc">Guarda la línea de tiempo bilingüe completa para revisar y exportar</string>
 
     <!-- Overlay Hints -->
-    <string name="overlay_locked_hint">Subtítulos bloqueados (toques atraviesan)</string>
-    <string name="overlay_unlocked_hint">Subtítulos desbloqueados (arrastra para mover)</string>
-    <string name="overlay_drag_tip">Arrastra · Bloquea para tocar detrás</string>
     <string name="overlay_switched_to_hybrid">Subtítulos activados · cambiado a Voz + Sub</string>
     <string name="overlay_voice_switched_to_hybrid">Voz IA activada · cambiado a Voz + Sub</string>
     <string name="overlay_subtitle_dual">Subtítulos bilingües (Original + Traducción)</string>
@@ -152,23 +149,12 @@
     <string name="notif_channel_name">Servicio de doblaje en vivo</string>
     <string name="notif_channel_desc">Estado persistente y controles rápidos durante el doblaje</string>
     <string name="notif_title">ALAD+ Live</string>
-    <string name="notif_status_initializing">Inicializando (%1$s)…</string>
-    <string name="notif_status_connected">En vivo · %1$s</string>
-    <string name="notif_status_connected_muted">En vivo · IA silenciada · %1$s</string>
-    <string name="notif_status_subtitle_only">Solo subtítulos · %1$s</string>
+    <string name="notif_status_initializing">Conectando…</string>
+    <string name="notif_status_connected">%1$s · %2$s</string>
+    <string name="notif_status_connected_muted">%1$s · %2$s · Silenciado</string>
     <string name="notif_status_reconnecting">Reconectando…</string>
-    <string name="notif_action_mute">Silenciar IA</string>
-    <string name="notif_action_unmute">Activar IA</string>
-    <string name="notif_action_sub_dual">Sub: Dual</string>
-    <string name="notif_action_sub_single">Sub: Simple</string>
-    <string name="notif_action_sub_off">Sub: Oculto</string>
-    <string name="notif_action_sub_unlock">Mover sub</string>
-    <string name="notif_action_sub_lock">Bloquear sub</string>
     <string name="notif_action_disconnect">Detener</string>
     <string name="notif_permission_disabled_banner">Notificaciones desactivadas · toca para activar controles rápidos</string>
-    <string name="subtitle_lock_title">Bloquear posición de subtítulos</string>
-    <string name="subtitle_lock_desc_locked">Toques atraviesan · desactiva para mover subtítulos</string>
-    <string name="subtitle_lock_desc_unlocked">Arrastrable en vídeos · pulsa Listo para bloquear</string>
     <string name="qs_tile_label">ALAD+ Live</string>
     <string name="qs_tile_subtitle_active">En vivo</string>
     <string name="qs_tile_subtitle_idle">Toca para iniciar</string>

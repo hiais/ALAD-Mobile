@@ -139,9 +139,6 @@
     <string name="labs_transcript_desc">حفظ الخط الزمني الثنائي للجلسة للمراجعة والتصدير</string>
 
     <!-- Overlay Hints -->
-    <string name="overlay_locked_hint">تم قفل الترجمة (تمرير اللمس مفعّل)</string>
-    <string name="overlay_unlocked_hint">تم فتح القفل (اسحب لتغيير الموضع)</string>
-    <string name="overlay_drag_tip">اسحب للتحريك · اقفل لتمرير اللمس</string>
     <string name="overlay_switched_to_hybrid">تم تفعيل الترجمة · التبديل إلى صوت + ترجمة</string>
     <string name="overlay_voice_switched_to_hybrid">تم تفعيل صوت الدبلجة · التبديل إلى صوت + ترجمة</string>
     <string name="overlay_subtitle_dual">ترجمة ثنائية اللغة (الأصل + الترجمة)</string>
@@ -152,23 +149,12 @@
     <string name="notif_channel_name">خدمة الدبلجة المباشرة</string>
     <string name="notif_channel_desc">حالة مستمرة وعناصر تحكم سريعة أثناء الدبلجة</string>
     <string name="notif_title">ALAD+ المباشر</string>
-    <string name="notif_status_initializing">جارٍ التهيئة (%1$s)…</string>
-    <string name="notif_status_connected">مباشر · %1$s</string>
-    <string name="notif_status_connected_muted">مباشر · الصوت مكتوم · %1$s</string>
-    <string name="notif_status_subtitle_only">ترجمة فقط · %1$s</string>
+    <string name="notif_status_initializing">جارٍ الاتصال…</string>
+    <string name="notif_status_connected">%1$s · %2$s</string>
+    <string name="notif_status_connected_muted">%1$s · %2$s · صامت</string>
     <string name="notif_status_reconnecting">جارٍ إعادة الاتصال…</string>
-    <string name="notif_action_mute">كتم AI</string>
-    <string name="notif_action_unmute">تشغيل AI</string>
-    <string name="notif_action_sub_dual">الترجمة: ثنائية</string>
-    <string name="notif_action_sub_single">الترجمة: أحادية</string>
-    <string name="notif_action_sub_off">الترجمة: إيقاف</string>
-    <string name="notif_action_sub_unlock">تحريك</string>
-    <string name="notif_action_sub_lock">قفل الترجمة</string>
     <string name="notif_action_disconnect">إيقاف</string>
     <string name="notif_permission_disabled_banner">الإشعارات متوقفة · اضغط لتفعيل أزرار التحكم السريع</string>
-    <string name="subtitle_lock_title">قفل موضع الترجمة</string>
-    <string name="subtitle_lock_desc_locked">تمرير اللمس مفعّل · أوقفه لسحب الترجمة</string>
-    <string name="subtitle_lock_desc_unlocked">قابل للسحب فوق الفيديو · اضغط «تم» لإعادة القفل</string>
     <string name="qs_tile_label">ALAD+ المباشر</string>
     <string name="qs_tile_subtitle_active">مباشر</string>
     <string name="qs_tile_subtitle_idle">اضغط للبدء</string>

@@ -139,9 +139,6 @@
     <string name="labs_transcript_desc">保留本次完整雙語時間軸，支援回看與匯出</string>
 
     <!-- Overlay Hints -->
-    <string name="overlay_locked_hint">字幕已鎖定穿透：可直接操作後方影片</string>
-    <string name="overlay_unlocked_hint">字幕已解鎖：可拖曳調整位置</string>
-    <string name="overlay_drag_tip">拖曳調位 · 點鎖穿透影片</string>
     <string name="overlay_switched_to_hybrid">已開啟字幕，同步切換為「語音+字幕」模式</string>
     <string name="overlay_voice_switched_to_hybrid">已開啟配音，同步切換為「語音+字幕」模式</string>
     <string name="overlay_subtitle_dual">雙語字幕（原文+譯文）</string>
@@ -152,23 +149,12 @@
     <string name="notif_channel_name">即時口譯服務</string>
     <string name="notif_channel_desc">即時口譯執行時的狀態顯示與快速控制</string>
     <string name="notif_title">ALAD+ 即時口譯</string>
-    <string name="notif_status_initializing">正在初始化（%1$s）…</string>
-    <string name="notif_status_connected">口譯中 · %1$s</string>
-    <string name="notif_status_connected_muted">口譯中 · 配音已靜音 · %1$s</string>
-    <string name="notif_status_subtitle_only">僅字幕模式 · %1$s</string>
+    <string name="notif_status_initializing">正在連線…</string>
+    <string name="notif_status_connected">譯為%1$s · %2$s</string>
+    <string name="notif_status_connected_muted">譯為%1$s · %2$s · 已靜音</string>
     <string name="notif_status_reconnecting">正在重新連線…</string>
-    <string name="notif_action_mute">靜音配音</string>
-    <string name="notif_action_unmute">恢復配音</string>
-    <string name="notif_action_sub_dual">字幕: 雙語</string>
-    <string name="notif_action_sub_single">字幕: 單語</string>
-    <string name="notif_action_sub_off">字幕: 已關</string>
-    <string name="notif_action_sub_unlock">調整字幕</string>
-    <string name="notif_action_sub_lock">鎖定字幕</string>
     <string name="notif_action_disconnect">停止</string>
     <string name="notif_permission_disabled_banner">通知權限已關閉，點擊開啟以顯示通知列快速控制</string>
-    <string name="subtitle_lock_title">鎖定字幕位置</string>
-    <string name="subtitle_lock_desc_locked">已開啟穿透防誤觸 · 關閉後可拖曳調位</string>
-    <string name="subtitle_lock_desc_unlocked">看影片時可拖曳調位 · 點字幕框「完成」重鎖</string>
     <string name="qs_tile_label">ALAD+ 口譯</string>
     <string name="qs_tile_subtitle_active">口譯中</string>
     <string name="qs_tile_subtitle_idle">點擊開始</string>

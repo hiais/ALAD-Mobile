@@ -75,9 +75,6 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val _showDualSubtitles = MutableStateFlow(true)
     val showDualSubtitles: StateFlow<Boolean> = _showDualSubtitles.asStateFlow()
 
-    private val _subtitleLocked = MutableStateFlow(true)
-    val subtitleLocked: StateFlow<Boolean> = _subtitleLocked.asStateFlow()
-
     private val _subtitleFontSize = MutableStateFlow(15f)
     val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
 
@@ -119,17 +116,6 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
                 Log.e("SettingsViewModel", "Failed to observe showDualSubtitlesFlow", e)
             }
         }
-        viewModelScope.launch(exceptionHandler) {
-            try {
-                repository.subtitleLockedFlow.collect { locked ->
-                    _subtitleLocked.value = locked
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.e("SettingsViewModel", "Failed to observe subtitleLockedFlow", e)
-            }
-        }
     }
 
     fun updateThemeMode(mode: String) {
@@ -147,14 +133,6 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
         viewModelScope.launch(exceptionHandler) {
             repository.updateShowDualSubtitles(show)
             DubbingSessionRepository.setShowDualSubtitles(show)
-        }
-    }
-
-    fun updateSubtitleLocked(locked: Boolean) {
-        _subtitleLocked.value = locked
-        DubbingSessionRepository.setSubtitleLocked(locked)
-        viewModelScope.launch(exceptionHandler) {
-            repository.updateSubtitleLocked(locked)
         }
     }
 

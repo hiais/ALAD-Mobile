@@ -32,6 +32,7 @@ import com.alad.app.core.locale.AppLocaleManager
 import com.alad.app.core.network.ALADWebSocketManager
 import com.alad.app.data.repository.DubbingSessionRepository
 import com.alad.app.data.repository.UserPreferencesRepository
+import com.alad.app.presentation.main.supportedLanguagesByCode
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
@@ -61,9 +63,6 @@ class AudioDubbingForegroundService : Service() {
 
         const val ACTION_START = "ACTION_START"
         const val ACTION_START_SHIZUKU = "ACTION_START_SHIZUKU"
-        const val ACTION_TOGGLE_MUTE = "ACTION_TOGGLE_MUTE"
-        const val ACTION_CYCLE_SUBTITLE = "ACTION_CYCLE_SUBTITLE"
-        const val ACTION_TOGGLE_SUBTITLE_LOCK = "ACTION_TOGGLE_SUBTITLE_LOCK"
         const val ACTION_REFRESH_LOCALE = "ACTION_REFRESH_LOCALE"
         const val ACTION_STOP = "ACTION_STOP"
         const val EXTRA_RESULT_CODE = "EXTRA_RESULT_CODE"
@@ -73,6 +72,32 @@ class AudioDubbingForegroundService : Service() {
 
         val isRunning: StateFlow<Boolean> get() = DubbingSessionRepository.isDubbingRunning
         val audioAmplitude: StateFlow<Float> get() = DubbingSessionRepository.audioAmplitude
+
+        internal fun resolveNotificationLanguageLabel(langCode: String, uiLocale: Locale): String {
+            val normalized = langCode.trim()
+            if (normalized.isEmpty()) return ""
+            val lower = normalized.lowercase(Locale.ROOT)
+            val canonicalTag = when (lower) {
+                "iw" -> "he"
+                "jw" -> "jv"
+                else -> normalized
+            }
+            val display = Locale.forLanguageTag(canonicalTag).getDisplayLanguage(uiLocale).trim()
+            if (display.isNotEmpty() &&
+                !display.equals(canonicalTag, ignoreCase = true) &&
+                !display.equals(normalized, ignoreCase = true)
+            ) {
+                return display.replaceFirstChar { ch ->
+                    if (ch.isLowerCase()) ch.titlecase(uiLocale) else ch.toString()
+                }
+            }
+            val fallback = supportedLanguagesByCode[lower]
+                ?: supportedLanguagesByCode[lower.substringBefore('-')]
+            if (fallback != null) {
+                return fallback.substringAfter(' ', fallback).trim()
+            }
+            return normalized.uppercase(Locale.ROOT)
+        }
 
         // Process-scoped single-thread daemon teardown queue so rapid Stop -> Service recreate -> Start
         // always serializes old AudioPolicy/Shizuku teardown before new capture startup, never throwing RejectedExecutionException.
@@ -106,36 +131,27 @@ class AudioDubbingForegroundService : Service() {
     @Volatile
     private var activeDubbingMode: String = UserPreferencesRepository.MODE_HYBRID
     @Volatile
-    private var activeBackendLabel: String = "Shizuku"
+    private var activeTargetLang: String = "zh"
     @Volatile
     private var lastNotificationSnapshot: NotificationSnapshot? = null
 
     private data class NotificationSnapshot(
         val status: String,
-        val isMuted: Boolean,
+        val targetLang: String,
         val mode: String,
-        val backend: String,
-        val isSubtitleVisible: Boolean,
-        val showDualSubtitles: Boolean,
-        val isSubtitleLocked: Boolean
+        val isMuted: Boolean
     )
 
     private fun buildNotificationSnapshot(
         status: String = DubbingSessionRepository.connectionStatus.value,
-        isMuted: Boolean = DubbingSessionRepository.isDubbingMuted.value,
+        targetLang: String = activeTargetLang,
         mode: String = activeDubbingMode,
-        backend: String = DubbingSessionRepository.activeCaptureBackend.value.ifBlank { activeBackendLabel },
-        isSubtitleVisible: Boolean = DubbingSessionRepository.isSubtitleOverlayVisible.value,
-        showDualSubtitles: Boolean = DubbingSessionRepository.showDualSubtitles.value,
-        isSubtitleLocked: Boolean = DubbingSessionRepository.isSubtitleLocked.value
+        isMuted: Boolean = DubbingSessionRepository.isDubbingMuted.value
     ): NotificationSnapshot = NotificationSnapshot(
         status = status,
-        isMuted = isMuted,
+        targetLang = targetLang,
         mode = mode,
-        backend = backend,
-        isSubtitleVisible = isSubtitleVisible,
-        showDualSubtitles = showDualSubtitles,
-        isSubtitleLocked = isSubtitleLocked
+        isMuted = isMuted
     )
 
     // Session-scoped STREAM_MUSIC volume baseline (captured once on session start, restored once on stop)
@@ -172,8 +188,7 @@ class AudioDubbingForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START_SHIZUKU -> {
-                activeBackendLabel = "Shizuku"
-                startAsForeground(useMediaProjection = false, backendLabel = "Shizuku")
+                startAsForeground(useMediaProjection = false)
                 startDubbingWithShizuku()
                 if (intent.getBooleanExtra(EXTRA_AUTO_START_OVERLAY, false) &&
                     Settings.canDrawOverlays(applicationContext) &&
@@ -187,8 +202,7 @@ class AudioDubbingForegroundService : Service() {
                 }
             }
             ACTION_START -> {
-                activeBackendLabel = "MediaProjection"
-                startAsForeground(useMediaProjection = true, backendLabel = "MediaProjection")
+                startAsForeground(useMediaProjection = true)
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
                 @Suppress("DEPRECATION")
                 val data = intent.getParcelableExtra<Intent>(EXTRA_RESULT_DATA)
@@ -198,103 +212,6 @@ class AudioDubbingForegroundService : Service() {
                     DubbingSessionRepository.setConnectionStatus("Error: Capture permission missing")
                     stopAndExit(preserveError = true)
                 }
-            }
-            ACTION_TOGGLE_MUTE -> {
-                if (!DubbingSessionRepository.isDubbingRunning.value && captureSource == null) {
-                    stopSelf()
-                    return START_NOT_STICKY
-                }
-                DubbingSessionRepository.toggleDubbingMute()
-                val nowMuted = DubbingSessionRepository.isDubbingMuted.value
-                serviceScope.launch {
-                    try {
-                        UserPreferencesRepository(applicationContext).updateDubbingMuted(nowMuted)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed to persist mute toggle from notification", e)
-                    }
-                }
-                updateNotification(buildNotificationSnapshot(isMuted = nowMuted))
-            }
-            ACTION_CYCLE_SUBTITLE -> {
-                if (!DubbingSessionRepository.isDubbingRunning.value && captureSource == null) {
-                    stopSelf()
-                    return START_NOT_STICKY
-                }
-                val result = OverlayPolicy.nextSubtitleCycleState(
-                    dubbingMode = activeDubbingMode,
-                    isSubtitleVisible = DubbingSessionRepository.isSubtitleOverlayVisible.value,
-                    showDualSubtitles = DubbingSessionRepository.showDualSubtitles.value
-                )
-                when (result.nextState) {
-                    SubtitleDisplayState.DUAL -> {
-                        DubbingSessionRepository.setShowDualSubtitles(true)
-                        DubbingSessionRepository.setSubtitleOverlayVisibility(true)
-                        if (result.switchModeToHybrid) {
-                            activeDubbingMode = UserPreferencesRepository.MODE_HYBRID
-                            DubbingSessionRepository.setDubbingMode(UserPreferencesRepository.MODE_HYBRID)
-                        }
-                        if (Settings.canDrawOverlays(applicationContext) && !OverlayWidgetService.isWidgetActive.value) {
-                            try {
-                                startService(Intent(applicationContext, OverlayWidgetService::class.java))
-                            } catch (e: Exception) {
-                                Log.w(TAG, "Failed to start overlay after notification subtitle toggle", e)
-                            }
-                        }
-                        serviceScope.launch {
-                            try {
-                                val prefs = UserPreferencesRepository(applicationContext)
-                                prefs.updateShowDualSubtitles(true)
-                                if (result.switchModeToHybrid) {
-                                    prefs.updateDubbingMode(UserPreferencesRepository.MODE_HYBRID)
-                                }
-                            } catch (e: Exception) {
-                                Log.w(TAG, "Failed to persist dual subtitle toggle from notification", e)
-                            }
-                        }
-                    }
-                    SubtitleDisplayState.SINGLE -> {
-                        DubbingSessionRepository.setShowDualSubtitles(false)
-                        serviceScope.launch {
-                            try {
-                                UserPreferencesRepository(applicationContext).updateShowDualSubtitles(false)
-                            } catch (e: Exception) {
-                                Log.w(TAG, "Failed to persist single subtitle toggle from notification", e)
-                            }
-                        }
-                    }
-                    SubtitleDisplayState.OFF -> {
-                        DubbingSessionRepository.setSubtitleOverlayVisibility(false)
-                    }
-                }
-                updateNotification(buildNotificationSnapshot())
-            }
-            ACTION_TOGGLE_SUBTITLE_LOCK -> {
-                if (!DubbingSessionRepository.isDubbingRunning.value && captureSource == null) {
-                    stopSelf()
-                    return START_NOT_STICKY
-                }
-                DubbingSessionRepository.toggleSubtitleLocked()
-                val nowLocked = DubbingSessionRepository.isSubtitleLocked.value
-                if (!nowLocked && activeDubbingMode != UserPreferencesRepository.MODE_AUDIO_ONLY) {
-                    if (!DubbingSessionRepository.isSubtitleOverlayVisible.value) {
-                        DubbingSessionRepository.setSubtitleOverlayVisibility(true)
-                    }
-                    if (Settings.canDrawOverlays(applicationContext) && !OverlayWidgetService.isWidgetActive.value) {
-                        try {
-                            startService(Intent(applicationContext, OverlayWidgetService::class.java))
-                        } catch (e: Exception) {
-                            Log.w(TAG, "Failed to start overlay after subtitle unlock from notification", e)
-                        }
-                    }
-                }
-                serviceScope.launch {
-                    try {
-                        UserPreferencesRepository(applicationContext).updateSubtitleLocked(nowLocked)
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed to persist subtitle lock toggle from notification", e)
-                    }
-                }
-                updateNotification(buildNotificationSnapshot(isSubtitleLocked = nowLocked))
             }
             ACTION_REFRESH_LOCALE -> {
                 if (DubbingSessionRepository.isDubbingRunning.value || lastNotificationSnapshot != null) {
@@ -310,11 +227,8 @@ class AudioDubbingForegroundService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startAsForeground(useMediaProjection: Boolean, backendLabel: String) {
-        val initialSnapshot = buildNotificationSnapshot(
-            status = "Initializing ($backendLabel)...",
-            backend = backendLabel
-        )
+    private fun startAsForeground(useMediaProjection: Boolean) {
+        val initialSnapshot = buildNotificationSnapshot(status = "Initializing...")
         lastNotificationSnapshot = initialSnapshot
         val notification = createNotification(initialSnapshot)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -368,7 +282,7 @@ class AudioDubbingForegroundService : Service() {
 
     private fun startDubbingSession(source: AudioCaptureSource) {
         captureSource = source
-        activeBackendLabel = source.backendName
+        lastNotificationSnapshot = buildNotificationSnapshot(status = "Initializing...")
         DubbingSessionRepository.setDubbingRunning(true)
         DubbingSessionRepository.setSubtitleOverlayVisibility(true)
         DubbingSessionRepository.setActiveCaptureBackend(source.backendName)
@@ -408,20 +322,19 @@ class AudioDubbingForegroundService : Service() {
                 val voicePersona = repository.voicePersonaFlow.first()
                 val dubbingMode = repository.dubbingModeFlow.first()
                 val showDualSubtitles = repository.showDualSubtitlesFlow.first()
-                val subtitleLocked = repository.subtitleLockedFlow.first()
                 val overlayEnabled = repository.overlayEnabledFlow.first()
                 val customWsUrl = repository.wsUrlFlow.first()
                 val modelName = repository.modelNameFlow.first()
                 val customPrompt = repository.customPromptFlow.first()
 
                 activeDubbingMode = dubbingMode
+                activeTargetLang = targetLang
                 DubbingSessionRepository.setDubbingMode(dubbingMode)
                 DubbingSessionRepository.setDubbingVolume(volumeRatio)
                 DubbingSessionRepository.setDubbingMuted(isDubbingMuted)
                 DubbingSessionRepository.setOriginalVolumeRatio(originalVolume)
                 DubbingSessionRepository.setOriginalMuted(isOriginalMuted)
                 DubbingSessionRepository.setShowDualSubtitles(showDualSubtitles)
-                DubbingSessionRepository.setSubtitleLocked(subtitleLocked)
 
                 val needsOverlayService = OverlayWidgetService.shouldKeepServiceAlive(
                     controllerEnabled = overlayEnabled,
@@ -501,9 +414,6 @@ class AudioDubbingForegroundService : Service() {
                         }
                     }
                 }
-
-                activeDubbingMode = dubbingMode
-                DubbingSessionRepository.setDubbingMode(dubbingMode)
 
                 wsManager.onBinaryMessageReceived = { audioChunk ->
                     if (activeDubbingMode != UserPreferencesRepository.MODE_SUBTITLE_ONLY) {
@@ -601,30 +511,18 @@ class AudioDubbingForegroundService : Service() {
 
                     // Keep foreground notification synced on discrete state changes only (never audio amplitude/subtitles)
                     launch {
-                        val coreStatusFlow = combine(
+                        combine(
                             DubbingSessionRepository.connectionStatus,
-                            DubbingSessionRepository.isDubbingMuted,
+                            repository.targetLangFlow,
                             DubbingSessionRepository.dubbingMode,
-                            DubbingSessionRepository.activeCaptureBackend
-                        ) { status, isMuted, mode, backend ->
-                            listOf(status, isMuted, mode, backend.ifBlank { activeBackendLabel })
-                        }
-                        val subtitleStateFlow = combine(
-                            DubbingSessionRepository.isSubtitleOverlayVisible,
-                            DubbingSessionRepository.showDualSubtitles,
-                            DubbingSessionRepository.isSubtitleLocked
-                        ) { isSubVisible, showDual, isLocked ->
-                            Triple(isSubVisible, showDual, isLocked)
-                        }
-                        combine(coreStatusFlow, subtitleStateFlow) { core, sub ->
+                            DubbingSessionRepository.isDubbingMuted
+                        ) { status, targetLang, mode, isMuted ->
+                            activeTargetLang = targetLang
                             NotificationSnapshot(
-                                status = core[0] as String,
-                                isMuted = core[1] as Boolean,
-                                mode = core[2] as String,
-                                backend = core[3] as String,
-                                isSubtitleVisible = sub.first,
-                                showDualSubtitles = sub.second,
-                                isSubtitleLocked = sub.third
+                                status = status,
+                                targetLang = targetLang,
+                                mode = mode,
+                                isMuted = isMuted
                             )
                         }.distinctUntilChanged().collect { snapshot ->
                             if (DubbingSessionRepository.isDubbingRunning.value) {
@@ -968,19 +866,35 @@ class AudioDubbingForegroundService : Service() {
 
     private fun formatNotificationText(locCtx: Context, snapshot: NotificationSnapshot): String {
         val status = snapshot.status
-        val backend = snapshot.backend
         return when {
             status.startsWith("Error:", ignoreCase = true) -> status
             status.contains("Reconnect", ignoreCase = true) ->
                 locCtx.getString(R.string.notif_status_reconnecting)
             status.startsWith("Initializing", ignoreCase = true) ->
-                locCtx.getString(R.string.notif_status_initializing, backend)
-            snapshot.mode == UserPreferencesRepository.MODE_SUBTITLE_ONLY ->
-                locCtx.getString(R.string.notif_status_subtitle_only, backend)
-            snapshot.isMuted ->
-                locCtx.getString(R.string.notif_status_connected_muted, backend)
-            else ->
-                locCtx.getString(R.string.notif_status_connected, backend)
+                locCtx.getString(R.string.notif_status_initializing)
+            else -> {
+                val locales = locCtx.resources.configuration.locales
+                val uiLocale = if (!locales.isEmpty) locales[0] else Locale.getDefault()
+                val langLabel = resolveNotificationLanguageLabel(snapshot.targetLang, uiLocale)
+                val modeLabel = locCtx.getString(
+                    when (snapshot.mode) {
+                        UserPreferencesRepository.MODE_AUDIO_ONLY -> R.string.mode_audio_only
+                        UserPreferencesRepository.MODE_SUBTITLE_ONLY -> R.string.mode_subtitle_only
+                        else -> R.string.mode_hybrid
+                    }
+                )
+                val isEffectivelyMuted = snapshot.isMuted &&
+                    snapshot.mode != UserPreferencesRepository.MODE_SUBTITLE_ONLY
+                when {
+                    langLabel.isEmpty() && isEffectivelyMuted ->
+                        "$modeLabel · ${locCtx.getString(R.string.muted_label)}"
+                    langLabel.isEmpty() -> modeLabel
+                    isEffectivelyMuted ->
+                        locCtx.getString(R.string.notif_status_connected_muted, langLabel, modeLabel)
+                    else ->
+                        locCtx.getString(R.string.notif_status_connected, langLabel, modeLabel)
+                }
+            }
         }
     }
 
@@ -1000,7 +914,7 @@ class AudioDubbingForegroundService : Service() {
             this, 1, stopIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(locCtx.getString(R.string.notif_title))
             .setContentText(formatNotificationText(locCtx, snapshot))
             .setSmallIcon(R.drawable.ic_stat_alad)
@@ -1011,68 +925,11 @@ class AudioDubbingForegroundService : Service() {
             .setOnlyAlertOnce(true)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
-
-        val cycleSubIntent = Intent(this, AudioDubbingForegroundService::class.java).apply {
-            action = ACTION_CYCLE_SUBTITLE
-        }
-        val cycleSubPendingIntent = PendingIntent.getService(
-            this, 3, cycleSubIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val subtitleState = OverlayPolicy.currentSubtitleDisplayState(
-            dubbingMode = snapshot.mode,
-            isSubtitleVisible = snapshot.isSubtitleVisible,
-            showDualSubtitles = snapshot.showDualSubtitles
-        )
-        val subActionLabel = locCtx.getString(
-            when (subtitleState) {
-                SubtitleDisplayState.DUAL -> R.string.notif_action_sub_dual
-                SubtitleDisplayState.SINGLE -> R.string.notif_action_sub_single
-                SubtitleDisplayState.OFF -> R.string.notif_action_sub_off
-            }
-        )
-
-        if (snapshot.mode != UserPreferencesRepository.MODE_SUBTITLE_ONLY) {
-            val toggleMuteIntent = Intent(this, AudioDubbingForegroundService::class.java).apply {
-                action = ACTION_TOGGLE_MUTE
-            }
-            val toggleMutePendingIntent = PendingIntent.getService(
-                this, 2, toggleMuteIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            .addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                locCtx.getString(R.string.notif_action_disconnect),
+                stopPendingIntent
             )
-            val muteIcon = if (snapshot.isMuted) {
-                android.R.drawable.ic_lock_silent_mode_off
-            } else {
-                android.R.drawable.ic_lock_silent_mode
-            }
-            val muteLabel = locCtx.getString(
-                if (snapshot.isMuted) R.string.notif_action_unmute else R.string.notif_action_mute
-            )
-            builder.addAction(muteIcon, muteLabel, toggleMutePendingIntent)
-            builder.addAction(android.R.drawable.ic_menu_view, subActionLabel, cycleSubPendingIntent)
-        } else {
-            val toggleLockIntent = Intent(this, AudioDubbingForegroundService::class.java).apply {
-                action = ACTION_TOGGLE_SUBTITLE_LOCK
-            }
-            val toggleLockPendingIntent = PendingIntent.getService(
-                this, 4, toggleLockIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-            val lockIcon = if (snapshot.isSubtitleLocked) {
-                android.R.drawable.ic_menu_crop
-            } else {
-                android.R.drawable.ic_lock_lock
-            }
-            val lockLabel = locCtx.getString(
-                if (snapshot.isSubtitleLocked) R.string.notif_action_sub_unlock else R.string.notif_action_sub_lock
-            )
-            builder.addAction(android.R.drawable.ic_menu_view, subActionLabel, cycleSubPendingIntent)
-            builder.addAction(lockIcon, lockLabel, toggleLockPendingIntent)
-        }
-
-        builder.addAction(
-            android.R.drawable.ic_menu_close_clear_cancel,
-            locCtx.getString(R.string.notif_action_disconnect),
-            stopPendingIntent
-        )
-
-        return builder.build()
+            .build()
     }
 }

@@ -351,7 +351,7 @@ class OverlayWidgetService : LifecycleService() {
             alpha = clickThroughAlpha
         }
 
-        // 2. Subtitle Window Params (Bottom-center draggable, touch-through when locked)
+        // 2. Subtitle Window Params (Bottom-center directly draggable)
         subtitleParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -515,18 +515,6 @@ class OverlayWidgetService : LifecycleService() {
                                 }
                             }
                         },
-                        onToggleLock = {
-                            DubbingSessionRepository.toggleSubtitleLocked()
-                            val locked = DubbingSessionRepository.isSubtitleLocked.value
-                            lifecycleScope.launch {
-                                try {
-                                    prefsRepo.updateSubtitleLocked(locked)
-                                } catch (e: Exception) {
-                                    android.util.Log.w("OverlayWidgetService", "Failed to persist subtitle lock", e)
-                                }
-                            }
-                            showShortToast(if (locked) R.string.overlay_locked_hint else R.string.overlay_unlocked_hint)
-                        },
                         onToggle = { isCurrentlyRunning ->
                             if (isCurrentlyRunning) {
                                 val intent = Intent(this@OverlayWidgetService, AudioDubbingForegroundService::class.java).apply {
@@ -623,17 +611,6 @@ class OverlayWidgetService : LifecycleService() {
                                     }
                                 }
                             }
-                        },
-                        onLockSubtitles = {
-                            DubbingSessionRepository.setSubtitleLocked(true)
-                            lifecycleScope.launch {
-                                try {
-                                    prefsRepo.updateSubtitleLocked(true)
-                                } catch (e: Exception) {
-                                    android.util.Log.w("OverlayWidgetService", "Failed to persist subtitle lock", e)
-                                }
-                            }
-                            showShortToast(R.string.overlay_locked_hint)
                         }
                     )
                 }
@@ -692,7 +669,6 @@ class OverlayWidgetService : LifecycleService() {
                     }
                 }
 
-                DubbingSessionRepository.setSubtitleLocked(prefsRepo.subtitleLockedFlow.first())
                 DubbingSessionRepository.setSubtitleFontSize(prefsRepo.subtitleFontSizeFlow.first())
                 DubbingSessionRepository.setSubtitleBgAlpha(prefsRepo.subtitleBgAlphaFlow.first())
                 DubbingSessionRepository.setSubtitleWidthDp(prefsRepo.subtitleWidthDpFlow.first())
@@ -786,30 +762,24 @@ class OverlayWidgetService : LifecycleService() {
             }
         }
 
-        // Dynamically toggle subtitle visibility & click-through lock; hide subtitles in AUDIO_ONLY mode
+        // Dynamically toggle subtitle visibility; hide subtitles in AUDIO_ONLY mode
         lifecycleScope.launch {
             combine(
                 DubbingSessionRepository.isDubbingRunning,
                 DubbingSessionRepository.isSubtitleOverlayVisible,
                 DubbingSessionRepository.isAppInForeground,
-                DubbingSessionRepository.isSubtitleLocked,
                 DubbingSessionRepository.dubbingMode
-            ) { isRunning, isVisible, inForeground, isLocked, mode ->
-                val shouldShow = isRunning &&
+            ) { isRunning, isVisible, inForeground, mode ->
+                isRunning &&
                     isVisible &&
                     !inForeground &&
                     mode != UserPreferencesRepository.MODE_AUDIO_ONLY
-                Pair(shouldShow, isLocked)
-            }.collect { (shouldShow, isLocked) ->
+            }.collect { shouldShow ->
                 if (!isSubtitleViewAttached) return@collect
                 subtitleParams?.let { params ->
                     if (shouldShow) {
-                        params.flags = if (isLocked) {
-                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        } else {
-                            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        }
-                        params.alpha = if (isLocked) touchThroughAlpha() else 1.0f
+                        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        params.alpha = 1.0f
                         subtitleComposeView.visibility = View.VISIBLE
                     } else {
                         params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE

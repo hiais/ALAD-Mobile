@@ -57,9 +57,6 @@ object DubbingSessionRepository {
     private val _isSubtitleOverlayVisible = MutableStateFlow(true)
     val isSubtitleOverlayVisible: StateFlow<Boolean> = _isSubtitleOverlayVisible.asStateFlow()
 
-    private val _isSubtitleLocked = MutableStateFlow(true)
-    val isSubtitleLocked: StateFlow<Boolean> = _isSubtitleLocked.asStateFlow()
-
     private val _dubbingMode = MutableStateFlow(UserPreferencesRepository.MODE_HYBRID)
     val dubbingMode: StateFlow<String> = _dubbingMode.asStateFlow()
 
@@ -252,14 +249,6 @@ object DubbingSessionRepository {
         if (visible) {
             clearSubtitle()
         }
-    }
-
-    fun toggleSubtitleLocked() {
-        _isSubtitleLocked.value = !_isSubtitleLocked.value
-    }
-
-    fun setSubtitleLocked(locked: Boolean) {
-        _isSubtitleLocked.value = locked
     }
 
     fun setDubbingMode(mode: String) {
