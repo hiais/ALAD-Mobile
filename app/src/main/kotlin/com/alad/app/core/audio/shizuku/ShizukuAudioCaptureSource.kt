@@ -116,7 +116,7 @@ class ShizukuAudioCaptureSource(
     private fun createAndPlayPassthroughTrack(): AudioTrack {
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
             .build()
 
         val format = AudioFormat.Builder()
@@ -347,6 +347,7 @@ class ShizukuAudioCaptureSource(
                         ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
                             val stereoChunk = ByteArray(STEREO_CHUNK_BYTES)
                             val geminiChunk = ByteArray(AudioCaptureManager.CHUNK_SIZE) // 1280 bytes = 40ms @ 16kHz mono
+                            val decimator = AudioUtils.Stereo48kToMono16kDecimator()
                             var stereoOffset = 0
                             var geminiOffset = 0
                             var consecutiveSilentStereo = 0
@@ -385,8 +386,8 @@ class ShizukuAudioCaptureSource(
                                         consecutiveSilentStereo = 0
                                     }
 
-                                    // 2. Downsample 20ms 48kHz stereo -> 20ms 16kHz mono (640 bytes); emit every 40ms (1280 bytes)
-                                    val written = AudioUtils.downsample48kStereoTo16kMono(
+                                    // 2. Anti-aliased 3:1 FIR downsample 20ms 48kHz stereo -> 20ms 16kHz mono (640 bytes); emit every 40ms (1280 bytes)
+                                    val written = decimator.process(
                                         stereo48k = stereoChunk,
                                         inputBytes = stereoChunk.size,
                                         mono16kOut = geminiChunk,

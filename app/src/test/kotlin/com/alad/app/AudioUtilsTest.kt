@@ -1,10 +1,13 @@
 package com.alad.app
 
 import com.alad.app.core.audio.AudioUtils
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.sin
 
 class AudioUtilsTest {
 
@@ -110,6 +113,59 @@ class AudioUtilsTest {
     }
 
     @Test
+    fun firDecimatorPreservesVocalPassbandRejectsAliasingAndIsChunkContinuous() {
+        fun synthStereo48k(freqHz: Double, frames: Int, amplitude: Double = 12000.0): ByteArray {
+            val out = ByteArray(frames * 4)
+            for (f in 0 until frames) {
+                val s = (sin(2.0 * PI * freqHz * f / 48000.0) * amplitude).toInt().coerceIn(-32768, 32767)
+                val lo = (s and 0xFF).toByte()
+                val hi = ((s shr 8) and 0xFF).toByte()
+                val base = f * 4
+                out[base] = lo
+                out[base + 1] = hi
+                out[base + 2] = lo
+                out[base + 3] = hi
+            }
+            return out
+        }
+
+        // 1. Passband preservation at 1 kHz & 4 kHz (human voice core & upper formants)
+        val pass1kIn = synthStereo48k(1000.0, frames = 1920)
+        val pass1kOut = ByteArray(1280)
+        val dec1 = AudioUtils.Stereo48kToMono16kDecimator()
+        assertEquals(1280, dec1.process(pass1kIn, pass1kIn.size, pass1kOut))
+        val rms1k = AudioUtils.calculateRms(pass1kOut.copyOfRange(64, 1280))
+        val expectedSineRms = 12000.0 / kotlin.math.sqrt(2.0)
+        assertTrue("1kHz passband RMS should stay near unity: $rms1k", rms1k > expectedSineRms * 0.95)
+
+        // 2. Strong stopband rejection at 14 kHz (would alias to 2 kHz without anti-aliasing filter)
+        val stop14kIn = synthStereo48k(14000.0, frames = 1920)
+        val stop14kOut = ByteArray(1280)
+        val dec2 = AudioUtils.Stereo48kToMono16kDecimator()
+        assertEquals(1280, dec2.process(stop14kIn, stop14kIn.size, stop14kOut))
+        val rms14k = AudioUtils.calculateRms(stop14kOut.copyOfRange(64, 1280))
+        assertTrue("14kHz stopband should be attenuated by >40dB (RMS=$rms14k)", rms14k < expectedSineRms * 0.01)
+
+        // 3. Exact chunk boundary continuity: 2x20ms chunks == 1x40ms chunk bit-for-bit
+        val full40ms = synthStereo48k(2300.0, frames = 1920)
+        val singleShot = ByteArray(1280)
+        AudioUtils.Stereo48kToMono16kDecimator().process(full40ms, full40ms.size, singleShot)
+
+        val splitOut = ByteArray(1280)
+        val streamingDec = AudioUtils.Stereo48kToMono16kDecimator()
+        val w1 = streamingDec.process(full40ms.copyOfRange(0, 3840), 3840, splitOut, outOffset = 0)
+        val w2 = streamingDec.process(full40ms.copyOfRange(3840, 7680), 3840, splitOut, outOffset = w1)
+        assertEquals(640, w1)
+        assertEquals(640, w2)
+        assertArrayEquals(singleShot, splitOut)
+
+        // 4. Safe bounds handling on short output buffer or invalid offset
+        val tinyOut = ByteArray(10)
+        assertEquals(10, AudioUtils.Stereo48kToMono16kDecimator().process(full40ms, full40ms.size, tinyOut))
+        assertEquals(0, AudioUtils.Stereo48kToMono16kDecimator().process(full40ms, full40ms.size, tinyOut, outOffset = 10))
+    }
+
+    @Test
     fun perceptualVolumeCurvesAreBoundedAndMonotonic() {
         assertEquals(0f, AudioUtils.perceptualOriginalGain(0f), 0.0001f)
         assertEquals(1f, AudioUtils.perceptualOriginalGain(1f), 0.0001f)
@@ -117,7 +173,8 @@ class AudioUtilsTest {
         assertTrue(AudioUtils.perceptualOriginalGain(0.50f) > AudioUtils.perceptualOriginalGain(0.30f))
 
         assertEquals(0f, AudioUtils.perceptualDubbingGain(0f, unifiedMediaBus = true), 0.0001f)
-        assertEquals(1.15f, AudioUtils.perceptualDubbingGain(1f, unifiedMediaBus = true), 0.001f)
-        assertEquals(1.35f, AudioUtils.perceptualDubbingGain(1f, unifiedMediaBus = false), 0.001f)
+        assertEquals(1.08f, AudioUtils.perceptualDubbingGain(1f, unifiedMediaBus = true), 0.001f)
+        assertEquals(1.15f, AudioUtils.perceptualDubbingGain(1f, unifiedMediaBus = false), 0.001f)
+        assertTrue(AudioUtils.perceptualDubbingGain(0.50f, unifiedMediaBus = true) in 0.35f..0.44f)
     }
 }

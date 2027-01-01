@@ -25,6 +25,7 @@ import java.util.concurrent.Executors
  *   and Bluetooth/speaker routing work identically with zero STREAM_ASSISTANT mismatch.
  * - When [useMediaUsage] is false (MediaProjection fallback), AI speech plays on USAGE_ASSISTANT so
  *   attenuating system STREAM_MUSIC does not lower AI voice simultaneously.
+ * Both modes use CONTENT_TYPE_MOVIE to avoid harsh OEM voice-assistant speech EQ coloration.
  */
 class AudioPlayerManager(
     private val context: Context,
@@ -61,7 +62,7 @@ class AudioPlayerManager(
         }
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(usage)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
             .build()
 
         val minBufferSize = AudioTrack.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
