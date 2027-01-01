@@ -120,6 +120,7 @@
     <string name="subtitle_box_width">عرض کادر زیرنویس</string>
     <string name="preview_bright_scene">صحنه روشن</string>
     <string name="preview_dark_scene">صحنه تاریک</string>
+    <string name="reset">بازنشانی</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">زیرنویس فعال شد · تغییر به حالت صدا + زیرنویس</string>

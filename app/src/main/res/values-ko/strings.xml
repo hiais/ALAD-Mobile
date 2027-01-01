@@ -120,6 +120,7 @@
     <string name="subtitle_box_width">자막 상자 너비</string>
     <string name="preview_bright_scene">밝은 화면</string>
     <string name="preview_dark_scene">어두운 화면</string>
+    <string name="reset">초기화</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">자막 켜짐 · 음성 + 자막 모드로 전환됨</string>

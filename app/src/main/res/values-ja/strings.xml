@@ -120,6 +120,7 @@
     <string name="subtitle_box_width">字幕ボックス幅</string>
     <string name="preview_bright_scene">明るい場面</string>
     <string name="preview_dark_scene">暗い場面</string>
+    <string name="reset">リセット</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">字幕を有効化し「音声 + 字幕」へ切り替えました</string>

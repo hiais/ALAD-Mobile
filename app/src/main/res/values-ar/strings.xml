@@ -120,6 +120,7 @@
     <string name="subtitle_box_width">عرض مربع الترجمة</string>
     <string name="preview_bright_scene">مشهد ساطع</string>
     <string name="preview_dark_scene">مشهد داكن</string>
+    <string name="reset">إعادة تعيين</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">تم تفعيل الترجمة · التبديل إلى صوت + ترجمة</string>

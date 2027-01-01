@@ -120,6 +120,7 @@
     <string name="subtitle_box_width">字幕框寬度</string>
     <string name="preview_bright_scene">亮畫面</string>
     <string name="preview_dark_scene">暗畫面</string>
+    <string name="reset">重設</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">已開啟字幕，同步切換為「語音+字幕」模式</string>

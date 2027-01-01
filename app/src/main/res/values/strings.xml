@@ -120,6 +120,7 @@
     <string name="subtitle_box_width">Box Width</string>
     <string name="preview_bright_scene">Bright</string>
     <string name="preview_dark_scene">Dark</string>
+    <string name="reset">Reset</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">Subtitles enabled · switched to Voice + Sub</string>

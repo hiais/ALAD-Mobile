@@ -77,13 +77,13 @@ object DubbingSessionRepository {
     val showDualSubtitles: StateFlow<Boolean> = _showDualSubtitles.asStateFlow()
 
     // Live overlay subtitle style
-    private val _subtitleFontSize = MutableStateFlow(15f)
+    private val _subtitleFontSize = MutableStateFlow(UserPreferencesRepository.DEFAULT_SUBTITLE_FONT_SIZE)
     val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
 
-    private val _subtitleBgAlpha = MutableStateFlow(0.68f)
+    private val _subtitleBgAlpha = MutableStateFlow(UserPreferencesRepository.DEFAULT_SUBTITLE_BG_ALPHA)
     val subtitleBgAlpha: StateFlow<Float> = _subtitleBgAlpha.asStateFlow()
 
-    private val _subtitleWidthDp = MutableStateFlow(330)
+    private val _subtitleWidthDp = MutableStateFlow(UserPreferencesRepository.DEFAULT_SUBTITLE_WIDTH_DP)
     val subtitleWidthDp: StateFlow<Int> = _subtitleWidthDp.asStateFlow()
 
     /**

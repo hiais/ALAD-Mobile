@@ -120,6 +120,7 @@
     <string name="subtitle_box_width">Ancho del cuadro</string>
     <string name="preview_bright_scene">Claro</string>
     <string name="preview_dark_scene">Oscuro</string>
+    <string name="reset">Restablecer</string>
 
     <!-- Overlay Hints -->
     <string name="overlay_switched_to_hybrid">Subtítulos activados · cambiado a Voz + Sub</string>

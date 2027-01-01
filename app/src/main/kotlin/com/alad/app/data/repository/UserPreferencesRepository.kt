@@ -13,6 +13,7 @@ import com.alad.app.core.network.ALADWebSocketManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlin.math.abs
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "alad_settings")
 
@@ -59,6 +60,16 @@ class UserPreferencesRepository(private val context: Context) {
         const val THEME_LIGHT = "LIGHT"
         const val THEME_DARK = "DARK"
 
+        const val DEFAULT_SUBTITLE_FONT_SIZE = 15f
+        const val DEFAULT_SUBTITLE_BG_ALPHA = 0.68f
+        const val DEFAULT_SUBTITLE_WIDTH_DP = 330
+
+        fun isDefaultSubtitleStyle(fontSize: Float, bgAlpha: Float, widthDp: Int): Boolean {
+            return abs(fontSize - DEFAULT_SUBTITLE_FONT_SIZE) <= 0.05f &&
+                abs(bgAlpha - DEFAULT_SUBTITLE_BG_ALPHA) <= 0.005f &&
+                widthDp == DEFAULT_SUBTITLE_WIDTH_DP
+        }
+
         const val VOICE_AUTO = "AUTO"
 
         val AVAILABLE_VOICES = listOf(
@@ -99,9 +110,9 @@ class UserPreferencesRepository(private val context: Context) {
     val overlaySubYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_Y] ?: 100 }.distinctUntilChanged()
     val overlaySubLandXFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_LAND_X] ?: 0 }.distinctUntilChanged()
     val overlaySubLandYFlow: Flow<Int> = context.dataStore.data.map { it[OVERLAY_SUB_LAND_Y] ?: 28 }.distinctUntilChanged()
-    val subtitleFontSizeFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_FONT_SIZE] ?: 15f }.distinctUntilChanged()
-    val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: 0.68f }.distinctUntilChanged()
-    val subtitleWidthDpFlow: Flow<Int> = context.dataStore.data.map { it[SUBTITLE_WIDTH_DP] ?: 330 }.distinctUntilChanged()
+    val subtitleFontSizeFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_FONT_SIZE] ?: DEFAULT_SUBTITLE_FONT_SIZE }.distinctUntilChanged()
+    val subtitleBgAlphaFlow: Flow<Float> = context.dataStore.data.map { it[SUBTITLE_BG_ALPHA] ?: DEFAULT_SUBTITLE_BG_ALPHA }.distinctUntilChanged()
+    val subtitleWidthDpFlow: Flow<Int> = context.dataStore.data.map { it[SUBTITLE_WIDTH_DP] ?: DEFAULT_SUBTITLE_WIDTH_DP }.distinctUntilChanged()
 
     suspend fun updateWsUrl(url: String) { context.dataStore.edit { it[WS_URL] = url.trim() } }
     suspend fun updateThemeMode(mode: String) { context.dataStore.edit { it[THEME_MODE] = mode } }
@@ -146,5 +157,12 @@ class UserPreferencesRepository(private val context: Context) {
     }
     suspend fun updateSubtitleWidthDp(widthDp: Int) {
         context.dataStore.edit { it[SUBTITLE_WIDTH_DP] = widthDp.coerceIn(240, 420) }
+    }
+    suspend fun updateSubtitleStyle(fontSize: Float, bgAlpha: Float, widthDp: Int) {
+        context.dataStore.edit {
+            it[SUBTITLE_FONT_SIZE] = fontSize.coerceIn(12f, 24f)
+            it[SUBTITLE_BG_ALPHA] = bgAlpha.coerceIn(0.0f, 0.95f)
+            it[SUBTITLE_WIDTH_DP] = widthDp.coerceIn(240, 420)
+        }
     }
 }

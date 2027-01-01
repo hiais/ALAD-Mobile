@@ -41,12 +41,9 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
         Log.e("SettingsViewModel", "Unhandled coroutine error", throwable)
     }
 
-    private var saveFontSizeJob: Job? = null
-    private var saveBgAlphaJob: Job? = null
-    private var saveWidthJob: Job? = null
-    @Volatile private var pendingFontSize: Float? = null
-    @Volatile private var pendingBgAlpha: Float? = null
-    @Volatile private var pendingWidthDp: Int? = null
+    private var saveSubtitleStyleJob: Job? = null
+    private var subtitleStyleSaveSeq = 0L
+    @Volatile private var hasPendingSubtitleStyleSave = false
 
     private val _themeMode = MutableStateFlow(UserPreferencesRepository.THEME_SYSTEM)
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
@@ -75,13 +72,13 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
     private val _showDualSubtitles = MutableStateFlow(true)
     val showDualSubtitles: StateFlow<Boolean> = _showDualSubtitles.asStateFlow()
 
-    private val _subtitleFontSize = MutableStateFlow(15f)
+    private val _subtitleFontSize = MutableStateFlow(UserPreferencesRepository.DEFAULT_SUBTITLE_FONT_SIZE)
     val subtitleFontSize: StateFlow<Float> = _subtitleFontSize.asStateFlow()
 
-    private val _subtitleBgAlpha = MutableStateFlow(0.68f)
+    private val _subtitleBgAlpha = MutableStateFlow(UserPreferencesRepository.DEFAULT_SUBTITLE_BG_ALPHA)
     val subtitleBgAlpha: StateFlow<Float> = _subtitleBgAlpha.asStateFlow()
 
-    private val _subtitleWidthDp = MutableStateFlow(330)
+    private val _subtitleWidthDp = MutableStateFlow(UserPreferencesRepository.DEFAULT_SUBTITLE_WIDTH_DP)
     val subtitleWidthDp: StateFlow<Int> = _subtitleWidthDp.asStateFlow()
 
     private val _connectionTestState = MutableStateFlow<ConnectionTestState>(ConnectionTestState.Idle)
@@ -140,54 +137,65 @@ class SettingsViewModel(private val repository: UserPreferencesRepository) : Vie
         val clamped = sizeSp.coerceIn(12f, 24f)
         _subtitleFontSize.value = clamped
         DubbingSessionRepository.setSubtitleFontSize(clamped)
-        pendingFontSize = clamped
-        saveFontSizeJob?.cancel()
-        saveFontSizeJob = viewModelScope.launch(exceptionHandler) {
-            delay(200L)
-            pendingFontSize = null
-            repository.updateSubtitleFontSize(clamped)
-        }
+        scheduleSubtitleStyleSave(immediate = false)
     }
 
     fun updateSubtitleBgAlpha(alpha: Float) {
         val clamped = alpha.coerceIn(0.0f, 0.95f)
         _subtitleBgAlpha.value = clamped
         DubbingSessionRepository.setSubtitleBgAlpha(clamped)
-        pendingBgAlpha = clamped
-        saveBgAlphaJob?.cancel()
-        saveBgAlphaJob = viewModelScope.launch(exceptionHandler) {
-            delay(200L)
-            pendingBgAlpha = null
-            repository.updateSubtitleBgAlpha(clamped)
-        }
+        scheduleSubtitleStyleSave(immediate = false)
     }
 
     fun updateSubtitleWidthDp(widthDp: Int) {
         val clamped = widthDp.coerceIn(240, 420)
         _subtitleWidthDp.value = clamped
         DubbingSessionRepository.setSubtitleWidthDp(clamped)
-        pendingWidthDp = clamped
-        saveWidthJob?.cancel()
-        saveWidthJob = viewModelScope.launch(exceptionHandler) {
-            delay(200L)
-            pendingWidthDp = null
-            repository.updateSubtitleWidthDp(clamped)
+        scheduleSubtitleStyleSave(immediate = false)
+    }
+
+    fun resetSubtitleStyle() {
+        val defaultSize = UserPreferencesRepository.DEFAULT_SUBTITLE_FONT_SIZE
+        val defaultAlpha = UserPreferencesRepository.DEFAULT_SUBTITLE_BG_ALPHA
+        val defaultWidth = UserPreferencesRepository.DEFAULT_SUBTITLE_WIDTH_DP
+
+        _subtitleFontSize.value = defaultSize
+        _subtitleBgAlpha.value = defaultAlpha
+        _subtitleWidthDp.value = defaultWidth
+        DubbingSessionRepository.setSubtitleFontSize(defaultSize)
+        DubbingSessionRepository.setSubtitleBgAlpha(defaultAlpha)
+        DubbingSessionRepository.setSubtitleWidthDp(defaultWidth)
+        scheduleSubtitleStyleSave(immediate = true)
+    }
+
+    private fun scheduleSubtitleStyleSave(immediate: Boolean) {
+        val seq = ++subtitleStyleSaveSeq
+        hasPendingSubtitleStyleSave = true
+        saveSubtitleStyleJob?.cancel()
+        saveSubtitleStyleJob = viewModelScope.launch(exceptionHandler) {
+            if (!immediate) {
+                delay(200L)
+            }
+            repository.updateSubtitleStyle(
+                _subtitleFontSize.value,
+                _subtitleBgAlpha.value,
+                _subtitleWidthDp.value
+            )
+            if (subtitleStyleSaveSeq == seq) {
+                hasPendingSubtitleStyleSave = false
+            }
         }
     }
 
     override fun onCleared() {
-        val fontSize = pendingFontSize
-        val bgAlpha = pendingBgAlpha
-        val widthDp = pendingWidthDp
-        pendingFontSize = null
-        pendingBgAlpha = null
-        pendingWidthDp = null
-        if (fontSize != null || bgAlpha != null || widthDp != null) {
+        if (hasPendingSubtitleStyleSave) {
+            hasPendingSubtitleStyleSave = false
+            val fontSize = _subtitleFontSize.value
+            val bgAlpha = _subtitleBgAlpha.value
+            val widthDp = _subtitleWidthDp.value
             CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler).launch {
                 try {
-                    if (fontSize != null) repository.updateSubtitleFontSize(fontSize)
-                    if (bgAlpha != null) repository.updateSubtitleBgAlpha(bgAlpha)
-                    if (widthDp != null) repository.updateSubtitleWidthDp(widthDp)
+                    repository.updateSubtitleStyle(fontSize, bgAlpha, widthDp)
                 } catch (e: Exception) {
                     Log.e("SettingsViewModel", "Failed to flush pending subtitle style settings", e)
                 }
