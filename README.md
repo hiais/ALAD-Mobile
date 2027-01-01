@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/hiais/ALAD-Mobile/releases/latest"><img src="https://img.shields.io/badge/Download_APK-v1.3.1_Release-FF5722?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" /></a>
+  <a href="https://github.com/hiais/ALAD-Mobile/releases/latest"><img src="https://img.shields.io/github/v/release/hiais/ALAD-Mobile?style=for-the-badge&label=Download%20APK&logo=android&logoColor=white&color=FF5722" alt="Download APK" /></a>
   &nbsp;
   <a href="https://github.com/hiais/ALAD-Mobile/releases"><img src="https://img.shields.io/github/downloads/hiais/ALAD-Mobile/total?style=for-the-badge&logo=github&logoColor=white&color=2ea44f" alt="Total Downloads" /></a>
 </p>
@@ -200,10 +200,12 @@ Unlike traditional subtitle apps or delayed translators, ALAD delivers **zero-la
 
 ### Quick Installation
 1. Go to the [Releases](https://github.com/hiais/ALAD-Mobile/releases/latest) page.
-2. Download **`ALAD-Plus-v1.3.1.apk`**.
+2. Download the latest **`ALAD-Plus-v*.apk`**.
 3. Install the APK on your device (`com.alad.plus` installs side-by-side without overwriting legacy `com.alad.app`).
 4. Open ALAD+, tap ⚙️ **Settings**, paste your **Gemini API Key** (and optional WSS proxy), tap **Apply & Test**, and pick your preferred **Voice Persona** (or **Auto · Match Original**).
 5. Select your target language and dialect on the main screen, tap **Start Dubbing** (or use the Quick Settings Tile), and enjoy!
+
+> **Obtainium Auto-Updates:** Subscribe directly to `https://github.com/hiais/ALAD-Mobile` in [Obtainium](https://github.com/ImranR98/Obtainium) to track and install `ALAD-Plus-v*.apk` releases automatically.
 
 ### Build from Source
 ```bash

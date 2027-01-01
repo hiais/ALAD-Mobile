@@ -1,0 +1,20 @@
+ALAD+（AI Live Audio Dubbing）是一款原生 Android 实时 AI 语音同传与双语影院级悬浮字幕应用，支持 78 种语言。基于 Google Gemini Live API（支持可选自定义 WebSocket 代理），可直接捕获视频、播客、课程与直播等应用的内部系统音频，低延迟播放自然流畅的母语配音并同步显示双语悬浮字幕。
+
+核心功能：
+- 独立双轨混音器：AI 配音与原声音量独立调节、独立静音，并支持 UID 回声消除
+- 自动音色复刻（AUTO）及 5 种预设 AI 音色
+- 解耦的 3 键自动贴边悬浮控制胶囊与底部锚定双槽位悬浮字幕
+- 系统快捷设置磁贴、8 种应用内界面语言即时切换，以及浅色/深色/跟随系统主题
+
+音频捕获后端：
+- Shizuku 为可选增强后端，启用后可解锁免反复弹窗的 48kHz 立体声采集与双轨 USAGE_MEDIA 混音
+- 未启用 Shizuku 时，ALAD+ 会自动回退至标准 Android MediaProjection
+
+隐私与开源：
+- 自带密钥（BYOK）：Gemini API Key 仅保存在设备本地 Android DataStore 中，除你配置的 Gemini API 或自定义代理端点外，不会上传至任何第三方服务器
+- 无广告、无追踪器、无统计分析、无需第三方账号
+- 100% 免费，基于 MIT 协议开源（演进自 navidseyedain/ALAD-Mobile）
+
+运行要求：
+- Android 10（API 29）及以上版本
+- Google Gemini API Key（支持可选自定义 WSS 代理）

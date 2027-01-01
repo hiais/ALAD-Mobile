@@ -1,0 +1,20 @@
+ALAD+ (AI Live Audio Dubbing) is a native Android app for real-time AI vocal dubbing and bilingual cinema-style floating subtitles across 78 languages. Powered by the Google Gemini Live API (with optional custom WebSocket proxy support), it captures internal playback audio from media apps such as videos, podcasts, lectures, and livestreams and plays back natural translated speech with low latency.
+
+Key features:
+- Independent Dual Audio Mixer for AI dubbing and original media volume/mute with UID echo exclusion
+- Auto voice replication (AUTO) plus 5 preset AI narrator voices
+- Decoupled 3-button edge-tuck floating controller capsule and bottom-anchored dual-slot floating subtitles
+- Quick Settings tile, 8-language in-app UI switcher, and Light/Dark/System themes
+
+Audio capture backends:
+- Shizuku is optional and unlocks prompt-free 48kHz stereo capture with true dual-track USAGE_MEDIA mixing
+- Without Shizuku, ALAD+ automatically falls back to standard Android MediaProjection
+
+Privacy and open source:
+- Bring Your Own Key (BYOK): your Gemini API key is stored locally on your device in Android DataStore and is only sent to your configured Gemini API or custom WebSocket proxy endpoint
+- No ads, no trackers, no analytics, and no third-party accounts
+- 100% free and MIT open-source (forked from navidseyedain/ALAD-Mobile)
+
+Requirements:
+- Android 10 (API 29) or newer
+- A Google Gemini API key (optional custom WSS proxy supported)

@@ -175,6 +175,8 @@
 4. 打开 ALAD+，点击 ⚙️ **设置**，填入 **Gemini API Key**（可选自定义 WSS 代理），点击 **应用并测试** 验证连通性与延迟。
 5. 返回主界面选择源语言/目标语言，点击 **开始配音**（或通过系统快捷磁贴）即可使用。
 
+> **Obtainium 自动更新**：支持使用 [Obtainium](https://github.com/ImranR98/Obtainium) 直接订阅 `https://github.com/hiais/ALAD-Mobile`，自动获取并安装最新的 `ALAD-Plus-v*.apk` 更新。
+
 > **隐私说明**：Gemini API Key 仅保存在你的设备本地 DataStore 中，不会上传至任何第三方服务器。
 
 ### 从源码构建
