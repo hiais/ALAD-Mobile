@@ -1,0 +1,68 @@
+#!/bin/sh
+set -eu
+
+# Lightweight pre-commit guard for public repo safety.
+# Enable locally with: git config core.hooksPath .githooks
+
+MAX_FILE_BYTES=10485760 # 10 MB
+failed=0
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+if [ -z "$staged_files" ]; then
+    exit 0
+fi
+
+# 1. Block forbidden filenames / extensions and oversized files
+old_ifs=$IFS
+IFS='
+'
+for file in $staged_files; do
+    base=${file##*/}
+    case "$base" in
+        *.jks|*.keystore|*.p12|*.pem|*.apk|*.aab|local.properties|.env|.env.*)
+            echo "[pre-commit] BLOCKED forbidden file: $file" >&2
+            failed=1
+            ;;
+    esac
+
+    if size=$(git cat-file -s ":$file" 2>/dev/null); then
+        if [ "$size" -gt "$MAX_FILE_BYTES" ]; then
+            echo "[pre-commit] BLOCKED oversized file ($size bytes > $MAX_FILE_BYTES): $file" >&2
+            failed=1
+        fi
+    fi
+done
+IFS=$old_ifs
+
+# 2. Scan staged added lines for high-signal secret patterns (skip this hook itself)
+added_lines=$(git diff --cached -U0 --diff-filter=ACMR -- . ':!.githooks/pre-commit' \
+    | grep '^+[^+]' || true)
+
+if [ -n "$added_lines" ]; then
+    if printf '%s\n' "$added_lines" | grep -Eq 'AIza[0-9A-Za-z_-]{35}'; then
+        echo "[pre-commit] BLOCKED possible Google/Gemini API key (AIza...) in staged diff." >&2
+        failed=1
+    fi
+
+    if printf '%s\n' "$added_lines" | grep -Eq 'ghp_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{22,}'; then
+        echo "[pre-commit] BLOCKED possible GitHub token in staged diff." >&2
+        failed=1
+    fi
+
+    if printf '%s\n' "$added_lines" | grep -Eq 'BEGIN [A-Z0-9 ]*PRIVATE KEY'; then
+        echo "[pre-commit] BLOCKED possible private key block in staged diff." >&2
+        failed=1
+    fi
+
+    if printf '%s\n' "$added_lines" | grep -Eq 'ALAD_(STORE|KEY)_PASSWORD[[:space:]]*[:=][[:space:]]*["'"'"']?[^[:space:]"'"'"'$#]'; then
+        echo "[pre-commit] BLOCKED possible hardcoded signing password in staged diff." >&2
+        failed=1
+    fi
+fi
+
+if [ "$failed" -ne 0 ]; then
+    echo "[pre-commit] Commit aborted. Unstage with 'git restore --staged <file>' and remove any secrets." >&2
+    exit 1
+fi
+
+exit 0
