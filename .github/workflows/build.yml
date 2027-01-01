@@ -83,16 +83,59 @@ jobs:
       contents: write
 
     steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
     - name: Download signed release APK
       uses: actions/download-artifact@v4
       with:
         name: alad-release-apk
         path: release-assets
 
+    - name: Extract release notes from CHANGELOG.md
+      env:
+        TAG_NAME: ${{ github.ref_name }}
+      run: |
+        VERSION="${TAG_NAME#v}"
+        PREV_TAG=$(git describe --tags --abbrev=0 "${TAG_NAME}^" 2>/dev/null || true)
+
+        if [ -f CHANGELOG.md ]; then
+          awk -v ver="$VERSION" '
+            index($0, "## [" ver "]") == 1 { found=1; next }
+            found && index($0, "## [") == 1 { exit }
+            found { print }
+          ' CHANGELOG.md | sed '/./,$!d' > release-notes.md
+        else
+          : > release-notes.md
+        fi
+
+        if [ ! -s release-notes.md ]; then
+          echo "No CHANGELOG.md entry found for ${VERSION}; falling back to git log."
+          if [ -n "$PREV_TAG" ]; then
+            echo "### Changes" > release-notes.md
+            git log "${PREV_TAG}..${TAG_NAME}" --no-merges --pretty=format:"- %s" >> release-notes.md
+            echo "" >> release-notes.md
+          else
+            git log -n 20 --no-merges --pretty=format:"- %s" > release-notes.md
+            echo "" >> release-notes.md
+          fi
+        fi
+
+        if [ -n "$PREV_TAG" ]; then
+          {
+            echo ""
+            echo "**Full Changelog**: https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${TAG_NAME}"
+          } >> release-notes.md
+        fi
+
     - name: Publish GitHub Release
       uses: softprops/action-gh-release@v2
       with:
+        name: "ALAD+ ${{ github.ref_name }}"
         files: release-assets/*.apk
-        generate_release_notes: true
+        body_path: release-notes.md
+        generate_release_notes: false
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
