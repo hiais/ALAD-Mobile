@@ -1,5 +1,5 @@
 <div align="center">
-  🌐 <strong>Read in English</strong> | <a href="README-fa.md">خواندن به زبان فارسی</a>
+  🌐 <strong>Read in English</strong> | <a href="README-zh.md">简体中文</a> | <a href="README-fa.md">خواندن به زبان فارسی</a>
 </div>
 
 <div align="center">
